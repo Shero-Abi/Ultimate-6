@@ -62,6 +62,11 @@ record Setting(int Page, string SectionText, Source File, string Key, string Nam
         if (Key is "tex_lod_scale_lod" or "tex_lod_scale_slod1" or "tex_lod_scale_slod2" or "tex_lod_scale_slod3" or "tex_lod_scale_slod4")
             return v+"×";
         if (Key == "rr_preset" && v is "d" or "e" or "f") return v.ToUpperInvariant();
+        if (Key == "sun_alpha_shadows") return v switch {
+            "alpha" => T("1-ray alpha (foliage)","1-Ray Alpha (Laub)"),
+            "4ray" => T("4-ray supersampled (Ultra)","4-Ray Supersampled (Ultra)"),
+            _ => T("Off","Aus")
+        };
         if (Key == "decoration_resolution_shift") return v=="0" ? T("Full (0)","Voll (0)") : "−"+v;
         if (Key is "ds_triggers" or "ds_haptics" or "keyboard_driving" or "invert_y" or "vehicle_auto_center" or "wheel_invert" or "panel_small_detail" or "hdr" or "intro" or "stretch" or "advisor" or "audio_fast" or "fg_fallback" or "auto_fsr" or "u6_shaders" or "lmb_official_intro" or "vodka_intro")
             return v=="1" ? T("On","Ein") : v=="0" ? T("Off","Aus") : "Auto";
@@ -138,6 +143,8 @@ static class Catalog
             "Off keeps FSR frame generation manual. On lets U6 Skodar and fallback prefer FSR at 2×. Upscaling stays separate.|Aus lässt FSR-Zwischenbilder nur bei manueller Wahl zu. An bevorzugt FSR bei 2× für U6 Skodar und Ersatz. Das Upscaling bleibt unverändert.");
         Add(L,"u6_shaders","Verified U6 shaders|Geprüfte U6-Shader","0|1","1",
             "Use the tested tile shader on matching RTX 2080 Ti hardware. Otherwise the standard shader stays active.|Nutzt den geprüften Kachel-Shader auf der passenden RTX 2080 Ti. Sonst bleibt der Standard-Shader aktiv.");
+        Add(L,"mvfg_sharp","Sharp MVFG resolve|Scharfes MVFG-Resolve","on|off","on",
+            "Uses a 5-tap bicubic filter for sharper generated frames without ringing (Ultimate 6 1.0.4+).|Nutzt einen 5-Tap-Bikubik-Filter für schärfere Zwischenbilder ohne Halos (Ultimate 6 1.0.4+).");
         Add(P,"reflex","NVIDIA Reflex|NVIDIA Reflex","off|on|boost","on","Reduces input latency on supported GPUs|Reduziert die Eingabeverzögerung auf unterstützten GPUs");
         section="Camera|Kamera";
         Add(M,"depth_of_field","Depth of field|Tiefenschärfe","on|off","on","Disabling removes background blur in the distance|Ausschalten entfernt die Hintergrund-Unschärfe in der Ferne");
@@ -181,6 +188,8 @@ static class Catalog
         Quality("world_height_shadow_quality","Terrain shadows|Geländeschatten","0|1|2|3");
         Quality("shadow_alpha_shadow_quality","Translucent shadows|Halbtransparente Schatten");
         Quality("shadow_alpha_tinted_shadows","Tinted shadows|Farbige Schatten","off|on");
+        Add(L,"sun_alpha_shadows","RT foliage sun shadows|RT-Laub-Sonnenschatten","off|alpha|4ray","off",
+            "Ray-traced alpha-tested sun shadows through leaves and fences (1-ray alpha or 4-ray supersampled; uses extra VRAM for BVH positions).|Raytracing-Sonnenschatten durch Laub und Zäune (1-Ray Alpha oder 4-Ray Supersampled; benötigt mehr VRAM für BVH-Positionen).");
         Quality("shadow_grass_shadows","Grass|Gräser"); Quality("shadow_particle_shadows","Particle shadows|Partikelschatten","off|on"); Quality("ssro_sample_count","Screen-space reflections|Bildschirmreflexionen","1|2|4|8","Samples per pixel|Samples pro Pixel");
         page=2; section="View distance|Sichtweite";
         Quality("object_detail_distance","Object detail|Objektdetails",Distance,"View distance for detailed objects|Sichtweite für detaillierte Objekte");
