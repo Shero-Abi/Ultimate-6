@@ -10,6 +10,7 @@ internal partial class LibrarySetup : Window
 {
     readonly string install;
     bool busy;
+    CancellationTokenSource? setupCancel;
     internal Configuration? Result { get; private set; }
 
     internal LibrarySetup(string home,string? known) {
@@ -26,7 +27,7 @@ internal partial class LibrarySetup : Window
         if(known!=null)Loaded+=async (_,_)=>await Setup(known);
     }
 
-    void OnClosing(object? sender,CancelEventArgs e)=>e.Cancel=busy;
+    void OnClosing(object? sender,CancelEventArgs e){e.Cancel=busy;if(busy)setupCancel?.Cancel();}
 
     async void SelectFolder(object sender,RoutedEventArgs args) {
         if(Result!=null){DialogResult=true;return;}
@@ -49,16 +50,20 @@ internal partial class LibrarySetup : Window
             "Deine Bibliothek wird eingerichtet. Die originalen Spieldateien bleiben an ihrem Platz.");
         Detail.Text=game;
         try {
-            Result=await Task.Run(()=>GameLibrary.Prepare(install,game,
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),GameLibrary.IsSetup));
-        }catch(Exception e) when(e is IOException or UnauthorizedAccessException or InvalidDataException){
+            using var cancel=setupCancel=new CancellationTokenSource();
+            var legacy=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            if(GameLibrary.IsSetup){
+                Result=await Task.Run(()=>EngineUpdate.Setup(install,game,legacy,
+                    text=>Dispatcher.Invoke(()=>Detail.Text=text),cancel.Token));
+            }else Result=await Task.Run(()=>GameLibrary.Prepare(install,game,legacy));
+        }catch(Exception e){
             Heading.Text=T("Setup incomplete","Einrichtung unvollständig");
             Summary.Text=T("Check your folder and available space, then try again.",
                 "Prüfe den Ordner und den freien Speicherplatz und versuche es erneut.");
             Detail.Text=e.Message;
             Actions.Visibility=Visibility.Visible;
             Progress.Visibility=Visibility.Collapsed;
-        }finally {busy=false;}
+        }finally {busy=false;setupCancel=null;}
         if(Result==null)return;
         if(!GameLibrary.IsSetup){DialogResult=true;return;}
         Heading.Text=T("Ready to play","Einrichtung abgeschlossen");

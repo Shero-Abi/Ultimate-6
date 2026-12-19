@@ -17,6 +17,8 @@ internal static class Program
     public static int Main(string[] args) {
         try {
 #if DEBUG
+            if(args is ["--verify-engine-setup",var engineInput,var engineTest,var networkMode])
+                return CheckEngineSetup.Run(engineInput,engineTest,networkMode=="live").GetAwaiter().GetResult();
             if(args is ["--verify-mirrors",var signed,var outputDir])
                 return CheckLauncherMirrors.Run(signed,outputDir).GetAwaiter().GetResult();
             if(args is ["--verify-gpu-report",var file])return CheckGpu.VerifyReport(file);

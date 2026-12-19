@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Ultimate6</AssemblyName>
     <Product>Ultimate 6</Product>
-    <Version>1.8.11</Version>
+    <Version>1.8.12</Version>
     <DirectoryOrigin Condition="'$(DirectoryOrigin)'==''">https://online.ultimate6.workers.dev</DirectoryOrigin>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <LauncherArt Condition="Exists('..\target\launcher-art\SettingsReference.png')">..\target\launcher-art</LauncherArt>

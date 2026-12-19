@@ -14,6 +14,7 @@ public partial class Shell
     LauncherRelease? pending;
     readonly CancellationTokenSource updateLifetime=new();
     bool restartForUpdate;
+    string? engineStage;
 
     internal void EnableUpdates() {
         var timer=new DispatcherTimer{Interval=TimeSpan.FromMinutes(30)};
@@ -103,8 +104,8 @@ public partial class Shell
     }
 
     void UpdateLabels() {
-        bool ready=pending!=null, canRestart=!running && !prelaunchWarmup && !OnlineVisible;
-        UpdateTitle.Text=ready?$"Update {pending!.Version}":$"Launcher {LauncherRelease.Installed.ToString(3)}";
+        bool ready=pending!=null || engineStage!=null, canRestart=engineStage==null && !running && !prelaunchWarmup && !OnlineVisible;
+        UpdateTitle.Text=engineStage!=null && pending==null?"U6 Engine":pending!=null?$"Update {pending!.Version}":$"Launcher {LauncherRelease.Installed.ToString(3)}";
         string status=updateState switch {
             UpdateState.Checking=>T("Checking…","Prüfe Updates…"),
             UpdateState.Downloading=>T("Downloading…","Lade Update…"),
@@ -126,7 +127,7 @@ public partial class Shell
     }
 
     void UpdateClick(object sender,RoutedEventArgs e) {
-        if(pending==null){CheckForUpdate(true);return;}
+        if(pending==null && engineStage==null){CheckForUpdate(true);return;}
         if(running || prelaunchWarmup || OnlineVisible)return;
         restartForUpdate=true;
         Close();
@@ -134,7 +135,7 @@ public partial class Shell
     }
 
     async void CheckForUpdate(bool manual) {
-        if(pending!=null || updateState is UpdateState.Checking or UpdateState.Downloading ||
+        if(pending!=null || engineStage!=null || updateState is UpdateState.Checking or UpdateState.Downloading ||
            (!manual && (running || prelaunchWarmup || updateState==UpdateState.Failed)))return;
         var feed=new LauncherFeed(cfg.InstallRoot);
         var lifetime=updateLifetime.Token;
@@ -149,7 +150,10 @@ public partial class Shell
             },timeout.Token);
             if(lifetime.IsCancellationRequested)return;
             pending=result;
-            SetUpdateState(result!=null?UpdateState.Ready:feed.Remote?UpdateState.Current:
+            if(result==null && !running && !prelaunchWarmup)
+                engineStage=await Task.Run(()=>EngineUpdate.Stage(cfg,lifetime),lifetime);
+            if(lifetime.IsCancellationRequested)return;
+            SetUpdateState(result!=null || engineStage!=null?UpdateState.Ready:feed.Remote?UpdateState.Current:
                 manual?UpdateState.Empty:UpdateState.Local);
         }catch(Exception ex) when(!lifetime.IsCancellationRequested){
             SetUpdateState(ex switch {
@@ -162,10 +166,13 @@ public partial class Shell
     }
 
     internal void InstallOnExit() {
-        if(pending==null || running || prelaunchWarmup)return;
+        if((pending==null && engineStage==null) || running || prelaunchWarmup)return;
         try{
             CheckGame();
-            LauncherInstall.HandOff(cfg.InstallRoot,restartForUpdate);
+            if(engineStage!=null){
+                EngineUpdate.Apply(cfg,engineStage);
+
+            }else LauncherInstall.HandOff(cfg.InstallRoot,restartForUpdate);
         }catch(Exception ex){
             MessageBox.Show(T("Could not start the update.","Update konnte nicht gestartet werden.")+
                 "\n"+ex.Message,"Ultimate 6",MessageBoxButton.OK,MessageBoxImage.Warning);

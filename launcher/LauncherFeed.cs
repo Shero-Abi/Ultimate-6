@@ -83,7 +83,7 @@ internal sealed class LauncherFeed(string root,HttpClient? transport=null)
             : next.IdnHost is "git.gtahub.st" or "lucia.st";
     }
 
-    async Task Download(Uri url,Mirror? host,Stream output,int limit,CancellationToken cancel) {
+    internal async Task Download(Uri url,Mirror? host,Stream output,int limit,CancellationToken cancel) {
         for(int hops=0;hops<=5;hops++){
             if(!Allowed(url,host))throw new InvalidDataException();
             using var request=new HttpRequestMessage(HttpMethod.Get,url);

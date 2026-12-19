@@ -74,7 +74,7 @@ internal static class GameLibrary
         if(!config.HasSavedProfile)config.InjectPreset(Configuration.ReadPreset(Hd8Plus));
     }
 
-    internal static Configuration Prepare(string install,string selected,string legacy,bool setup=false) {
+    internal static Configuration Prepare(string install,string selected,string legacy,bool setup=false,Action<string>? provision=null) {
         if(!Valid(selected))throw new InvalidDataException(TitleFile);
         var config=setup?new Configuration(Full(install)):Current(install);
         string game=Full(selected),home=config.InstallRoot,link=Path.Combine(home,Link);
@@ -92,14 +92,17 @@ internal static class GameLibrary
             Directory.CreateDirectory(staging);
             try {
                 var ready=new Configuration(staging);
-                CopyEngine(home,staging);
+                if(provision==null)CopyEngine(home,staging);
+                else provision(staging);
                 Layout(ready,null);
                 InitializeProfile(ready);
                 Write(ready.At(GameFile),game);
                 if(setup){
                     // The distribution contains no profiles, tokens, game paths or downloaded mods.
-                    File.Copy(Path.Combine(home,SetupFile),ready.At("Ultimate6.exe"));
-                    File.Copy(Path.Combine(home,"BUILD.txt"),ready.At("BUILD.txt"));
+                    if(provision==null){
+                        File.Copy(Path.Combine(home,SetupFile),ready.At("Ultimate6.exe"));
+                        File.Copy(Path.Combine(home,"BUILD.txt"),ready.At("BUILD.txt"));
+                    }
                     Write(ready.At(Link),".");
                     Directory.Move(staging,child);
                     return Bind(child,child);

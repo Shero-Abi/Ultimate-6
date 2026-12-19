@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Windows x64 &nbsp;·&nbsp; Engine 1.0.1 &nbsp;·&nbsp; Launcher 1.8.11 &nbsp;·&nbsp; Multiplayer Beta</strong>
+  <strong>Windows x64 &nbsp;·&nbsp; Engine 1.0.1 &nbsp;·&nbsp; Launcher 1.8.12 &nbsp;·&nbsp; Multiplayer Beta</strong>
 </p>
 
 <p align="center">
@@ -16,6 +16,10 @@
   <a href="https://git.gtahub.st/SheroAbi/Ultimate-6/releases">GTAHub releases</a>
 </p>
 
+<p align="center">
+  <a href="https://git.gtahub.st/SheroAbi/Ultimate-6/releases/download/launcher-v1.8.12/Ultimate6-Setup.exe"><img src="https://img.shields.io/badge/DOWNLOAD%20ULTIMATE%206-WINDOWS%20x64-ff75af?style=for-the-badge" alt="Download Ultimate 6 for Windows x64"></a>
+</p>
+
 # Ultimate 6
 
 Choose an engine, tune graphics, share a preset or host a lobby from one Windows launcher. Each engine has its own files and pipeline cache. Single-player and multiplayer profiles stay separate.
@@ -23,10 +27,15 @@ Choose an engine, tune graphics, share a preset or host a lobby from one Windows
 ## Getting started
 
 1. Install the **.NET 10 Desktop Runtime** for Windows x64. You need your own compatible game files.
-2. For a fresh install, extract a **setup ZIP** from a release and run `Ultimate6-Setup.exe`. Select the game folder containing `game_scarlett_master.exe`, `data` and `pack`.
-3. Open **Quick Start** to choose a profile. Use **Advanced** for individual settings or **Presets** to copy and import a configuration.
+2. Run [Ultimate6-Setup.exe](https://git.gtahub.st/SheroAbi/Ultimate-6/releases/download/launcher-v1.8.12/Ultimate6-Setup.exe) and select the game folder containing `game_scarlett_master.exe`, `data` and `pack`.
+3. Setup downloads and verifies the engine. Open **Quick Start** to choose a profile. Use **Advanced** for individual settings or **Presets** to copy and import a configuration.
 
 A launcher-only update needs an existing installation. For multiplayer, import the compatible SixM runtime when prompted. Game files, external runtimes, private keys and live database contents are excluded from this repository.
+
+Your launcher, engine and caches live in **Ultimate 6** inside your game folder. Start **Ultimate6.exe** there next time. The launcher checks both release feeds for signed updates. Pipeline warm-up runs locally.
+
+<details>
+<summary><strong>Developer guide · Source and builds</strong></summary>
 
 ## Source
 
@@ -76,11 +85,17 @@ $hash = (Get-FileHash $exe.FullName).Hash.ToLowerInvariant()
 .\launcher\New-LibrarySetup.ps1 -Build build/launcher -Output build/Ultimate6-Setup.zip
 ```
 
+The web installer downloads a signed engine. For an offline build, run Ultimate6.exe beside the packaged engines folder and BUILD.txt.
+
 ### Launcher updates
 
 Starting with 1.8.11, the launcher checks GitHub and GTAHub at startup, every 30 minutes while idle and on a click on the version in the sidebar. A local `Updates/launcher.json` or custom HTTPS feed in `Updates/source.txt` overrides automatic discovery.
 
+Web installations also check for signed `engine.json` and numbered `Ultimate6-Engine-X.Y.Z.zip.001` parts of 60,000,000 bytes each, with a shorter final part. Engine updates are applied at launcher exit. Existing unmarked engine folders stay untouched.
+
 Maintainers publish the **same** signed `launcher.json` and `Ultimate6-X.Y.Z.exe` together under `launcher-vX.Y.Z` on both hosts. Drafts, pre-releases and incomplete pairs are skipped. The newest trusted version wins. If the hashes disagree for that version, the update stops. Installation runs on exit and restores the previous launcher if validation fails.
+
+</details>
 
 ## Credits and license
 
