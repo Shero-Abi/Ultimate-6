@@ -1,0 +1,12 @@
+VI-Ultrawide
+============
+
+Ultimate 6's ultrawide support (LARP_ULTRAWIDE=auto|on|off; auto, the
+default, only acts on a monitor wider than 16:9) is VI-Ultrawide v0.1.9 by
+outcome, built into the layer from its source (commit 2368fc4), by way of
+VODKA v0.7.7's crates/larp-ultrawide (skuza-oss/vodka, tag v0.7.7,
+6a4f304a73eb96a7ba3504a956ec93f4d6527614).
+
+Project: https://github.com/outcome/VI-Ultrawide
+
+Thanks to outcome for the mod, and to VODKA for vendoring it.
