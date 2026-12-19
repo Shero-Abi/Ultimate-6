@@ -13,8 +13,10 @@ public partial class Shell
         UpdateLabels();
         NightLabel.Text=T("Dark mode","Dunkelmodus");
         Describe(NightSwitch,NightLabel.Text);
+#if !OFFLINE
         ReportLabel.Text=T("Report a bug","Fehler melden");
         Describe(ReportButton,T("Report a bug · goes straight to the developer","Fehler melden · geht direkt an den Entwickler"));
+#endif
         WarmupOfferText.Text=T("Warm up pipelines","Pipelines vorwärmen");
         Describe(WarmupOffer,T("Choose how many pipelines to prepare.","Umfang der Pipeline-Vorbereitung wählen."));
         WarmupFullTitle.Text=T("Full build","Vollständig");
@@ -27,22 +29,28 @@ public partial class Shell
         Describe(WarmupFullChoice,$"{WarmupFullTitle.Text} · {WarmupFullDesc.Text}");
         Describe(WarmupFastChoice,$"{WarmupFastTitle.Text} · {WarmupFastDesc.Text} · {WarmupFastWarn.Text}");
         SyncHeapTool();
+#if !OFFLINE
         FluxerLabel.Text=T("Join Fluxer","Fluxer beitreten");
         Describe(FluxerButton,T("Join the Ultimate 6 community on Fluxer","Der Community von Ultimate 6 auf Fluxer beitreten"));
         Coffee.ToolTip=T("Open Ko-fi","Ko-fi öffnen");
         AutomationProperties.SetHelpText(Coffee,(string)Coffee.ToolTip);
+#endif
         Language=System.Windows.Markup.XmlLanguage.GetLanguage(German?"de-DE":"en-US");
         Simple.Content=T("Quick start","Schnellstart"); AutomationProperties.SetName(Simple,T("Quick start","Schnellstart"));
         SettingsTitle.Text="Launcher";
+#if !OFFLINE
         Describe(EnginePrevious,T("Previous engines","Vorherige Engines"));
         Describe(EngineNext,T("More engines","Weitere Engines"));
         SetEngineHeading();
+#endif
         AdvancedLabel.Text=T("Advanced","Erweitert");
         AdvancedSwitch.ToolTip=T("Show all settings pages","Alle Einstellungsseiten anzeigen");
         AutomationProperties.SetName(AdvancedSwitch,T("Advanced settings","Erweiterte Einstellungen"));
+#if !OFFLINE
         Describe(Multiplayer,T("Multiplayer · RP servers and chat","Multiplayer · RP-Server und Chat"));
         Describe(ModsTab,T("Mods · library and installed plugins","Mods · Bibliothek und installierte Plugins"));
         if(ModsPage.Content is ModsWindow mods)mods.ApplyTexts();
+#endif
         for(int i=0;i<nav.Count;i++){ nav[i].Content=Catalog.Pages[i]; AutomationProperties.SetName(nav[i],Catalog.Pages[i]); }
         Describe(MinButton,T("Minimize","Minimieren"));
         Describe(CloseButton,T("Close","Schließen"));

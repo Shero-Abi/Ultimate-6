@@ -23,7 +23,7 @@ internal sealed record LauncherRelease(string Version,string Sha256,string Signa
             string.IsNullOrEmpty(release.Signature))throw new InvalidDataException();
         using var key=CngKey.Import(Convert.FromBase64String(publicKey),CngKeyBlobFormat.EccPublicBlob);
         using var verifier=new ECDsaCng(key);
-        var message=Encoding.UTF8.GetBytes($"Ultimate6-Launcher-win-x64\n{release.Version}\n{release.Sha256}");
+        var message=Encoding.UTF8.GetBytes($"{Edition.Scope}\n{release.Version}\n{release.Sha256}");
         if(!verifier.VerifyData(message,Convert.FromBase64String(release.Signature),HashAlgorithmName.SHA256))
             throw new InvalidDataException();
         return release;
@@ -37,7 +37,7 @@ internal sealed record LauncherRelease(string Version,string Sha256,string Signa
     internal void Validate(string path) {
         if(new FileInfo(path).Length is 0 or >Limit || Hash(path)!=Sha256)throw new InvalidDataException();
         var v=FileVersionInfo.GetVersionInfo(path);
-        if(v.ProductName!="Ultimate 6" || $"{v.FileMajorPart}.{v.FileMinorPart}.{v.FileBuildPart}"!=Version)
+        if(v.ProductName!=Edition.Product || $"{v.FileMajorPart}.{v.FileMinorPart}.{v.FileBuildPart}"!=Version)
             throw new InvalidDataException();
     }
 }
@@ -61,10 +61,15 @@ internal sealed class LauncherFeed(string root,HttpClient? transport=null)
     internal string Folder=>Path.Combine(root,"Updates");
     internal string Stage=>Path.Combine(root,".u6-update");
     internal string Pending=>Path.Combine(Stage,"pending.bin");
-    internal string Manifest=>Path.Combine(Stage,"launcher.json");
+    internal string Manifest=>Path.Combine(Stage,Edition.Manifest);
     internal string Failure=>Path.Combine(Stage,"failed");
     string Override=>Path.Combine(Folder,"source.txt");
-    internal bool Remote=>File.Exists(Override) || !File.Exists(Path.Combine(Folder,"launcher.json"));
+#if OFFLINE
+    static bool HasOverride=>false;
+#else
+    bool HasOverride=>File.Exists(Override);
+#endif
+    internal bool Remote=>HasOverride || !File.Exists(Path.Combine(Folder,Edition.Manifest));
 
     internal static Uri BaseUri(string address) {
         if(!Uri.TryCreate(address.Trim().TrimEnd('/')+"/",UriKind.Absolute,out var uri) ||
@@ -141,8 +146,8 @@ internal sealed class LauncherFeed(string root,HttpClient? transport=null)
             int manifest=0,payload=0;
             foreach(var asset in assets.EnumerateArray()){
                 if(asset.ValueKind!=JsonValueKind.Object || !asset.TryGetProperty("name",out var name) || name.ValueKind!=JsonValueKind.String)continue;
-                if(name.ValueEquals("launcher.json"))manifest++;
-                if(name.ValueEquals($"Ultimate6-{value}.exe"))payload++;
+                if(name.ValueEquals(Edition.Manifest))manifest++;
+                if(name.ValueEquals($"{Edition.LauncherPrefix}{value}.exe"))payload++;
             }
             if(manifest==1 && payload==1)best=(v,tag);
         }
@@ -151,7 +156,7 @@ internal sealed class LauncherFeed(string root,HttpClient? transport=null)
 
     async Task<Offer> ManifestAt(Uri? folder,Mirror? host,CancellationToken cancel) {
         using var metadata=new MemoryStream();
-        await Read(folder,host,"launcher.json",metadata,16384,cancel);
+        await Read(folder,host,Edition.Manifest,metadata,16384,cancel);
         var bytes=metadata.ToArray();
         return new(LauncherRelease.Read(bytes),bytes,folder,host);
     }
@@ -179,9 +184,9 @@ internal sealed class LauncherFeed(string root,HttpClient? transport=null)
         return newest;
     }
 
-    async Task<Offer[]> Discover(Version installed,CancellationToken cancel) {
-        if(File.Exists(Override) || !Remote){
-            Uri? folder=File.Exists(Override)?BaseUri(await File.ReadAllTextAsync(Override,cancel)):null;
+    internal async Task<Offer[]> Discover(Version installed,CancellationToken cancel) {
+        if(HasOverride || !Remote){
+            Uri? folder=HasOverride?BaseUri(await File.ReadAllTextAsync(Override,cancel)):null;
             return SelectNewest([await ManifestAt(folder,null,cancel)],installed);
         }
         var results=await Task.WhenAll(Probe(GitHub,installed,cancel),Probe(GtaHub,installed,cancel));
@@ -193,14 +198,16 @@ internal sealed class LauncherFeed(string root,HttpClient? transport=null)
         return choices;
     }
 
-    internal async Task<LauncherRelease?> Check(Version installed,Action downloading,CancellationToken cancel) {
-        var choices=await Discover(installed,cancel);
-        if(choices.Length==0)return null;
+    // Consume only the signed offers reviewed by the user. Never discover a replacement mid-download.
+    internal async Task<LauncherRelease> StageUpdate(Offer[] choices,Version installed,CancellationToken cancel) {
+        cancel.ThrowIfCancellationRequested();
+        if(choices.Length==0 || choices.Any(o=>o.Number<=installed || o.Number!=choices[0].Number ||
+            o.Release.Sha256!=choices[0].Release.Sha256 || LauncherRelease.Read(o.Bytes)!=o.Release))
+            throw new InvalidDataException();
         Directory.CreateDirectory(Stage);
         if((File.GetAttributes(Stage)&FileAttributes.ReparsePoint)!=0)throw new InvalidDataException();
         using var gate=new FileStream(Path.Combine(Stage,"download.lock"),FileMode.OpenOrCreate,FileAccess.Write,
             FileShare.None,1,FileOptions.DeleteOnClose);
-        downloading();
         for(int i=0;i<choices.Length;i++){
             var offer=choices[i];
             string temp=Path.Combine(Stage,Path.GetRandomFileName());
@@ -210,7 +217,7 @@ internal sealed class LauncherFeed(string root,HttpClient? transport=null)
                 timeout.CancelAfter(TimeSpan.FromMinutes(2));
                 try{
                     await using(var output=new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None))
-                        await Read(offer.Source,offer.Host,$"Ultimate6-{offer.Release.Version}.exe",output,LauncherRelease.Limit,timeout.Token);
+                        await Read(offer.Source,offer.Host,$"{Edition.LauncherPrefix}{offer.Release.Version}.exe",output,LauncherRelease.Limit,timeout.Token);
                     offer.Release.Validate(temp);
                 }catch(Exception e) when(i+1<choices.Length && Recoverable(e) && !cancel.IsCancellationRequested){continue;}
                 await File.WriteAllBytesAsync(manifest,offer.Bytes,cancel);

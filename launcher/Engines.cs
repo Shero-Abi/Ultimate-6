@@ -16,9 +16,12 @@ internal sealed record EngineEntry(string Id,string Name,string Kind,string Fold
 {
     internal bool Builtin=>Repo==null;
     internal string Owner=>Repo?.Split('/')[0]??"";
+#if !OFFLINE
     internal ModEntry? Source=>Repo==null?null:new ModEntry(Repo,"Engine",Asset??"",Checksums,Strip,[new ModRule("/","/")]);
+#endif
     // CON, NUL, COM1 … are Windows devices, with or without an extension.
     internal static bool Device(string name)=>Regex.IsMatch(name,@"^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$",RegexOptions.IgnoreCase);
+#if !OFFLINE
     // Every field is checked, nulls included. An engine from a list gets a plain lower-case folder name:
     // no dots (Windows drops a trailing one, so "x." would be "x"), no leading dot, nothing reserved.
     internal bool Valid=>Id is not null && Name is {Length:>=1 and <=24} && Kind is "u6" or "lmb" or "vodka" or "fidelity" && Folder is not null &&
@@ -27,8 +30,10 @@ internal sealed record EngineEntry(string Id,string Name,string Kind,string Fold
         (Builtin ? Kind=="u6" && Asset==null && Checksums==null && Folder==Configuration.BuiltinFolder
                  : Kind!="u6" && Regex.IsMatch(Folder,"^[a-z0-9][a-z0-9-]{0,39}$") && !Device(Folder) && !Folder.Contains("-saves-") && Repo is not null && Regex.IsMatch(Repo,@"^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$") &&
                    ModEntry.Pattern(Asset) && (Kind=="fidelity"?Checksums==null:ModEntry.Pattern(Checksums)));
+#endif
 }
 
+#if !OFFLINE
 internal sealed record EngineRecord(string Id,string Tag,string Asset,string ArchiveSha256,long Size,DateTimeOffset Installed,string? Runtime);
 internal sealed class EngineState
 {
@@ -375,12 +380,35 @@ internal sealed partial class EngineStore(string root,string? installRoot=null)
     }
 }
 
+#else
+// This build cannot select or install a third-party runtime.
+internal sealed class EngineStore(string root)
+{
+    internal static readonly EngineEntry Default=new("u6","Ultimate 6","u6",Configuration.BuiltinFolder);
+    internal static readonly EngineEntry[] Catalog=[Default];
+    internal static EngineEntry? Find(string? id)=>id==Default.Id?Default:null;
+    internal EngineEntry Chosen=>Default;
+    internal void Choose(EngineEntry entry){
+        if(entry!=Default)throw new InvalidOperationException();
+    }
+    internal string FolderOf(EngineEntry entry)=>Configuration.LmbRoots(root).Single();
+    internal string Exe(EngineEntry entry)=>Path.Combine(FolderOf(entry),"bin","u6.exe");
+    internal bool IsInstalled(EngineEntry entry)=>entry==Default && File.Exists(Exe(entry));
+    internal bool LauncherStarts(EngineEntry entry)=>false;
+    internal string? Missing(EngineEntry entry)=>IsInstalled(entry)?null:"u6.exe";
+}
+
+#endif
 sealed partial class Configuration
 {
     // The engine single player starts. Null or Ultimate 6 keeps the U6 path; SixM always uses U6.
     internal EngineEntry? Runtime;
     EngineStore? engines;
+#if OFFLINE
+    internal EngineStore Engines=>engines??=new EngineStore(Root);
+#else
     internal EngineStore Engines=>engines??=new EngineStore(Root,InstallRoot);
+#endif
     internal bool External=>Runtime is {Builtin:false};
     string GameFolder=>File.ReadLines(At("game-dir.txt")).FirstOrDefault()?.Trim()??"";
 
@@ -408,6 +436,7 @@ sealed partial class Configuration
             plan.Environment.Remove(k);
     }
 
+#if !OFFLINE
     // Each engine starts the way its own documentation describes.
     ProcessStartInfo RuntimePlan() {
         var e=Runtime!;
@@ -440,4 +469,6 @@ sealed partial class Configuration
         run.ArgumentList.Add("--play");
         return run;
     }
+#endif
+
 }

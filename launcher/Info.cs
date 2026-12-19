@@ -26,7 +26,9 @@ public partial class Shell
 
     void ShowInfo() {
         if(InfoPanel.Visibility!=Visibility.Visible)return;
+#if !OFFLINE
         if(infoEngine!=null && !advanced && EnginePanel.Visibility==Visibility.Visible){ ShowEngineInfo(infoEngine); return; }
+#endif
         InfoBody.Children.Clear();
         if(rows.Count==0)return;
         var row=rows[selected];

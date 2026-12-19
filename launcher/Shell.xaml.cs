@@ -64,6 +64,7 @@ public partial class Shell : Window
     internal Shell(Configuration configuration) {
         cfg=configuration;
         InitializeComponent();
+        ConfigureEdition();
         LoadAppearance();
         PreviewBar.LayoutTransform=new ScaleTransform(ContentScale,ContentScale);
         var area=SystemParameters.WorkArea;
@@ -154,6 +155,7 @@ public partial class Shell : Window
         }
         Tools.Margin=new Thickness(inset,0,0,0);
         Actions.Margin=new Thickness(0,0,gutter,0);
+#if !OFFLINE
         if(OnlinePage.Content is OnlineWindow online){
             online.Pages.Margin=new Thickness(inset,0,gutter,gutter);
             online.Masthead=Masthead;
@@ -162,6 +164,7 @@ public partial class Shell : Window
             mods.Pages.Margin=new Thickness(inset,0,gutter,gutter);
             mods.Masthead=Masthead;
         }
+#endif
         WindowButtons.Margin=new Thickness(0,shortWindow?8:14,12,0);
         Play.Height=shortWindow?46:53;
         Play.Width=narrow?181:203;
@@ -262,11 +265,15 @@ public partial class Shell : Window
     }
     void SetMode(bool useAdvanced) {
         if(!loaded)return;
+#if !OFFLINE
         if(OnlineVisible && OnlinePage.Content is OnlineWindow online) {
             if(!online.Playing){online.ExitPage(()=>SetMode(useAdvanced));return;}
             // Keep the live client and server attached when viewing settings.
             HideOnline();
         } else if(advanced==useAdvanced)return;
+#else
+        if(advanced==useAdvanced)return;
+#endif
         advanced=useAdvanced;
         Navigate(page);
     }
@@ -340,8 +347,10 @@ public partial class Shell : Window
                 Rows.Children.Add(note);
             }
             Link(T("Open Ultimate 6 folder","Ultimate 6-Ordner öffnen"),cfg.Root);
+#if !OFFLINE
             if(Directory.Exists(cfg.ModRoot))Link(T("Mod library","Mod-Bibliothek"),cfg.ModRoot);
             if(Directory.Exists(cfg.OnlineRoot))Link(T("Multiplayer files","Multiplayer-Dateien"),cfg.OnlineRoot);
+#endif
             string pipelines=Path.Combine(U6Root,"cache-v06","pipelines");
             if(Directory.Exists(pipelines))Link(T("Pipeline cache","Pipeline-Cache"),pipelines);
             if(!cfg.Root.Equals(cfg.InstallRoot,StringComparison.OrdinalIgnoreCase))

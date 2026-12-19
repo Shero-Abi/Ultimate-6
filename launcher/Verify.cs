@@ -184,13 +184,112 @@ public partial class Shell
         Check(File.Exists(config.At("update-fixture.txt")),"Expected an isolated launcher fixture");
         SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext());
         var shell=new Shell(config);
-        shell.CheckForUpdate(false);
-        var deadline=DateTime.UtcNow.AddSeconds(40);
-        while((shell.updateState is UpdateState.Checking or UpdateState.Downloading) && DateTime.UtcNow<deadline)
-            shell.Dispatcher.Invoke(()=>{},System.Windows.Threading.DispatcherPriority.Background);
+        shell.EnableUpdates();
+        shell.RaiseEvent(new RoutedEventArgs(LoadedEvent));
+        var feed=new LauncherFeed(config.Root);
+        Check(shell.updateState==UpdateState.Local && !File.Exists(feed.Pending),"No launcher download on load");
+        Await(shell.RunUpdate(false),65);
+        Check(!File.Exists(feed.Pending),"No launcher download during discovery");
+        if(shell.updateState==UpdateState.Available){
+            bool asked=false;
+            shell.testUpdateConsent=question=>{asked=question.Contains("SHA-256");return false;};
+            Click(shell.UpdateButton);
+            Check(asked && shell.updateState==UpdateState.Available && !File.Exists(feed.Pending),"Declined launcher download");
+            shell.testUpdateConsent=_=>true;
+            Click(shell.UpdateButton);
+            AwaitUpdate(shell);
+        }
         File.WriteAllText(config.At("update-result.txt"),shell.updateState.ToString());
         if(shell.pending==null)return shell.updateState is UpdateState.Current or UpdateState.Local?0:2;
         LauncherInstall.HandOff(config.Root,false);
+        return 0;
+    }
+
+    static void AwaitUpdate(Shell shell){
+        var deadline=DateTime.UtcNow.AddSeconds(35);
+        while(shell.updateState is UpdateState.Checking or UpdateState.Downloading && DateTime.UtcNow<deadline)
+            Await(Task.Delay(15));
+    }
+
+    internal static int VerifyManualUpdate(string oldMarker,string payload,string output) {
+        if(Directory.Exists(output))throw new IOException("Use a new fixture folder.");
+        Application.Current.ShutdownMode=ShutdownMode.OnExplicitShutdown;
+        var cfg=new Configuration(output);
+        string slot=Configuration.LmbRoots(output).Single(),marker=Path.Combine(slot,"engine.json");
+        var before=EngineUpdate.Read(File.ReadAllBytes(oldMarker));
+        var target=EngineUpdate.Read(File.ReadAllBytes(Path.Combine(payload,"engine.json")));
+        Check(before.Number<target.Number,"Expected a newer engine fixture");
+        Directory.CreateDirectory(slot);
+        File.Copy(oldMarker,marker);
+        File.WriteAllText(cfg.At("BUILD.txt"),$"Ultimate 6 | {before.Version} (Launcher {LauncherRelease.Installed.ToString(3)})\r\n");
+        var server=new CheckEngineSetup.Handler(payload,target);
+        using var http=new System.Net.Http.HttpClient(server);
+        int catalogs=0,questions=0;
+        CatalogFeed.Source=(_,_)=>{Interlocked.Increment(ref catalogs);return Task.FromResult<byte[]?>(null);};
+        SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext());
+        var shell=new Shell(cfg){updateFeed=new LauncherFeed(output,http)};
+        bool accept=false;
+        shell.testUpdateConsent=question=>{
+            questions++;
+            Check(question.Contains(target.Version) && question.Contains("git.gtahub.st") && question.Contains("SHA-256"),
+                "Show version, source and verification before download");
+            return accept;
+        };
+        shell.EnableUpdates();
+        shell.RaiseEvent(new RoutedEventArgs(LoadedEvent));
+        shell.Render(cfg.At("idle.png"),1280,800);
+        Await(Task.Delay(120));
+        Check(catalogs==0 && server.Requests==0 && shell.updateState==UpdateState.Local,"Startup stays local");
+        void Press(){
+            Click(shell.UpdateButton);
+            AwaitUpdate(shell);
+        }
+        Press();
+        Check(shell.updateState==UpdateState.Available && server.Requests>0 && server.Packages==0 &&
+            questions==0 && shell.engineStage==null,"Manual check reads metadata only");
+        int requests=server.Requests;
+        shell.Render(cfg.At("available.png"),1280,800);
+        Press();
+        Check(questions==1 && server.Requests==requests && shell.updateState==UpdateState.Available,"Decline leaves files untouched");
+        accept=true;
+        Press();
+        Check(questions==2 && server.Packages==target.Parts && server.Requests==requests+target.Parts &&
+            shell.updateState==UpdateState.Ready && Directory.Exists(shell.engineStage?.Folder) && !shell.installRequested,
+            "Confirmed download uses reviewed metadata and waits for install");
+        shell.Render(cfg.At("ready.png"),1280,800);
+        string staged=shell.engineStage!.Folder;
+        File.WriteAllText(Path.Combine(staged,"unexpected.txt"),"fixture");
+        try{
+            EngineUpdate.Apply(cfg,shell.engineStage);
+            throw new InvalidOperationException("Staged file changes accepted");
+        }catch(InvalidDataException){}
+        shell.InstallOnExit();
+        Check(!Directory.Exists(staged) && EngineUpdate.Read(File.ReadAllBytes(marker))==before,"Ordinary exit discards staged data");
+        shell.Close();
+        server.PausePackage=true;
+        shell=new Shell(cfg){updateFeed=new LauncherFeed(output,http),testUpdateConsent=_=>true};
+        shell.EnableUpdates();
+        Press();
+        Click(shell.UpdateButton);
+        var deadline=DateTime.UtcNow.AddSeconds(5);
+        while(server.Packages==target.Parts && DateTime.UtcNow<deadline)Await(Task.Delay(15));
+        Check(server.Packages==target.Parts+1 && !shell.UpdateButton.IsEnabled,"Only one transfer at a time");
+        shell.Close();
+        AwaitUpdate(shell);
+        Check(shell.updateLifetime.IsCancellationRequested && !shell.installRequested && shell.engineStage==null &&
+            !Directory.EnumerateFileSystemEntries(Path.GetDirectoryName(slot)!,"*.update-*").Any(),"Close cancels and cleans partial download");
+        server.PausePackage=false;
+        shell=new Shell(cfg){updateFeed=new LauncherFeed(output,http),testUpdateConsent=_=>true};
+        shell.EnableUpdates();
+        Press();
+        Press();
+        Check(shell.updateState==UpdateState.Ready,$"Can download again after normal close ({shell.updateState}, {server.Requests}, {server.Packages})");
+        Press();
+        Check(shell.installRequested && shell.updateLifetime.IsCancellationRequested,"Install button closes launcher");
+        shell.InstallOnExit();
+        Check(EngineUpdate.Read(File.ReadAllBytes(marker))==target && File.ReadAllText(cfg.At("BUILD.txt")).Contains(target.Version) &&
+            Directory.GetDirectories(Path.GetDirectoryName(slot)!,"*.backup-*").Length==1,"Explicit install and backup");
+        File.WriteAllText(cfg.At("passed.txt"),"PASS startup, metadata only, decline, download, tamper rejection, discard, cancellation, explicit install, backup");
         return 0;
     }
 
@@ -241,7 +340,8 @@ public partial class Shell
         var window=new Shell(config);
         try {
             Check(window.loaded,"Engine cards available at startup");
-            Check(window.EngineLoading==window.DescribeEnginesNow(),"Share the initial engine request");
+            Check(window.EngineLoading.IsCompleted && window.engineInfo.Count==0,"No engine queries at startup");
+            Check(window.DescribeEnginesNow()==window.DescribeEnginesNow(),"Share an explicit engine request");
             Await(window.EngineLoading,25);
             foreach(var e in EngineStore.Catalog.Where(e=>!e.Builtin)){
                 var status=window.engineStates[e.Id].Text;
@@ -439,7 +539,7 @@ public partial class Shell
 
     static void CheckEngines(Shell sh,Configuration c,string output) {
         var fixture=(FixtureEngines)Shell.EngineSourceOverride!;
-        Await(sh.EngineLoading);
+        Check(sh.EngineLoading.IsCompleted && sh.engineInfo.Count==0,"Engine catalog starts offline");
         var store=c.Engines;
         var u6=EngineStore.Find("u6")!; var lmb=EngineStore.Find("lmb")!; var vodka=EngineStore.Find("vodka")!;
         Check(EngineStore.Catalog.Select(e=>e.Id).SequenceEqual(new[]{"u6","lmb","vodka","fidelity"}) && lmb.Repo=="larp-more-better/larp-more-better" &&
@@ -488,6 +588,7 @@ public partial class Shell
             c["@launch.console"]=="series-s" && c["@launch.resolution"]=="default" && c["@launch.skipIntro"]=="true","VODKA quick defaults");
         Check(sh.Play.IsEnabled && sh.PlayText.Text=="Install" && c.Problem()!=null,"Play turns into Install");
         sh.Render(Path.Combine(output,"engines-install.png"),1440,900);
+        Check(!sh.engineInfo.ContainsKey(vodka.Id) && sh.Play.IsEnabled,"First install needs no background check");
         string? asked=null;
         sh.ConfirmEngine=q=>{ asked=q; return true; };
         Await(sh.InstallEngine(vodka));

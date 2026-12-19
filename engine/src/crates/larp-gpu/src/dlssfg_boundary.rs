@@ -106,11 +106,10 @@ static PRESENT_US: [AtomicU64; 3] = [const { AtomicU64::new(0) }; 3];
 /// The kept picture shown at the next title present (late) and generated ones let go there.
 static CAUGHT_UP: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
 
-/// R8-16f: whether anything here counts or says anything: diagnostics builds, or MVFG's
-/// compute-queue opt-in (`LARP_U6_MVFG_ASYNC=1`), whose effect it measures. Otherwise every hook
+/// Whether anything here counts or says anything: diagnostics builds only. Otherwise every hook
 /// returns at once (no default overhead).
 pub(super) fn active() -> bool {
-    cfg!(feature = "diagnostics") || super::async_mvfg::enabled()
+    cfg!(feature = "diagnostics")
 }
 
 pub(super) fn eval_wait(wait: EvalWait) {
@@ -264,27 +263,6 @@ pub(super) fn maybe_report() {
          queue at each evaluation: passed costs nothing, needed reads what the evaluation writes, not_by_last \
          the most a narrower wait could touch; pq_wait_pending = shows that wait for their picture to be made)"
     );
-    if super::async_mvfg::enabled() {
-        use super::async_mvfg as a;
-        let take = |v: &AtomicU64| v.swap(0, Relaxed);
-        let stayed = a::STAYED.each_ref().map(take);
-        let done = a::DONE_BY_NEXT.each_ref().map(take);
-        tracing::info!(
-            frames = l.frames,
-            compute_runs = take(&a::RUNS),
-            done_by_next_present = done[0],
-            still_running_at_next_present = done[1],
-            fixups_on_graphics = take(&a::FIXUP_ON_GRAPHICS),
-            stayed_not_mvfg = stayed[a::Stay::NotMvfg as usize],
-            stayed_no_present_queue = stayed[a::Stay::NoPresentQueue as usize],
-            stayed_warp = stayed[a::Stay::Warp as usize],
-            stayed_new_feature = stayed[a::Stay::NewFeature as usize],
-            stayed_hudless = stayed[a::Stay::Hudless as usize],
-            stayed_no_outputs = stayed[a::Stay::NoOutputs as usize],
-            stayed_no_queue = stayed[a::Stay::NoQueue as usize],
-            "MVFG on its compute queue, last ten seconds (R8-16f, LARP_U6_MVFG_ASYNC=1)"
-        );
-    }
 }
 
 #[cfg(test)]

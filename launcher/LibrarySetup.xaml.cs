@@ -20,11 +20,16 @@ internal partial class LibrarySetup : Window
         Heading.Text=T("Choose your game folder","Spielordner auswählen");
         Summary.Text=T("Select the folder containing game_scarlett_master.exe, data and pack. We'll remember it for future launches.",
             "Wähle den Ordner mit game_scarlett_master.exe, data und pack. Ultimate 6 merkt sich die Auswahl.");
-        Detail.Text=T("Mods, engines, multiplayer files and pipelines stay together in the Ultimate 6 folder.",
-            "Mods, Engines, Multiplayer-Dateien und Pipelines liegen gemeinsam im Ordner Ultimate 6.");
+#if !OFFLINE
+        Detail.Text=T("Online edition · Engines, mods, multiplayer and pipeline caches are stored in the Ultimate 6 folder.",
+            "Online-Ausgabe · Engines, Mods, Multiplayer-Dateien und Pipelines liegen im Ordner Ultimate 6.");
+#else
+        Detail.Text=T("Offline · Setup copies the bundled engine to Ultimate 6 Offline inside your game folder.",
+            "Offline · Die beiliegende Engine wird im Spielordner unter Ultimate 6 Offline eingerichtet.");
+#endif
         Choose.Content=T("Choose folder","Ordner auswählen");
         Cancel.Content=T("Cancel","Abbrechen");
-        if(known!=null)Loaded+=async (_,_)=>await Setup(known);
+        if(known!=null && !GameLibrary.IsSetup)Loaded+=async (_,_)=>await Setup(known);
     }
 
     void OnClosing(object? sender,CancelEventArgs e){e.Cancel=busy;if(busy)setupCancel?.Cancel();}
@@ -38,9 +43,19 @@ internal partial class LibrarySetup : Window
                 "Der Ordner ist unvollständig. Wähle den lokalen Ordner mit game_scarlett_master.exe, data und pack.");
             return;
         }
+#if !OFFLINE
+        if(GameLibrary.IsSetup && !Bundled && MessageBox.Show(this,T(
+            "Download and install the Ultimate 6 engine from GitHub or GTAHub? The launcher verifies the signed manifest and file hashes before installing.",
+            "Ultimate 6 Engine von GitHub oder GTAHub herunterladen und installieren? Der Launcher prüft vor der Installation die signierte Versionsdatei und die Dateiprüfsummen.")+
+            "\n\n"+Path.Combine(picker.FolderName,"Ultimate 6"),"Ultimate 6",MessageBoxButton.YesNo,MessageBoxImage.Question,
+            MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+#endif
         await Setup(picker.FolderName);
     }
 
+#if !OFFLINE
+    bool Bundled=>File.Exists(Path.Combine(install,"BUILD.txt")) || Directory.Exists(Path.Combine(install,"engines"));
+#endif
     async Task Setup(string game) {
         busy=true;
         Actions.Visibility=Visibility.Hidden;
@@ -52,10 +67,13 @@ internal partial class LibrarySetup : Window
         try {
             using var cancel=setupCancel=new CancellationTokenSource();
             var legacy=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            if(GameLibrary.IsSetup){
+#if !OFFLINE
+            if(GameLibrary.IsSetup && !Bundled){
                 Result=await Task.Run(()=>EngineUpdate.Setup(install,game,legacy,
                     text=>Dispatcher.Invoke(()=>Detail.Text=text),cancel.Token));
-            }else Result=await Task.Run(()=>GameLibrary.Prepare(install,game,legacy));
+            }else
+#endif
+                Result=await Task.Run(()=>GameLibrary.Prepare(install,game,legacy,GameLibrary.IsSetup));
         }catch(Exception e){
             Heading.Text=T("Setup incomplete","Einrichtung unvollständig");
             Summary.Text=T("Check your folder and available space, then try again.",

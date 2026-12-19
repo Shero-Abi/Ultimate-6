@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup>
+    <Product>Ultimate 6 Offline</Product>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Edition.cs" Link="Edition/Offline.cs"/>
+    <AssemblyMetadata Include="OfflineManifestSha256" Value="$(OfflineManifestSha256)"/>
+    <Compile Remove="Online*.cs;Six*.cs;HostProfiles.cs;ConnectBuild.cs;DirectoryClient.cs;RouterLease.cs;ServerDirectory.cs"/>
+    <Compile Remove="BugReport.cs;ReportPanel.cs;CatalogFeed.cs"/>
+    <Compile Remove="ModLibrary.cs;ModMarkdown.cs;ModsWindow.xaml.cs;FidelityRelease.cs;Check*.cs;Verify.cs"/>
+    <Compile Include="CheckLauncherMirrors.cs;CheckEngineSetup.cs"/>
+    <Page Remove="OnlineWindow.xaml;ModsWindow.xaml"/>
+  </ItemGroup>
+</Project>

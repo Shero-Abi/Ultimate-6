@@ -2,34 +2,51 @@ using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
-using System.Windows.Threading;
 using static Coast.Loc;
 
 namespace Coast;
 
 public partial class Shell
 {
-    enum UpdateState { Local,Checking,Downloading,Current,Empty,Ready,Offline,Invalid,Failed }
+    enum UpdateState { Local,Checking,Available,Downloading,Current,Ready,Offline,Invalid,Failed }
     UpdateState updateState;
     LauncherRelease? pending;
     readonly CancellationTokenSource updateLifetime=new();
-    bool restartForUpdate;
-    string? engineStage;
+    LauncherFeed? updateFeed;
+    LauncherFeed.Offer[] launcherOffers=[];
+    EngineUpdate.Offer[] engineOffers=[];
+    CancellationTokenSource? activeDownload;
+    bool installRequested,closeAfterCancel;
+    EngineUpdate.Staged? engineStage;
 
-    internal void EnableUpdates() {
-        var timer=new DispatcherTimer{Interval=TimeSpan.FromMinutes(30)};
-        timer.Tick+=(_,_)=>CheckForUpdate(false);
-        Loaded+=(_,_)=>{
-            AnimateCoffee();
-            if(File.Exists(new LauncherFeed(cfg.InstallRoot).Failure))SetUpdateState(UpdateState.Failed);
-            else CheckForUpdate(false);
-            timer.Start();
-        };
-        Coffee.IsVisibleChanged+=(_,_)=>AnimateCoffee();
-        StateChanged+=(_,_)=>AnimateCoffee();
-        Closed+=(_,_)=>{timer.Stop();updateLifetime.Cancel();};
+#if DEBUG
+    Func<string,bool>? testUpdateConsent;
+#endif
+
+    string? U6Version() {
+        try{
+            var first=File.ReadLines(Path.Combine(cfg.InstallRoot,"BUILD.txt")).FirstOrDefault()?.Split('|');
+            if(first is {Length:>1})return first[1].Split('(')[0].Trim();
+        }catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){ }
+        return null;
     }
 
+    internal void EnableUpdates() {
+        Loaded+=(_,_)=>{
+#if !OFFLINE
+            AnimateCoffee();
+#endif
+            if(File.Exists(new LauncherFeed(cfg.InstallRoot).Failure))SetUpdateState(UpdateState.Failed);
+            else UpdateLabels();
+        };
+#if !OFFLINE
+        Coffee.IsVisibleChanged+=(_,_)=>AnimateCoffee();
+        StateChanged+=(_,_)=>AnimateCoffee();
+#endif
+        Closed+=(_,_)=>updateLifetime.Cancel();
+    }
+
+#if !OFFLINE
     // Signed lists from earlier launchers contain only the support link.
     internal string? FluxerTarget=>LauncherLinks.Current.Fluxer ?? LauncherLinks.Embedded.Fluxer;
     void JoinFluxer(object sender,RoutedEventArgs e) {
@@ -98,83 +115,148 @@ public partial class Shell
         coffeeLight.BeginAnimation(RadialGradientBrush.GradientOriginProperty,lap);
     }
 
+#endif
     void SetUpdateState(UpdateState state) {
         updateState=state;
         UpdateLabels();
     }
 
     void UpdateLabels() {
-        bool ready=pending!=null || engineStage!=null, canRestart=engineStage==null && !running && !prelaunchWarmup && !OnlineVisible;
-        UpdateTitle.Text=engineStage!=null && pending==null?"U6 Engine":pending!=null?$"Update {pending!.Version}":$"Launcher {LauncherRelease.Installed.ToString(3)}";
-        string status=updateState switch {
+        bool ready=updateState==UpdateState.Ready, available=updateState==UpdateState.Available;
+        bool busy=updateState is UpdateState.Checking or UpdateState.Downloading;
+        bool canInstall=!OnlineVisible && !running && !prelaunchWarmup && !Installing;
+#if OFFLINE
+        const string label="Offline";
+#else
+        const string label="Launcher";
+#endif
+        UpdateTitle.Text=launcherOffers.Length>0?label+" "+launcherOffers[0].Release.Version:
+            engineOffers.Length>0?"U6 Engine "+engineOffers[0].Info.Version:$"{label} {LauncherRelease.Installed.ToString(3)}";
+        UpdateStatus.Text=updateState switch {
             UpdateState.Checking=>T("Checking…","Prüfe Updates…"),
+            UpdateState.Available=>T("Review update","Update ansehen"),
             UpdateState.Downloading=>T("Downloading…","Lade Update…"),
             UpdateState.Current=>T("Up to date","Aktuell"),
-            UpdateState.Empty=>T("Up to date","Aktuell"),
-            UpdateState.Ready=>canRestart?T("Restart now","Jetzt neu starten"):T("Install on exit","Beim Beenden"),
+            UpdateState.Ready when !canInstall=>T("Ready to install","Bereit"),
+            UpdateState.Ready=>pending!=null?T("Install & restart","Installieren"):T("Install & close","Installieren"),
             UpdateState.Offline=>T("Offline · retry","Offline · erneut"),
             UpdateState.Invalid=>T("Update rejected","Update abgelehnt"),
             UpdateState.Failed=>T("Failed · retry","Fehler · erneut"),
-            _=>""
+            _=>T("Check updates","Updates suchen")
         };
-        UpdateStatus.Text=status;
-        UpdateStatus.Visibility=status.Length>0?Visibility.Visible:Visibility.Collapsed;
-        UpdateButton.IsEnabled=updateState is not (UpdateState.Checking or UpdateState.Downloading) && (!ready || canRestart);
-        UpdateStatus.Foreground=ColorOf(ready || updateState is UpdateState.Failed or UpdateState.Invalid?"Pink":"Muted");
-        string help=ready?T("Installed when you close the launcher.","Installation beim Schließen des Launchers."):
-            T("Check for launcher updates","Nach Launcher-Updates suchen");
-        Describe(UpdateButton,status.Length>0?$"{UpdateTitle.Text} · {status}\n{help}":$"{UpdateTitle.Text}\n{help}");
+        UpdateButton.IsEnabled=!busy && !running && !prelaunchWarmup && (!ready || canInstall);
+        UpdateStatus.Foreground=ColorOf(ready || available || updateState is UpdateState.Failed or UpdateState.Invalid?"Pink":"Muted");
+        string help=updateState switch {
+            UpdateState.Checking=>T("Checking versions only.","Nur Versionsinformationen werden geprüft."),
+            UpdateState.Available=>T("Review the source and confirm before downloading.","Quelle ansehen und Download bestätigen."),
+            UpdateState.Downloading=>T("Closing cancels the download.","Schließen bricht den Download ab."),
+            UpdateState.Ready when !canInstall=>T("Finish other tasks and return to the launcher.","Beende andere Vorgänge und kehre zum Launcher zurück."),
+            UpdateState.Ready=>T("Verified. Click to install. Closing normally discards the download.",
+                "Geprüft. Zum Installieren klicken. Normales Schließen verwirft den Download."),
+            _=>T("Check for launcher and U6 engine updates. Downloads require confirmation.",
+                "Nach Launcher- und U6-Engine-Updates suchen. Downloads erfordern eine Bestätigung.")
+        };
+        Describe(UpdateButton,$"{UpdateTitle.Text} · {UpdateStatus.Text}\n{help}");
     }
 
-    void UpdateClick(object sender,RoutedEventArgs e) {
-        if(pending==null && engineStage==null){CheckForUpdate(true);return;}
-        if(running || prelaunchWarmup || OnlineVisible)return;
-        restartForUpdate=true;
-        Close();
-        if(!updateLifetime.IsCancellationRequested)restartForUpdate=false;
+    string UpdateQuestion() {
+        bool launcher=launcherOffers.Length>0;
+        var sources=launcher?launcherOffers.Select(o=>o.Source?.Authority??T("Local Updates folder","Lokaler Updates-Ordner")):
+            engineOffers.Select(o=>o.Folder.Authority);
+        string current=launcher?LauncherRelease.Installed.ToString(3):U6Version()??"–";
+        string version=launcher?launcherOffers[0].Release.Version:engineOffers[0].Info.Version;
+        return (launcher?"Launcher":"Ultimate 6 Engine")+$"   {current} → {version}\n"+
+            T("Source","Quelle")+" · "+string.Join(" / ",sources.Distinct())+"\n\n"+
+            T("The manifest signature is valid. The download will be checked against its SHA-256 hash.",
+              "Die Signatur der Versionsdatei ist gültig. Der Download wird anhand der SHA-256-Prüfsumme geprüft.")+"\n\n"+
+            (launcher?T("Click Install & restart afterwards to apply it.","Mit „Installieren“ übernimmst du das Update und startest den Launcher neu."):
+                      T("Click Install afterwards to close the launcher and update the engine.","Klicke anschließend auf „Installieren“, um den Launcher zu schließen und die Engine zu aktualisieren."))+
+            "\n\n"+T("Download now?","Jetzt herunterladen?");
     }
 
-    async void CheckForUpdate(bool manual) {
-        if(pending!=null || engineStage!=null || updateState is UpdateState.Checking or UpdateState.Downloading ||
-           (!manual && (running || prelaunchWarmup || updateState==UpdateState.Failed)))return;
-        var feed=new LauncherFeed(cfg.InstallRoot);
-        var lifetime=updateLifetime.Token;
-        SetUpdateState(UpdateState.Checking);
-        using var timeout=CancellationTokenSource.CreateLinkedTokenSource(lifetime);
-        timeout.CancelAfter(TimeSpan.FromMinutes(5));
+    async void UpdateClick(object sender,RoutedEventArgs e) {
+        if(!UpdateButton.IsEnabled || closingApp || updateLifetime.IsCancellationRequested)return;
+        if(updateState==UpdateState.Ready){
+            if(OnlineVisible || running || prelaunchWarmup || Installing || ModsBusy())return;
+            try{CheckGame();}catch(Exception ex){Error(ex);return;}
+            installRequested=true;
+            Close();
+            if(!updateLifetime.IsCancellationRequested)installRequested=false;
+            return;
+        }
+        bool download=updateState==UpdateState.Available;
+        if(download){
+            var question=UpdateQuestion();
+#if DEBUG
+            if(testUpdateConsent!=null){if(!testUpdateConsent(question))return;}
+            else
+#endif
+            if(MessageBox.Show(this,question,"Ultimate 6",MessageBoxButton.YesNo,MessageBoxImage.Question,
+                MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        }
+        await RunUpdate(download);
+    }
+
+    async Task RunUpdate(bool download) {
+        if(updateLifetime.IsCancellationRequested || updateState is UpdateState.Checking or UpdateState.Downloading or UpdateState.Ready ||
+            download!=(updateState==UpdateState.Available))return;
+        var feed=updateFeed??=new LauncherFeed(cfg.InstallRoot);
+        SetUpdateState(download?UpdateState.Downloading:UpdateState.Checking);
+        using var timeout=CancellationTokenSource.CreateLinkedTokenSource(updateLifetime.Token);
+        if(download)activeDownload=timeout;
+        else timeout.CancelAfter(TimeSpan.FromMinutes(1));
+        var cancel=timeout.Token;
         try{
-            var result=await Task.Run(async ()=>{
-                if(manual && File.Exists(feed.Failure))File.Delete(feed.Failure);
-                return await feed.Check(LauncherRelease.Installed,()=>
-                    Dispatcher.InvokeAsync(()=>SetUpdateState(UpdateState.Downloading)),timeout.Token);
-            },timeout.Token);
-            if(lifetime.IsCancellationRequested)return;
-            pending=result;
-            if(result==null && !running && !prelaunchWarmup)
-                engineStage=await Task.Run(()=>EngineUpdate.Stage(cfg,lifetime),lifetime);
-            if(lifetime.IsCancellationRequested)return;
-            SetUpdateState(result!=null || engineStage!=null?UpdateState.Ready:feed.Remote?UpdateState.Current:
-                manual?UpdateState.Empty:UpdateState.Local);
-        }catch(Exception ex) when(!lifetime.IsCancellationRequested){
+            if(!download){
+                if(File.Exists(feed.Failure))File.Delete(feed.Failure);
+                launcherOffers=await Task.Run(()=>feed.Discover(LauncherRelease.Installed,cancel),cancel);
+                // Upgrade the launcher first. The next manual check uses its engine installer.
+                if(launcherOffers.Length==0)
+                    engineOffers=await Task.Run(()=>EngineUpdate.Discover(cfg,feed,cancel),cancel);
+                cancel.ThrowIfCancellationRequested();
+                SetUpdateState(launcherOffers.Length+engineOffers.Length>0?UpdateState.Available:UpdateState.Current);
+                return;
+            }
+            if(launcherOffers.Length>0)
+                pending=await Task.Run(()=>feed.StageUpdate(launcherOffers,LauncherRelease.Installed,cancel),cancel);
+            else
+                engineStage=await Task.Run(()=>EngineUpdate.Stage(cfg,feed,engineOffers,cancel),cancel);
+            SetUpdateState(UpdateState.Ready);
+        }catch(Exception ex){
+            launcherOffers=[];
+            engineOffers=[];
             SetUpdateState(ex switch {
                 System.Net.Http.HttpRequestException or OperationCanceledException=>UpdateState.Offline,
                 InvalidDataException or System.Text.Json.JsonException or FormatException or
                     System.Security.Cryptography.CryptographicException=>UpdateState.Invalid,
                 _=>UpdateState.Failed
             });
-        }catch(Exception) when(lifetime.IsCancellationRequested){ }
+        }finally{
+            activeDownload=null;
+            if(closeAfterCancel){closeAfterCancel=false;_=Dispatcher.InvokeAsync(Close);}
+        }
     }
 
     internal void InstallOnExit() {
-        if((pending==null && engineStage==null) || running || prelaunchWarmup)return;
+        if(pending==null && engineStage==null)return;
         try{
+            if(!installRequested || running || prelaunchWarmup){
+                if(engineStage!=null)EngineUpdate.Discard(cfg,engineStage.Folder);
+                else if(updateFeed is {} feed && (File.GetAttributes(feed.Stage)&FileAttributes.ReparsePoint)==0){
+                    File.Delete(feed.Pending);
+                    File.Delete(feed.Manifest);
+                }
+                return;
+            }
             CheckGame();
-            if(engineStage!=null){
-                EngineUpdate.Apply(cfg,engineStage);
-
-            }else LauncherInstall.HandOff(cfg.InstallRoot,restartForUpdate);
+            if(engineStage!=null)EngineUpdate.Apply(cfg,engineStage);
+            else{
+                if(updateFeed==null || LauncherRelease.Read(File.ReadAllBytes(updateFeed.Manifest))!=pending)
+                    throw new InvalidDataException();
+                LauncherInstall.HandOff(cfg.InstallRoot,true);
+            }
         }catch(Exception ex){
-            MessageBox.Show(T("Could not start the update.","Update konnte nicht gestartet werden.")+
+            MessageBox.Show(T("Could not finish the update operation.","Der Update-Vorgang konnte nicht abgeschlossen werden.")+
                 "\n"+ex.Message,"Ultimate 6",MessageBoxButton.OK,MessageBoxImage.Warning);
         }
     }

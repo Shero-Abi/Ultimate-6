@@ -45,8 +45,13 @@ public partial class Shell
         HeapTool.Visibility=show?Visibility.Visible:Visibility.Collapsed;
         if(!show)return;
         if(!heapChecked && !heapBusy){
-            string tool=Path.Combine(U6Root,"bin","u6.exe");
-            _=CheckHeap(Task.Run(()=>NvidiaHeap.Query(tool)));
+            // Even the read-only status check starts the engine's tool. Validate
+            // its files first and keep them open until the query completes.
+            string root=U6Root;
+            _=CheckHeap(Task.Run(async ()=>{
+                using var lease=NvidiaHeap.Trusted(root);
+                return lease==null?null:await NvidiaHeap.Query(lease.Tool);
+            }));
         }
         bool active=!heapBusy && heap?.U6.Managed==true;
         HeapLabel.Text=heapBusy?T("NVIDIA heap …","NVIDIA-Heap …"):
@@ -126,7 +131,7 @@ public partial class Shell
     DateTime warmupStage=DateTime.UtcNow;
     bool warmupNeeded, warmupCloseConfirmed, prelaunchWarmup;
     double infoMax=double.PositiveInfinity;
-#if DEBUG
+#if DEBUG && !OFFLINE
     CancellationTokenSource? warmupTestCancel;
     internal Func<System.Diagnostics.ProcessStartInfo,string,Action<Warmup.State>,CancellationToken,Task<Warmup.State>>? WarmupTestRun;
     internal Func<Action,string?,Task<int>>? LaunchTestRun;
@@ -143,7 +148,7 @@ public partial class Shell
         get {
             if(!WarmupApplies || cfg.Problem()!=null)return false;
             try { return !Warmup.IsWarm(U6Root,cfg.WarmupPlan(WarmupScript).Settings); }
-            catch(Exception e) when(e is IOException or InvalidOperationException or KeyNotFoundException or ArgumentException) { return false; }
+            catch(Exception e) when(e is IOException or InvalidDataException or UnauthorizedAccessException or InvalidOperationException or KeyNotFoundException or ArgumentException) { return false; }
         }
     }
     string WarmupScript=>cfg.At("cache","u6-warmup.ps1");
@@ -218,7 +223,7 @@ public partial class Shell
 
     async Task<Warmup.State> RunWarmup((System.Diagnostics.ProcessStartInfo Plan,string Settings) plan,string? tierOverride=null) {
         Warmup.State result;
-#if DEBUG
+#if DEBUG && !OFFLINE
         if(WarmupTestRun is {} testRun) {
             using var cancel=new CancellationTokenSource();
             warmupTestCancel=cancel;
@@ -271,7 +276,7 @@ public partial class Shell
 
     void CancelWarmup() {
         warmup?.Cancel();
-#if DEBUG
+#if DEBUG && !OFFLINE
         warmupTestCancel?.Cancel();
 #endif
     }
@@ -281,7 +286,7 @@ public partial class Shell
     internal void StopWarmupForGame() {
         if(!WarmingUp)return;
         warmup?.CancelAndWait(TimeSpan.FromSeconds(15));
-#if DEBUG
+#if DEBUG && !OFFLINE
         warmupTestCancel?.Cancel();
 #endif
     }

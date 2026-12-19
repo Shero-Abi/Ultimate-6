@@ -1,8 +1,8 @@
 1 ICON "u6.ico"
 
 1 VERSIONINFO
-FILEVERSION 1,0,3,0
-PRODUCTVERSION 1,0,3,0
+FILEVERSION 1,0,4,0
+PRODUCTVERSION 1,0,4,0
 FILEOS 0x40004L
 FILETYPE 0x1L
 BEGIN
@@ -12,11 +12,11 @@ BEGIN
     BEGIN
       VALUE "CompanyName", "Ultimate 6\0"
       VALUE "FileDescription", "Ultimate 6 Engine\0"
-      VALUE "FileVersion", "1.0.3.0\0"
+      VALUE "FileVersion", "1.0.4.0\0"
       VALUE "InternalName", "u6\0"
       VALUE "OriginalFilename", "u6.exe\0"
       VALUE "ProductName", "Ultimate 6\0"
-      VALUE "ProductVersion", "1.0.3\0"
+      VALUE "ProductVersion", "1.0.4\0"
     END
   END
   BLOCK "VarFileInfo"

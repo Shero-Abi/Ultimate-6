@@ -17,7 +17,7 @@ public partial class Shell
 {
     string reportCategory="crash";
     string reportText="", reportContact="";
-    bool reportLogs=true, reportSending;
+    bool reportLogs, reportSending;
     // What Preview showed, sent as it is while nothing in the form changed since.
     (BugReport.Payload Payload,string Key)? reportPreviewed;
     string ReportKey=>string.Join("\u0001",reportCategory,reportText,reportContact,reportLogs);
@@ -114,7 +114,7 @@ public partial class Shell
         string? game=null;
         try { game=Path.GetDirectoryName(cfg.Game); } catch(Exception e) when(e is IOException or UnauthorizedAccessException or ArgumentException) { }
         var roots=BugReport.LocalRoots(cfg.Root,game);
-        var logs=ReportLogs();
+        var logs=reportLogs?ReportLogs():[];
         string engine=ReportEngine(), settings=SettingsSummary(cfg), category=reportCategory, text=reportText, contact=reportContact;
         string name=BugReport.EngineName(cfg.Runtime?.Name??"Ultimate 6");
         bool withLogs=reportLogs;
@@ -185,7 +185,7 @@ public partial class Shell
         var gpu=Hardware.Adapters.OrderByDescending(a=>a.Memory).FirstOrDefault();
         body.Children.Add(new TextBlock{Text=T("Also sent: ","Außerdem gesendet: ")+string.Join("  ·  ",new[]{Hardware.Windows,gpu?.Name,gpu?.MemoryText,gpu?.Driver is {} d?T("driver ","Treiber ")+d.Split(' ')[0]:null,
             Hardware.Memory+" RAM","Launcher "+LauncherRelease.Installed.ToString(3),ReportEngine()}.Where(s=>!string.IsNullOrWhiteSpace(s)))+
-            T(". Your IP address is not stored.",". Deine IP-Adresse wird nicht gespeichert."),
+            T(". Use Preview to review the report before sending.",". Prüfe den Bericht vor dem Senden in der Vorschau."),
             FontSize=15,Foreground=ColorOf("Muted"),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,0)});
         var line=ReportText(status??"",15,status!=null && status.StartsWith('!')?"Pink":"Muted");
         if(status!=null && status.StartsWith('!'))line.Text=status[1..];

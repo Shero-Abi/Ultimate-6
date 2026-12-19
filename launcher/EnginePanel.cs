@@ -17,8 +17,13 @@ namespace Coast;
 public partial class Shell
 {
     const string PlayGlyph="M0,1 Q0,-1 2,0 L15,8 Q17,9 15,10 L2,18 Q0,19 0,17 Z";
-    const string InstallGlyph="M6,0 H10 V8 H14.5 L8,15 L1.5,8 H6 Z M0,17 H16 V19 H0 Z";
     EngineStore Engines=>cfg.Engines;
+    internal bool showAdvanced;
+    EngineEntry? infoEngine;
+    string ViewFile=>cfg.At("launcher-view.txt");
+
+#if !OFFLINE
+    const string InstallGlyph="M6,0 H10 V8 H14.5 L8,15 L1.5,8 H6 Z M0,17 H16 V19 H0 Z";
     readonly Dictionary<string,ModInfo> engineInfo=[];
     // Each engine's published releases, newest first, for the card's menu.
     readonly Dictionary<string,ModRelease[]> engineReleases=[];
@@ -43,10 +48,7 @@ public partial class Shell
     internal Func<string,bool>? ConfirmEngine { get; set; }
     EngineEntry? installing;
     string installStatus="";
-    EngineEntry? infoEngine;
-    internal bool showAdvanced;
     Popup? engineMenu;
-    string ViewFile=>cfg.At("launcher-view.txt");
     internal bool Installing=>installing!=null;
     bool NeedsInstall=>cfg.Runtime is {Builtin:false} e && !Engines.IsInstalled(e);
 
@@ -55,10 +57,18 @@ public partial class Shell
     void LoadEngines() {
         Engines.CleanUp();
         cfg.Runtime=Engines.Chosen;
+        // The built-in catalog and local installation records are enough to render the cards.
         BuildEngineCards();
-        _=DescribeEngines(false);
     }
 
+#else
+    EngineEntry? installing=>null;
+    internal bool Installing=>false;
+    bool NeedsInstall=>false;
+    void LoadEngines()=>cfg.Runtime=EngineStore.Default;
+    void ClearEngineInfo()=>infoEngine=null;
+
+#endif
     // The advanced pages stay hidden until the player asks for them; the choice is remembered.
     void LoadView() {
         try{ showAdvanced=File.Exists(ViewFile) && File.ReadAllText(ViewFile).Trim()=="advanced"; }
@@ -89,6 +99,7 @@ public partial class Shell
         SaveView();
     }
 
+#if !OFFLINE
     // One GitHub round at a time: a menu opened during the first load waits for it instead of starting another.
     Task DescribeEngines(bool refresh) {
         if(!EngineLoading.IsCompleted)return EngineLoading;
@@ -255,7 +266,7 @@ public partial class Shell
         engineInfo.TryGetValue(e.Id,out var info);
         if(record!=null && Engines.IsInstalled(e))
             return info?.Tag is {} tag && tag!=record.Tag && EngineStore.Pick(e,info) is not null?T("Update ","Update ")+tag:record.Tag;
-        if(info==null)return engineOffline.Contains(e.Id)?T("Offline","Offline"):T("Checking…","Prüfe…");
+        if(info==null)return engineOffline.Contains(e.Id)?T("Offline","Offline"):T("Not installed","Nicht installiert");
         return EngineStore.Pick(e,info) is {} asset?(info.Tag??"")+"  ·  "+PackageSize(e,asset):T("No Windows download","Kein Windows-Download");
     }
 
@@ -354,19 +365,15 @@ public partial class Shell
         if(!e.Builtin)Fact(T("Folder","Ordner"),@"engines\"+e.Folder);
     }
 
-    string? U6Version() {
-        try{
-            var first=File.ReadLines(Path.Combine(cfg.InstallRoot,"BUILD.txt")).FirstOrDefault()?.Split('|');
-            if(first is {Length:>1})return first[1].Split('(')[0].Trim();
-        }catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){ }
-        return null;
-    }
-
     EngineEntry? menuEngine;
 
     void OpenEngineMenu(EngineEntry e,Button anchor) {
         if(engineMenu!=null)engineMenu.IsOpen=false;
         menuEngine=e;
+        if(e.Kind=="fidelity"){
+            engineInfo[e.Id]=FidelityRelease.Info;
+            engineReleases[e.Id]=FidelityRelease.Releases;
+        }
         engineMenu=new Popup{PlacementTarget=anchor,Placement=PlacementMode.Bottom,AllowsTransparency=true,StaysOpen=false,Child=EngineMenu(e)};
         engineMenu.IsOpen=true;
     }
@@ -388,7 +395,19 @@ public partial class Shell
         // Only the pinned Fidelity page or a validated GitHub page opens.
         string page=e.Kind=="fidelity"?FidelityRelease.Page:info?.Page is {} reported && Uri.TryCreate(reported,UriKind.Absolute,out var shown) && ModSource.Allowed(shown)?shown.AbsoluteUri:"https://github.com/"+e.Repo;
         if(!e.Builtin){
-            if(e.Kind!="fidelity")Item(T("Refresh versions","Versionen aktualisieren"),()=>_=DescribeEngines(true));
+            if(e.Kind!="fidelity"){
+                string label=info==null && !versionsUnavailable.Contains(e.Id)?T("Check versions","Versionen suchen"):
+                    T("Refresh versions","Versionen aktualisieren");
+                var refresh=new Button{Content=label,Foreground=ColorOf("Pink"),HorizontalContentAlignment=HorizontalAlignment.Left,
+                    Padding=new Thickness(12,0,16,0),Height=40,MinWidth=250,Background=Brushes.Transparent,BorderThickness=new Thickness(0)};
+                refresh.Click+=(_,_)=>{
+                    refresh.IsEnabled=false;
+                    refresh.Content=T("Checking…","Prüfe…");
+                    // DescribeEngine rebuilds the open menu on its dispatcher, including on failure.
+                    _=DescribeEngines(true);
+                };
+                items.Children.Add(refresh);
+            }
             Item((e.Kind=="fidelity"?T("View on GTAHub","Auf GTAHub ansehen"):T("View on GitHub","Auf GitHub ansehen"))+"   \u2197",()=>Open(page));
         }
         if(e.Builtin && Warmup.Possible(U6Root))
@@ -441,9 +460,10 @@ public partial class Shell
                 Row(r.Tag,r.Published?.LocalDateTime.ToString("d"),badge,current,current?null:()=>_=InstallEngine(e,r));
             }
             if(usable.Length==0)Row(T("No release with a Windows download","Kein Release mit Windows-Download"),null,null,false,null);
-        }else{
-            Row(versionsUnavailable.Contains(e.Id)?T("Versions unavailable","Versionen nicht verfügbar"):T("Loading versions …","Versionen werden geladen …"),
-                null,null,false,null);
+        }else if(versionsUnavailable.Contains(e.Id)){
+            Row(T("Versions unavailable","Versionen nicht verfügbar"),null,null,false,null);
+        }else if(Engines.Record(e) is {} installed && Engines.IsInstalled(e)){
+            Row(installed.Tag,null,T("Installed","Installiert"),true,null);
         }
         items.Children.Add(new Border{Height=1,Background=ColorOf("PopupEdge"),Margin=new Thickness(6,6,6,6),Opacity=.7});
     }
@@ -463,9 +483,21 @@ public partial class Shell
     internal async Task InstallEngine(EngineEntry e,ModRelease? version=null) {
         if(installing!=null || running || prelaunchWarmup || e.Builtin)return;
         if(e.Kind=="fidelity")engineInfo[e.Id]=FidelityRelease.Info;
+        if(!engineInfo.ContainsKey(e.Id)){
+            installing=e;
+            installStatus=T("Checking…","Prüfe…");
+            UpdateEngineProgress();
+            try{await DescribeEngines(false);}
+            finally{
+                installing=null;
+                if(!closingApp && loaded){Refresh();UpdateLabels();}
+            }
+            if(closingApp || running || prelaunchWarmup || cfg.Runtime?.Id!=e.Id ||
+                EngineStore.Find(e.Id) is not {Builtin:false} current || current.Kind!=e.Kind)return;
+            e=current;
+        }
         if(!engineInfo.TryGetValue(e.Id,out var info)){
             Tell(T("GitHub is not reachable right now. Try again in a moment.","GitHub ist gerade nicht erreichbar. Versuche es gleich noch einmal."),true);
-            _=DescribeEngines(true);
             return;
         }
         // A version chosen in the card's menu replaces the latest release's tag and files.
@@ -499,14 +531,14 @@ public partial class Shell
             Tell(string.Format(T("{0} could not be installed: ","{0} konnte nicht installiert werden: "),e.Name)+ex.Message,true);
         }finally{
             installing=null;
-            if(loaded){ BuildEngineCards(); RedrawHere(); ShowInfo(); }
+            if(loaded){ BuildEngineCards(); RedrawHere(); ShowInfo(); UpdateLabels(); }
         }
     }
 
     void UpdateEngineProgress() {
         if(installing!=null && engineStates.TryGetValue(installing.Id,out var state))state.Text=installStatus;
         // An archive swap may already have changed the schema while this callback was queued.
-        if(loaded && installing!=null)SyncPlay();
+        if(loaded && installing!=null){SyncPlay();UpdateLabels();}
     }
 
     void RemoveEngine(EngineEntry e) {
@@ -534,6 +566,7 @@ public partial class Shell
     internal void ShowEngineFor(EngineEntry e)=>ShowEngine(e);
     internal void RemoveEngineNow(EngineEntry e)=>RemoveEngine(e);
 
+#endif
     // Play turns into Install for an engine that is not there yet.
     void SyncPlay() {
         if(prelaunchWarmup){
@@ -541,17 +574,19 @@ public partial class Shell
             PlayText.Text=T("Warming up …","Vorwärmen …");
             PlayIcon.Data=Geometry.Parse(PlayGlyph);
             Play.ToolTip=T("Prebuilding pipelines before launch …","Pipelines werden vor dem Spielstart vorgewärmt …");
+#if !OFFLINE
         }else if(installing!=null && installing.Id==cfg.Runtime?.Id){
             Play.IsEnabled=false;
             PlayText.Text=installStatus;
             PlayIcon.Data=Geometry.Parse(InstallGlyph);
         }else if(NeedsInstall){
             var e=cfg.Runtime!;
-            bool ready=engineInfo.TryGetValue(e.Id,out var info) && EngineStore.Pick(e,info) is not null;
+            bool ready=!engineInfo.TryGetValue(e.Id,out var info) || EngineStore.Pick(e,info) is not null;
             Play.IsEnabled=loaded && !running && installing==null && ready;
             PlayText.Text=T("Install","Installieren");
             PlayIcon.Data=Geometry.Parse(InstallGlyph);
             Play.ToolTip=e.Kind=="fidelity"?T("Install Fidelity with LarpCity 1.3.0","Fidelity mit LarpCity 1.3.0 installieren"):string.Format(T("Install {0} from GitHub","{0} von GitHub installieren"),e.Name);
+#endif
         }else{
             PlayIcon.Data=Geometry.Parse(PlayGlyph);
             Play.ToolTip=T("Save and play · Ctrl + Enter","Speichern und starten · Strg + Enter");

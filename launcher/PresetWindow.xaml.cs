@@ -18,7 +18,9 @@ public partial class Shell
         }){Owner=this};
         if(dialog.ShowDialog()!=true)return;
         infoEngine=cfg.Runtime;
+#if !OFFLINE
         BuildEngineCards();
+#endif
         RedrawHere();
         CheckWarmupNeed();
         Tell(cfg.Runtime?.Name+" · "+T("Preset saved.","Preset gespeichert."));

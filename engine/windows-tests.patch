@@ -1,0 +1,75 @@
+diff --git a/crates/larp-gpu/src/pipeline.rs b/crates/larp-gpu/src/pipeline.rs
+index 60f8c97..7cdbcf3 100644
+--- a/crates/larp-gpu/src/pipeline.rs
++++ b/crates/larp-gpu/src/pipeline.rs
+@@ -1910,8 +1910,16 @@ pub(crate) mod shed_tests {
+ 
+     #[test]
+     fn shader_size_keeps_only_one_inline_translation() {
+-        assert!(std::mem::size_of::<Shader>() <= 700);
+         let shader = super::shader("vertex", b"");
++        // The original 700-byte limit predates the indirect root-budget fallback.
++        // Count that one lazy pointer separately and keep the original limit on
++        // everything else, including the sole inline translation.
++        let lists: &std::sync::OnceLock<Option<Arc<super::Translated>>> = &shader.lists;
++        let extra = std::mem::size_of_val(lists);
++        assert!(extra <= 2 * std::mem::size_of::<usize>());
++        assert!(std::mem::size_of::<Shader>() - extra <= 700);
++        assert!(shader.lists_translated_arc().is_none());
++        assert!(matches!(lists.get(), Some(None)));
+         assert!(shader.unreplaced_translated().is_none());
+         assert!(shader.quad_translated().is_none());
+         assert!(matches!(shader.unreplaced.get(), Some(None)));
+diff --git a/crates/larp-gpu/src/pipeline/make.rs b/crates/larp-gpu/src/pipeline/make.rs
+index e18152a..0487d2a 100644
+--- a/crates/larp-gpu/src/pipeline/make.rs
++++ b/crates/larp-gpu/src/pipeline/make.rs
+@@ -4844,7 +4844,9 @@ mod tests {
+                     .env(CHILD, mode)
+                     .env("LARP_KEEP_DRAWN_PIPELINES", "0")
+                     .env("LARP_PRELOAD", if mode == "preload" { "1" } else { "0 " })
+-                    .env_remove("LARP_KEEP_LASTING_PIPELINES")
++                    // Exercise the commit guard independently of physical RAM. The RAM
++                    // threshold and automatic selection have their own boundary test.
++                    .env("LARP_KEEP_LASTING_PIPELINES", "1")
+                     .env_remove("LARP_SHADOW_WAIT")
+                     .env_remove("LARP_CULL_FIRST");
+                 if mode == "off" {
+diff --git a/crates/larp-gpu/src/texture.rs b/crates/larp-gpu/src/texture.rs
+index 6a1d39a..8b365fb 100644
+--- a/crates/larp-gpu/src/texture.rs
++++ b/crates/larp-gpu/src/texture.rs
+@@ -812,7 +812,10 @@ mod alias_refresh_tests {
+         let pitch = footprint.Footprint.RowPitch as usize;
+         let width = footprint.Footprint.Width as usize;
+         let height = footprint.Footprint.Height as usize;
+-        let range = D3D12_RANGE { Begin: 0, End: footprint.Offset as usize + pitch * height };
++        // D3D12 pads between rows. The last row has no trailing pitch padding.
++        assert!(width > 0 && height > 0 && width * 4 <= pitch);
++        let begin = footprint.Offset as usize;
++        let range = D3D12_RANGE { Begin: begin, End: begin + pitch * (height - 1) + width * 4 };
+         // SAFETY: readback buffer after completed execute.
+         unsafe {
+             buffer.Map(0, Some(&range), Some(&mut ptr)).expect("map readback");
+diff --git a/crates/larp-pipeline/src/packfile.rs b/crates/larp-pipeline/src/packfile.rs
+index ab14d53..aaeafab 100644
+--- a/crates/larp-pipeline/src/packfile.rs
++++ b/crates/larp-pipeline/src/packfile.rs
+@@ -3250,6 +3250,17 @@ mod tests {
+         let path = dir.0.join("blobs.index");
+         let file = OpenOptions::new().create(true).truncate(true).read(true).write(true).open(&path).unwrap();
+         let claimed = 256u64 << 30;
++        // NTFS needs an explicit sparse flag before set_len. Otherwise the test
++        // reserves 256 GiB of real disk space even though it only reads zeros.
++        #[cfg(windows)]
++        {
++            let status = std::process::Command::new("fsutil.exe")
++                .args(["sparse", "setflag"])
++                .arg(&path)
++                .status()
++                .unwrap();
++            assert!(status.success(), "could not mark the test index sparse");
++        }
+         file.set_len(claimed).unwrap();
+         assert!(try_load_index(&file, claimed, claimed).unwrap().is_none());
+     }

@@ -187,13 +187,13 @@
                 <TextBlock Text="Launcher" VerticalAlignment="Center"/>
               </StackPanel>
             </Button>
-            <Button x:Name="Multiplayer" Style="{StaticResource SidebarTab}" Click="OpenOnline" AutomationProperties.Name="Multiplayer">
+            <Button x:Name="Multiplayer" Style="{StaticResource SidebarTab}" AutomationProperties.Name="Multiplayer">
               <StackPanel Orientation="Horizontal">
                 <Path Style="{StaticResource SidebarIcon}" Data="M1.8 10 A8.2 8.2 0 1 1 18.2 10 A8.2 8.2 0 1 1 1.8 10 Z M10 1.8 C5 6 5 14 10 18.2 C15 14 15 6 10 1.8 Z M2.3 7.5 H17.7 M2.3 12.5 H17.7"/>
                 <TextBlock Text="Multiplayer" VerticalAlignment="Center"/>
               </StackPanel>
             </Button>
-            <Button x:Name="ModsTab" Style="{StaticResource SidebarTab}" Click="OpenMods" AutomationProperties.Name="Mods">
+            <Button x:Name="ModsTab" Style="{StaticResource SidebarTab}" AutomationProperties.Name="Mods">
               <StackPanel Orientation="Horizontal">
                 <Path Style="{StaticResource SidebarIcon}" Data="M2.5 6.5 H7 C6.4 2.6 12.6 2.6 12 6.5 H16.5 V10.5 C20.4 9.9 20.4 16.1 16.5 15.5 V18.5 H2.5 Z"/>
                 <TextBlock Text="Mods" VerticalAlignment="Center"/>
@@ -202,7 +202,7 @@
           </StackPanel>
           <StackPanel VerticalAlignment="Bottom" Background="{DynamicResource RailFoot}">
             <Button x:Name="ReportButton" Height="Auto" Padding="0" BorderThickness="0" FontWeight="Normal" Foreground="{DynamicResource White}"
-                    HorizontalContentAlignment="Stretch" Click="ReportClick" AutomationProperties.Name="Report a bug">
+                    HorizontalContentAlignment="Stretch" AutomationProperties.Name="Report a bug">
               <Grid Height="38">
                 <Border x:Name="ReportDivider" Margin="14,0" Height="1" VerticalAlignment="Bottom" Background="{DynamicResource RailEdge}"/>
                 <Path Margin="14,0,0,0" Width="15" Height="15" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Center"
@@ -244,17 +244,17 @@
             <Button x:Name="UpdateButton" Height="43" Padding="14,0" BorderThickness="0" FontWeight="Normal"
                     HorizontalContentAlignment="Stretch" Click="UpdateClick" ToolTipService.ShowOnDisabled="True">
               <DockPanel>
-                <Path DockPanel.Dock="Right" Data="M13.5 5.5 A6.4 6.4 0 1 0 13.5 10 M13.5 1.5 V5.5 H9.5" Margin="8,0,1,0"
+                <Path x:Name="EditionIcon" DockPanel.Dock="Right" Data="M13.5 5.5 A6.4 6.4 0 1 0 13.5 10 M13.5 1.5 V5.5 H9.5" Margin="8,0,1,0"
                       Stroke="#F9C3DF" StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                       StrokeLineJoin="Round" Width="15" Height="16" VerticalAlignment="Center"/>
                 <StackPanel VerticalAlignment="Center">
-                  <TextBlock x:Name="UpdateTitle" Foreground="White" FontSize="13" FontWeight="Medium"/>
+                  <TextBlock x:Name="UpdateTitle" TextTrimming="CharacterEllipsis" Foreground="White" FontSize="13" FontWeight="Medium"/>
                   <TextBlock x:Name="UpdateStatus" FontSize="11" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
                 </StackPanel>
               </DockPanel>
             </Button>
             <Button x:Name="FluxerButton" Height="36" Margin="0,0,0,6" Padding="0" BorderThickness="0"
-                    Click="JoinFluxer" FontWeight="Medium" FontSize="13" Foreground="#FAF7FF">
+                    FontWeight="Medium" FontSize="13" Foreground="#FAF7FF">
               <Button.Template>
                 <ControlTemplate TargetType="Button">
                   <Grid Background="Transparent">
@@ -286,7 +286,7 @@
               </StackPanel>
             </Button>
             <Grid x:Name="Coffee" Height="50" Background="Transparent" Cursor="Hand" Focusable="True" FocusVisualStyle="{StaticResource KeyFocus}"
-                  AutomationProperties.Name="Buy me a Ko-fi" MouseLeftButtonUp="CoffeeClick" KeyDown="CoffeeKey">
+                  AutomationProperties.Name="Buy me a Ko-fi">
               <Path Data="{StaticResource CupOutline}" Stroke="#CCEF88BA" StrokeThickness="1" StrokeLineJoin="Round">
                 <Path.Fill>
                   <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
@@ -338,18 +338,18 @@
             <Grid x:Name="EngineHead" Height="58">
               <TextBlock x:Name="EngineTitle" Style="{StaticResource Heading}" FontSize="30"/>
             </Grid>
-            <Grid x:Name="EngineStrip" Height="74" Margin="0,0,0,18" PreviewMouseWheel="EngineWheel">
+            <Grid x:Name="EngineStrip" Height="74" Margin="0,0,0,18">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/>
               </Grid.ColumnDefinitions>
               <Button x:Name="EnginePrevious" Style="{StaticResource EngineStep}" Margin="0,0,12,0"
-                      Visibility="Collapsed" Click="PageEngines">
+                      Visibility="Collapsed">
                 <Path Data="M10,1 L2,10 L10,19" StrokeThickness="2.4" StrokeLineJoin="Round"
                       Stroke="{Binding Foreground, ElementName=EnginePrevious}" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
               </Button>
-              <Canvas x:Name="EngineCards" Grid.Column="1" ClipToBounds="True" SizeChanged="ResizeEngineCards"/>
+              <Canvas x:Name="EngineCards" Grid.Column="1" ClipToBounds="True"/>
               <Button x:Name="EngineNext" Grid.Column="2" Style="{StaticResource EngineStep}" Margin="12,0,0,0"
-                      Visibility="Collapsed" Click="PageEngines">
+                      Visibility="Collapsed">
                 <Path Data="M2,1 L10,10 L2,19" StrokeThickness="2.4" StrokeLineJoin="Round"
                       Stroke="{Binding Foreground, ElementName=EngineNext}" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
               </Button>

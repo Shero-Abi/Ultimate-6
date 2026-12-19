@@ -1,0 +1,11 @@
+<Project>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Edition.cs" Link="Edition/Online.cs"/>
+    <AssemblyMetadata Include="DirectoryOrigin" Value="$(DirectoryOrigin)" Condition="'$(DirectoryOrigin)'!='offline'"/>
+    <EmbeddedResource Include="OnlineHud\*" LogicalName="U6.Hud.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="ModCatalog.json" LogicalName="U6.Mods.catalog.json" />
+    <EmbeddedResource Include="EngineCatalog.json" LogicalName="U6.Engines.catalog.json" />
+    <EmbeddedResource Include="LinkCatalog.json" LogicalName="U6.Links.catalog.json" />
+    <ProjectReference Include="../online/Core/U6.Core.csproj" />
+  </ItemGroup>
+</Project>

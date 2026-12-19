@@ -14,7 +14,8 @@ sealed partial class Configuration
     internal const int MaxPresetLength=24576;
     internal static readonly Setting[] SharedSettings=Catalog.All.Where(s=>s.Key is not
         ("launcher_language" or "lmb_official_profile" or "lmb_official_intro" or
-         "vodka_console" or "vodka_resolution" or "vodka_intro" or "lmb_hud" or "u6_shaders"))
+         "vodka_console" or "vodka_resolution" or "vodka_intro" or "lmb_hud" or "u6_shaders" or
+         "sun_alpha_shadows" or "mvfg_sharp"))
         .OrderBy(s=>s.Key,StringComparer.Ordinal).ToArray();
     static string[] SharedBindings=>[..Bindings,"inherit_bindings","enabled"];
     static byte[] Schema()=>SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n',

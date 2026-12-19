@@ -372,7 +372,7 @@ public partial class Shell
         sh.Fit(1280,800);
         sh.Refresh();
         Check(sh.WindowButtons.Children.Count==3 && sh.FindName("GpuTool")==null,"GPU F3 button removed from window bar");
-        Check(sh.UpdateStatus.Visibility==Visibility.Collapsed && sh.UpdateStatus.Text=="","Local updates subtitle removed from sidebar");
+        Check(sh.UpdateStatus.IsVisible==sh.UpdateTitle.IsVisible && sh.UpdateStatus.Text=="Check updates","Idle sidebar offers a manual check");
         Check(sh.WarmupOffer.Visibility==Visibility.Visible && sh.WarmupCard.Visibility==Visibility.Collapsed,"Warm-up offered on the launcher page");
         Check(sh.WarmupOffer.Width>=sh.Play.Width && sh.WarmupOffer.Height>=40 && sh.WarmupMenu.Placement==System.Windows.Controls.Primitives.PlacementMode.Top,
             $"Warm-up button matches Play prominence ({sh.WarmupOffer.Width}x{sh.WarmupOffer.Height} vs Play {sh.Play.Width}x{sh.Play.Height}) and opens upward");

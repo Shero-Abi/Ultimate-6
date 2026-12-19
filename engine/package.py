@@ -1,4 +1,4 @@
-"""Package Ultimate 6 1.0.3 and verify all 288 entries, the 1.0.1 markers and the 1.0.3 (Vodka v0.8.1 port) markers."""
+"""Package Ultimate 6 1.0.4: verify all 1.0.4 markers, strip 8 legacy LMB GUI scripts, and write verified 280-entry U6.sha256."""
 from pathlib import Path
 import hashlib
 import subprocess
@@ -27,15 +27,43 @@ REQUIRED_MARKERS = (
     b"precompile: translating ",
     # 1.0.3 (Vodka v0.8.1 port)
     b"LARP_REFLEX_CPU_SLEEP",
-    b"LARP_LOCAL_WAVE_BODY",
     b"LARP_SUBRENDER_FAST_POP",
     b"LARP_LIGHTING_3WAY_SYNC",
     b"LARP_SUN_TILE_PACK",
+    # 1.0.4 (Deep GPU/Shader Opts + Quality)
+    b"LARP_U6_MVFG_SHARP",
+    b"LARP_U6_MVFG_QUALITY",
+    b"LARP_RR_ROUGH_MAX",
+    b"LARP_GFX_ULDC_PS_S2_CAP",
+    b"LARP_W4_CLIFF_ARCH",
+    b"shader_replace_space2",
 )
 
 FORBIDDEN_MARKERS = (
     b"show_at_top",
+    b"LARP_U6_COPY_SCATTER",
+    b"LARP_U6_ZERO_MEMO",
+    b"LARP_U6_TWIN_ELIDE",
+    b"LARP_U6_MVFG_ASYNC",
+    b"LARP_LOCAL_WAVE_BODY",
+    b"LARP_U6_ALIGNED_PROMO_EXT",
+    b"LARP_U6_LOAD_VEC_CLAMPED",
 )
+
+LEGACY_GUI_SCRIPTS = (
+    "bin/launcher.ps1",
+    "bin/saves.ps1",
+    "bin/buildview.ps1",
+    "bin/hdrshots.ps1",
+    "bin/display.ps1",
+    "bin/dlssversions.ps1",
+    "bin/updater.ps1",
+    "bin/configure.ps1",
+)
+
+
+def digest(p: Path) -> str:
+    return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
 def verify_manifest(root: Path) -> dict[str, str]:
@@ -44,7 +72,7 @@ def verify_manifest(root: Path) -> dict[str, str]:
         sha, rel = line.split("  ", 1)
         file = (root / rel).resolve()
         file.relative_to(root.resolve())
-        actual = hashlib.sha256(file.read_bytes()).hexdigest()
+        actual = digest(file)
         if rel in entries or actual != sha:
             raise ValueError(f"Invalid manifest entry {rel}")
         entries[rel] = sha
@@ -55,16 +83,37 @@ def package(official: Path, binary: Path, replacements: Path, target: Path) -> N
     image = binary.read_bytes()
     missing = [m.decode("ascii") for m in REQUIRED_MARKERS if m not in image]
     if missing:
-        raise ValueError(f"Binary is missing Ultimate 6 1.0.3 markers: {missing}")
+        raise ValueError(f"Binary is missing Ultimate 6 1.0.4 markers: {missing}")
     present = [m.decode("ascii") for m in FORBIDDEN_MARKERS if m in image]
     if present:
-        raise ValueError(f"Binary still contains removed legacy markers: {present}")
+        raise ValueError(f"Binary still contains removed dead-code markers: {present}")
+
     parent = Path(__file__).with_name("stage.py")
     subprocess.run([sys.executable, "-I", str(parent), str(official), str(binary), str(replacements), str(target)], check=True)
+
+    # Strip the 8 legacy LMB PowerShell WinForms GUI scripts (unused by U6 Launcher and launch.ps1).
+    removed = 0
+    for rel in LEGACY_GUI_SCRIPTS:
+        p = target / rel
+        if p.is_file():
+            p.unlink()
+            removed += 1
+    if removed != len(LEGACY_GUI_SCRIPTS):
+        raise ValueError(f"Expected to strip {len(LEGACY_GUI_SCRIPTS)} legacy GUI scripts, stripped {removed}")
+
+    # Rewrite U6.sha256 cleanly covering the exact 280 staged files.
+    with (target / "U6.sha256").open("w", encoding="ascii", newline="\n") as out:
+        for path in sorted(target.rglob("*")):
+            if path.is_file() and path.name != "U6.sha256":
+                out.write(f"{digest(path)}  {path.relative_to(target).as_posix()}\n")
+
     staged = verify_manifest(target)
-    if len(staged) != 288 or "bin/u6.exe" not in staged or "bin/larp.exe" in staged:
-        raise ValueError(f"Unexpected Ultimate 6 1.0.3 payload layout ({len(staged)} entries)")
-    print(f"Verified Ultimate 6 1.0.3 package ({len(staged)}/288 entries), bin/u6.exe={staged['bin/u6.exe']}")
+    if len(staged) != 280 or "bin/u6.exe" not in staged or "bin/larp.exe" in staged:
+        raise ValueError(f"Unexpected Ultimate 6 1.0.4 payload layout ({len(staged)} entries)")
+    for rel in LEGACY_GUI_SCRIPTS:
+        if rel in staged:
+            raise ValueError(f"Legacy GUI script still present in manifest: {rel}")
+    print(f"Verified Ultimate 6 1.0.4 package ({len(staged)}/280 entries), bin/u6.exe={staged['bin/u6.exe']}")
 
 
 if __name__ == "__main__":

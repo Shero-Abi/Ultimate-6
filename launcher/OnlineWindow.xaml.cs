@@ -14,11 +14,6 @@ namespace Coast;
 
 // Positions shared by the Launcher and Online mastheads, in stage units: title band top and
 // height, tab row top and height, total header height, tab font size and horizontal padding.
-internal readonly record struct HeaderLayout(double Top,double Title,double TabTop,double Tab,double Height,double Font,double Pad)
-{
-    internal static readonly HeaderLayout Fallback=new(20,60,98,34,146,22,14);
-}
-
 internal partial class OnlineWindow : UserControl
 {
     readonly string folder;
