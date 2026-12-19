@@ -26,10 +26,10 @@ internal static class CheckLauncherMirrors
     internal static async Task<int> Run(string signed,string output) {
         if(Directory.Exists(output))throw new IOException("Use a new fixture folder.");
         Directory.CreateDirectory(output);
-        var bytes=File.ReadAllBytes(Path.Combine(signed,"launcher.json"));
+        var bytes=File.ReadAllBytes(Path.Combine(signed,Edition.Manifest));
         var release=LauncherRelease.Read(bytes);
         var number=new Version(release.Version);
-        string name=$"Ultimate6-{number}.exe";
+        string name=$"{Edition.LauncherPrefix}{number}.exe";
         byte[] binary=File.ReadAllBytes(Path.Combine(signed,name));
         var old=new Version(0,0,1);
         var a=new LauncherFeed.Offer(release,bytes,null,null);
@@ -43,7 +43,7 @@ internal static class CheckLauncherMirrors
 
         foreach(string mode in new[]{"normal","missing","current","partial","offline","both-offline","no-assets","redirect",
             "unsafe","corrupt","bad-both","unsigned","bad-manifest","bad-tag","oversized","local","custom","cancel"}){
-            int downloads=0,announcements=0,probes=0;
+            int downloads=0,probes=0;
             string root=Path.Combine(output,mode);
             using var cancel=new CancellationTokenSource();
             using var client=new HttpClient(new Replies(url=>{
@@ -55,12 +55,12 @@ internal static class CheckLauncherMirrors
                     if(mode=="no-assets")return Ok("[]"u8.ToArray());
                     object Row(string v,bool draft=false,bool pre=false,bool partial=false)=>new{
                         tag_name="launcher-v"+v,draft,prerelease=pre,
-                        assets=new[]{new{name="launcher.json"},new{name=partial?"Other.zip":$"Ultimate6-{v}.exe"}}};
+                        assets=new[]{new{name=Edition.Manifest},new{name=partial?"Other.zip":$"{Edition.LauncherPrefix}{v}.exe"}}};
                     return Ok(JsonSerializer.SerializeToUtf8Bytes(new[]{
                         Row("99.0.1",true),Row("99.0.2",false,true),Row("99.0.3",partial:true),
                         Row(mode=="bad-tag"?"98.2.1":release.Version,partial:mode=="partial"),Row("0.0.1")}));
                 }
-                if(url.AbsolutePath.EndsWith("/launcher.json",StringComparison.Ordinal)){
+                if(url.AbsolutePath.EndsWith("/"+Edition.Manifest,StringComparison.Ordinal)){
                     if(mode=="oversized")return Ok(new byte[16385]);
                     if(mode=="unsigned" || mode=="bad-manifest" && github)
                         return Ok(JsonSerializer.SerializeToUtf8Bytes(release with{Sha256=new string('B',64)}));
@@ -79,17 +79,20 @@ internal static class CheckLauncherMirrors
             if(mode is "local" or "custom"){
                 Directory.CreateDirectory(feed.Folder);
                 if(mode=="local"){
-                    File.WriteAllBytes(Path.Combine(feed.Folder,"launcher.json"),bytes);
+                    File.WriteAllBytes(Path.Combine(feed.Folder,Edition.Manifest),bytes);
                     File.WriteAllBytes(Path.Combine(feed.Folder,name),binary);
                 }else File.WriteAllText(Path.Combine(feed.Folder,"source.txt"),"https://custom.example.org/updates/");
             }
             bool empty=mode is "partial" or "current" or "no-assets";
             try{
-                var result=await feed.Check(mode=="current"?number:old,()=>announcements++,cancel.Token);
+                var installed=mode=="current"?number:old;
+                var offers=await feed.Discover(installed,cancel.Token);
+                Expect(downloads==0 && !Directory.Exists(feed.Stage),mode+" discovery has no payload or staging");
+                var result=offers.Length==0?null:await feed.StageUpdate(offers,installed,cancel.Token);
                 Expect(mode is not ("both-offline" or "unsafe" or "bad-both" or "unsigned" or "bad-tag" or "oversized" or "cancel"),mode);
-                if(empty)Expect(result==null && announcements==0 && downloads==0,mode);
+                if(empty)Expect(result==null && downloads==0,mode);
                 else{
-                    Expect(result==release && announcements==1 && File.ReadAllBytes(feed.Manifest).SequenceEqual(bytes),mode);
+                    Expect(result==release && File.ReadAllBytes(feed.Manifest).SequenceEqual(bytes),mode);
                     release.Validate(feed.Pending);
                     if(mode=="normal" && number>LauncherRelease.Installed){
                         string exe=Path.Combine(root,"Ultimate6.exe"),build=Path.Combine(root,"BUILD.txt");
@@ -116,7 +119,11 @@ internal static class CheckLauncherMirrors
             }catch(InvalidDataException) when(mode is "unsafe" or "bad-both" or "unsigned" or "bad-tag" or "oversized"){}
             catch(HttpRequestException) when(mode=="both-offline"){}
             catch(OperationCanceledException) when(mode=="cancel"){}
+#if OFFLINE
+            Expect(probes==(mode=="local"?0:2),mode+" probes");
+#else
             Expect(probes==(mode is "custom" or "local"?0:2),mode+" probes");
+#endif
             if(empty || mode is "both-offline" or "unsafe" or "bad-both" or "unsigned" or "bad-tag" or "oversized" or "cancel")
                 Expect(!Directory.Exists(feed.Stage) || !Directory.EnumerateFiles(feed.Stage).Any(),mode+" temporary files");
             File.AppendAllText(Path.Combine(output,"passed.txt"),mode+Environment.NewLine);

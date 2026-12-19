@@ -292,6 +292,7 @@ sealed partial class Configuration
         native[e.Id]=current;
     }
     internal IEnumerable<Setting> VisibleSettings=>Native?.All ?? (External?Catalog.All.Where(s=>s.Key.StartsWith("lmb_official_")):Catalog.All);
+#if !OFFLINE
     void SaveNative(){
         var e=Runtime!;
         if(!Engines.IsInstalled(e) || Engines.Missing(e)!=null || Engines.Running(e))throw new IOException(e.Name+T(" must be installed and closed."," muss installiert und geschlossen sein."));
@@ -310,4 +311,10 @@ sealed partial class Configuration
         catch{Engines.Choose(previous);throw;}
         InvalidateEngine(e);Runtime=e;
     }
+#else
+    void SaveNative()=>throw new InvalidOperationException();
+    void ApplyNative(SharedPreset preset)=>throw new InvalidDataException(T(
+        "The offline edition supports Ultimate 6 presets only.","Die Offline-Version unterstützt nur Ultimate 6-Presets."));
+#endif
+
 }

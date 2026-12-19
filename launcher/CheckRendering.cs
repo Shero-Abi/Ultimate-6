@@ -186,6 +186,23 @@ static class CheckRendering
         CheckCommit(c.At("test.ini"));
         Check(!native.ContainsKey("U6_PLAN_LARP_DLSS_RR_SCALE") && !gpuPlan.ContainsKey("U6_PLAN_LARP_DLSS_RR_SCALE") &&
             !gpuPlan.ContainsKey("U6_PLAN_LARP_DLSS_RR_PRESET"),"No RR model or scale overrides");
+        Check(c["sun_alpha_shadows"]=="off" && c["mvfg_sharp"]=="on" &&
+            !native.ContainsKey("U6_PLAN_LARP_SUN_ALPHA_SHADOWS") && !native.ContainsKey("U6_PLAN_LARP_U6_MVFG_SHARP"),
+            "1.0.4 sun-alpha and MVFG sharp defaults emit no override");
+        File.WriteAllText(Path.Combine(c.LmbRoot,"bin","launch.ps1"),"fixture");
+        c["sun_alpha_shadows"]="alpha"; c["mvfg_sharp"]="off";
+        var opt104=c.PlayPlan().Environment;
+        var six104=c.Plan(six:true).Environment;
+        Check(opt104["U6_PLAN_LARP_SUN_ALPHA_SHADOWS"]=="alpha" && opt104["U6_PLAN_LARP_U6_MVFG_SHARP"]=="0" &&
+            six104["LARP_SUN_ALPHA_SHADOWS"]=="alpha" && six104["LARP_U6_MVFG_SHARP"]=="0",
+            "1.0.4 sun-alpha=alpha and mvfg_sharp=off forward to both Play and SixM");
+        c["sun_alpha_shadows"]="4ray"; c["mvfg_sharp"]="on";
+        opt104=c.PlayPlan().Environment;
+        six104=c.Plan(six:true).Environment;
+        Check(opt104["U6_PLAN_LARP_SUN_ALPHA_SHADOWS"]=="4ray" && !opt104.ContainsKey("U6_PLAN_LARP_U6_MVFG_SHARP") &&
+            six104["LARP_SUN_ALPHA_SHADOWS"]=="4ray" && !six104.ContainsKey("LARP_U6_MVFG_SHARP"),
+            "1.0.4 sun-alpha=4ray and mvfg_sharp=on forward cleanly");
+        c["sun_alpha_shadows"]="off";
         CheckGpu.Run(output);
         return 0;
     }

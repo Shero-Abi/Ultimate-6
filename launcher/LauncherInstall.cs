@@ -7,7 +7,6 @@ namespace Coast;
 
 internal sealed partial class LauncherInstall
 {
-    internal const string Single=@"Local\Ultimate6-Coast-Launcher";
     const string Name="Ultimate6.exe";
     const string Helper="Apply.exe";
 
@@ -38,7 +37,7 @@ internal sealed partial class LauncherInstall
                 using var owner=Process.GetProcessById(id);
                 if(!owner.WaitForExit(30000))return 2;
             }catch(ArgumentException){ /* Already closed. */ }
-            using var single=new Mutex(false,Single);
+            using var single=new Mutex(false,GameLibrary.Single);
             try{if(!single.WaitOne(0))return 2;}
             catch(AbandonedMutexException){ /* The previous launcher owned the mutex until exit. */ }
             try{

@@ -107,7 +107,11 @@ sealed partial class Configuration(string home,string? install=null)
     public readonly string Root=System.IO.Path.GetFullPath(home);
     internal string InstallRoot { get; }=Path.GetFullPath(install??home);
     internal string ModRoot=>At("Mods");
+#if OFFLINE
+    internal string ModProfile=>At("data","Local");
+#else
     internal string ModProfile=>At("Mods",InstalledFolder(Root));
+#endif
     internal string LocalMods=>Path.Combine(ModProfile,"larp","mods");
     internal string OnlineRoot=>At("Online");
     public string At(params string[] parts)=>Path.Combine([Root,..parts]);
@@ -116,7 +120,7 @@ sealed partial class Configuration(string home,string? install=null)
     readonly RenderCapabilities rendering=new();
     public bool Supported(Setting s)=>s.Key switch {
         "lmb_hud"=>false,
-        "lmb_profile" or "fg_fallback" or "auto_fsr"=>IsLmb,
+        "lmb_profile" or "fg_fallback" or "auto_fsr" or "sun_alpha_shadows" or "mvfg_sharp"=>IsLmb,
         "lmb_official_profile"=>Runtime?.Kind=="lmb",
         // LMB 0.7 keeps the intro in lmb.toml, set in its own launcher.
         "lmb_official_intro"=>Runtime is {Kind:"lmb"} r && !Engines.LauncherStarts(r),
@@ -340,7 +344,7 @@ sealed partial class Configuration(string home,string? install=null)
             return LmbName(this["engine"])+T(" is incomplete."," ist unvollständig.");
         try {
             var game=six?gameFile??Game:Game;
-            if(!Path.IsPathFullyQualified(game) || !File.Exists(game))return T("Check the game folder · game-dir.txt","Spielordner prüfen · game-dir.txt");
+            if(!GameLibrary.Local(game) || !File.Exists(game))return T("Check the game folder · game-dir.txt","Spielordner prüfen · game-dir.txt");
         } catch(Exception e) when (e is IOException or UnauthorizedAccessException) {
             return T("Check the game folder · game-dir.txt","Spielordner prüfen · game-dir.txt");
         }
@@ -348,6 +352,7 @@ sealed partial class Configuration(string home,string? install=null)
     }
 
     internal string CompatibleGenerator=>this["auto_fsr"]=="1" && this["frame_generation"]=="2x"?"fsr":"mvfg";
+#if !OFFLINE
     public ProcessStartInfo Plan(bool six=false,string? runner=null,string? gameFile=null) {
         if(Problem(six,runner,gameFile) is string error) throw new FileNotFoundException(error);
         if(!six) return External?RuntimePlan():LmbPlan();
@@ -387,6 +392,8 @@ sealed partial class Configuration(string home,string? install=null)
         if(files[Source.Menu].Get("ds_triggers")==null && !Changed(Catalog.Keys["ds_triggers"])) Set("DS_TRIGGERS",this["ds_triggers"]);
         if(this["hdr"]=="1"){ Set("HDR","1"); Set("HDR_PAPER_WHITE",this["paper_white"]); }
         if(this["dlss_preset"]!="auto") Set("DLSS_PRESET",this["dlss_preset"]);
+        if(this["sun_alpha_shadows"]!="off") Set("SUN_ALPHA_SHADOWS",this["sun_alpha_shadows"]);
+        if(this["mvfg_sharp"]=="off") Set("U6_MVFG_SHARP","0");
         if(this["audio_fast"]=="0") Set("AUDIO_FAST","0");
         var args=p.ArgumentList;
         args.Add("run");args.Add(gameFile??Game);args.Add("--execute");
@@ -398,6 +405,12 @@ sealed partial class Configuration(string home,string? install=null)
     }
 
     public ProcessStartInfo PlayPlan()=>Plan();
+#else
+    public ProcessStartInfo PlayPlan() {
+        if(Problem() is string error)throw new FileNotFoundException(error);
+        return LmbPlan();
+    }
+#endif
     public int LaunchHere() {
         var plan=PlayPlan();
         // The engine's output goes on to the caller's (a window app hands its own handles on to no

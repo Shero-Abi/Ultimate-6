@@ -37,7 +37,7 @@ sealed partial class Configuration
     static void ApplyShaderHotfix(string binary,Action<string,string> set) {
         const string affected="4D9E3F699839F303203B47A276C1CCA6A221D280278249D5D1C573AC86E9E136";
         var file=new FileInfo(binary);
-        if(!file.Exists || file.Length!=29_238_784 || LauncherRelease.Hash(binary)!=affected)return;
+        if(!file.Exists || file.Length!=29_238_784 || Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(binary)))!=affected)return;
         set("DIRECT_CONSTANTS","0");
         set("USER_LIST_WORDS","0");
     }
@@ -45,6 +45,9 @@ sealed partial class Configuration
     // U6 and LMB share the user's title settings and saves. Never mix their
     // translator caches, DLLs, shader packs or diagnostic environments.
     ProcessStartInfo LmbPlan() {
+#if OFFLINE
+        GameLibrary.VerifyOfflineEngine(LmbRoot);
+#endif
         var plan=new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"WindowsPowerShell","v1.0","powershell.exe")) {
             WorkingDirectory=LmbRoot,UseShellExecute=false,CreateNoWindow=true,
             RedirectStandardOutput=true,RedirectStandardError=true
@@ -102,6 +105,8 @@ sealed partial class Configuration
         if(this["aniso_16"]=="off")Set("ANISO_16","0");
         if(this["texture_bias"]!="auto")Set("TEXTURE_BIAS",this["texture_bias"]);
         if(this["dlss_preset"]!="auto")Set("DLSS_PRESET",this["dlss_preset"]);
+        if(this["sun_alpha_shadows"]!="off")Set("SUN_ALPHA_SHADOWS",this["sun_alpha_shadows"]);
+        if(this["mvfg_sharp"]=="off")Set("U6_MVFG_SHARP","0");
         if(this["ds_triggers"]!="auto")Set("DS_TRIGGERS",this["ds_triggers"]);
         if(this["subrender_workers"]!="auto")Set("SUBRENDER_WORKERS",this["subrender_workers"]);
         if(this["subrender_lpt"]!="default")Set("SUBRENDER_LPT",this["subrender_lpt"]);

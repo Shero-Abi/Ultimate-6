@@ -36,8 +36,10 @@ public partial class Shell
 
     void ChangeAppearance(object sender,RoutedEventArgs e) {
         SetPalette(this);
+#if !OFFLINE
         if(OnlinePage.Content is OnlineWindow online)SetPalette(online);
         if(ModsPage.Content is ModsWindow mods)SetPalette(mods);
+#endif
         if(loaded && !OnlineVisible && !ModsVisible)UpdateHighlight();
         string temp=AppearanceFile+"."+Guid.NewGuid().ToString("N")+".tmp";
         try {

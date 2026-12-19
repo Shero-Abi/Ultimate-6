@@ -16,11 +16,8 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args) {
         try {
+#if !OFFLINE
 #if DEBUG
-            if(args is ["--verify-engine-setup",var engineInput,var engineTest,var networkMode])
-                return CheckEngineSetup.Run(engineInput,engineTest,networkMode=="live").GetAwaiter().GetResult();
-            if(args is ["--verify-mirrors",var signed,var outputDir])
-                return CheckLauncherMirrors.Run(signed,outputDir).GetAwaiter().GetResult();
             if(args is ["--verify-gpu-report",var file])return CheckGpu.VerifyReport(file);
             // Checks never read or write this user's catalog copies and never ask the online service.
             if(args.Length>0 && (args[0].StartsWith("--verify",StringComparison.Ordinal) || args[0]=="--six-fixture")){
@@ -29,6 +26,13 @@ internal static class Program
             }
             if(args is ["--verify-rendering",var root])return CheckRendering.Run(Path.GetFullPath(root));
             if(args is ["--six-fixture",var mode,..var flags])return SixRuntime.FixtureMain(mode,flags);
+#endif
+#endif
+#if DEBUG
+            if(args is ["--verify-engine-setup",var engineInput,var engineTest,var networkMode])
+                return CheckEngineSetup.Run(engineInput,engineTest,networkMode=="live").GetAwaiter().GetResult();
+            if(args is ["--verify-mirrors",var signed,var outputDir])
+                return CheckLauncherMirrors.Run(signed,outputDir).GetAwaiter().GetResult();
 #endif
             if(args is ["--finish-update",var owner,var action])return LauncherInstall.Finish(owner,action);
             var app=new Application();
@@ -51,12 +55,15 @@ internal static class Program
                 config.PlayPlan();
                 return 0;
             }
+#if !OFFLINE
 #if DEBUG
             if(args is ["--verify-directory",var checks,var endpoint])return OnlineWindow.CheckDirectory(checks,endpoint);
             if(args is ["--verify-runner",var runnerOutput,var chosenEngine]){
                 OnlineWindow.CheckPortableRunner(runnerOutput,chosenEngine);
                 return 0;
             }
+            if(args is ["--verify-manual-update",var oldMarker,var payload,var scratchUpdate])
+                return Shell.VerifyManualUpdate(Path.GetFullPath(oldMarker),Path.GetFullPath(payload),Path.GetFullPath(scratchUpdate));
             if(args is ["--verify-launcher-update"])return Shell.VerifyLauncherUpdate();
             if(args is ["--verify-private-host",var releaseFolder,var guestRunner,var testRoot])
                 return SixRuntime.CheckPackage(releaseFolder,guestRunner,testRoot,true);
@@ -84,10 +91,18 @@ internal static class Program
             if(args is ["--panels",var panelDir,..var panelKeys])return Shell.RenderPanels(Path.GetFullPath(panelDir),panelKeys);
             if(args is ["--render",var target,..var list])return Shell.RenderSizes(Path.GetFullPath(target),list);
 #endif
+#endif
+#if DEBUG
+            if(args is ["--verify-bundle",var bundlePath,var bundleScratch])
+                return Shell.VerifyBundle(Path.GetFullPath(bundlePath),Path.GetFullPath(bundleScratch));
+#endif
             using var show=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\Ultimate6-Show",out var created);
-            using var single=new Mutex(true,LauncherInstall.Single,out var first);
+            using var single=new Mutex(true,GameLibrary.Single,out var first);
             if(!first) {
-                if(!created)show.Set();
+                if(GameLibrary.IsSetup)MessageBox.Show(T(
+                    "Close the running Ultimate 6 launcher before setting up another edition.",
+                    "Schließe den laufenden Ultimate 6 Launcher, bevor du eine weitere Ausgabe einrichtest."),"Ultimate 6");
+                else if(!created)show.Set();
                 else MessageBox.Show(T("Ultimate 6 is already open.","Ultimate 6 ist bereits geöffnet."),"Ultimate 6");
                 return 0;
             }
@@ -184,14 +199,25 @@ public partial class Shell
             cfg.Export(dialog.FileName);Tell(T("Profile saved · ","Profil gespeichert · ")+Path.GetFileName(dialog.FileName));
         });
     }
+#if !OFFLINE
     bool ModsBusy(){
         if(ModsPage.Content is not ModsWindow {Installing:true})return false;
         Tell(T("Wait for the mod installation to finish.","Bitte warte, bis die Mod installiert ist."));
         return true;
     }
+#else
+    static bool ModsBusy()=>false;
+#endif
     void ClosingApp(object? s,CancelEventArgs e) {
         if(ModsBusy()){e.Cancel=true;return;}
         if(running){e.Cancel=true;WindowState=WindowState.Minimized;return;}
+        if(activeDownload!=null){
+            // Finish cleaning up our temporary files before shutting down the dispatcher.
+            e.Cancel=true;
+            closeAfterCancel=true;
+            activeDownload.Cancel();
+            return;
+        }
         if(WarmingUp && !warmupCloseConfirmed) {
             var progress=warmupShown is {Total:>0} w?$" ({Math.Floor(w.Fraction*100):0} %)":"";
             if(MessageBox.Show(this,T("The pipeline warm-up is still running","Das Vorwärmen der Pipelines läuft noch")+progress+".\n\n"+
@@ -201,7 +227,9 @@ public partial class Shell
             // Asked once: Online's own exit closes again through here.
             warmupCloseConfirmed=true;
         }
+#if !OFFLINE
         if(OnlinePage.Content is OnlineWindow online){e.Cancel=true;online.ExitPage(Close);return;}
+#endif
         if(loaded && cfg.Count>0) {
             var choice=MessageBox.Show(this,T("Apply changes before closing?","Änderungen vor dem Schließen übernehmen?"),"Ultimate 6",MessageBoxButton.YesNoCancel,MessageBoxImage.Question);
             if(choice==MessageBoxResult.Cancel)e.Cancel=true;
@@ -213,9 +241,11 @@ public partial class Shell
     }
     void CheckGame() {
         // A game from any engine folder locks the start: two games must never share the title at once.
+#if !OFFLINE
         foreach(var engine in EngineStore.Catalog.Where(e=>!e.Builtin))
             if(Engines.IsInstalled(engine) && Engines.Running(engine,gameOnly:true))
                 throw new IOException(string.Format(T("{0} is already running. Please quit the game first.","{0} läuft bereits. Bitte zuerst das Spiel beenden."),engine.Name));
+#endif
         // A game from either combined slot locks the start, not just the selected one.
         foreach(string name in new[]{"u6","larp"}) {
             foreach(var p in Process.GetProcessesByName(name)) {
@@ -238,11 +268,15 @@ public partial class Shell
     void Save(object s,RoutedEventArgs e)=>TrySave();
     void GameActivity(bool active) {
         running=active;
+#if !OFFLINE
         AnimateCoffee();
+#endif
         if(!active)CheckWarmupNeed();
         SyncWarmup();
         UpdateLabels();
+#if !OFFLINE
         if(OnlinePage.Content is OnlineWindow online)online.SetOtherGame(active && !online.Playing);
+#endif
         if(!loaded)return;
         if(active){Refresh();return;}
         try {
@@ -258,7 +292,9 @@ public partial class Shell
     internal async Task StartGameAsync(string? session){
         if(!loaded || running || prelaunchWarmup || !Play.IsEnabled || ModsBusy())return;
         WarmupMenu.IsOpen=false;
+#if !OFFLINE
         if(NeedsInstall){ await InstallEngine(cfg.Runtime!); return; }
+#endif
         bool started=false;
         var restoreState=WindowState;
         try{
@@ -306,7 +342,7 @@ public partial class Shell
                 if(session==null)WindowState=WindowState.Minimized;
             };
             int exit=
-#if DEBUG
+#if DEBUG && !OFFLINE
                 LaunchTestRun!=null?await LaunchTestRun(onStarted,session):
 #endif
                 await cfg.Launch(onStarted,session);
@@ -353,6 +389,7 @@ public partial class Shell
         }
         if(OnlineVisible)SetMode(advanced);
     }
+#if !OFFLINE
     void OpenMods(object sender,RoutedEventArgs e) {
         if(ModsVisible || !loaded)return;
         if(OnlineVisible && OnlinePage.Content is OnlineWindow online) {
@@ -413,19 +450,22 @@ public partial class Shell
         ResizeContent(Layout.ActualWidth>0?Layout.ActualWidth:Width,Layout.ActualHeight>0?Layout.ActualHeight:Height);
         if(!resume)online.Home();
     }
+#endif
     void KeyPress(object s,KeyEventArgs e) {
+#if !OFFLINE
         // The bug report card keeps its keys: Escape closes it, everything else goes to its fields.
         if(ReportLayer.Visibility==Visibility.Visible){
             if(e.Key==Key.Escape && !reportSending){ CloseReport(); e.Handled=true; }
             return;
         }
+#endif
         if(!loaded)return;
         if(Sidebar.IsKeyboardFocusWithin && e.Key is Key.Up or Key.Down){
             Control[] items=[LauncherTab,Multiplayer,ModsTab,ReportButton,NightSwitch,UpdateButton];
             int i=Array.FindIndex(items,item=>item.IsKeyboardFocusWithin);
             int step=e.Key==Key.Up?-1:1;
             for(int next=i+step;next>=0 && next<items.Length;next+=step){
-                if(items[next].IsEnabled && items[next].Focus())break;
+                if(items[next].Visibility==Visibility.Visible && items[next].IsEnabled && items[next].Focus())break;
             }
             e.Handled=true;
             return;
@@ -471,14 +511,19 @@ public partial class Shell
         else if(Search.IsKeyboardFocused)return;
         else if(e.Key is Key.Home or Key.End && rows.Count>0)FocusRow(e.Key==Key.Home?0:rows.Count-1);
         else if(e.Key==Key.Down && (Modes.IsKeyboardFocusWithin || Navigation.IsKeyboardFocusWithin) && rows.Count>0)FocusRow(selected);
+#if !OFFLINE
         else if(e.Key==Key.Up && selected==0 && Rows.IsKeyboardFocusWithin && EnginePanel.Visibility==Visibility.Visible)
             FocusCurrentEngine();
         else if(e.Key==Key.Down && EngineStrip.IsKeyboardFocusWithin && rows.Count>0)FocusRow(selected);
+#endif
         else if(e.Key is Key.Up or Key.Down)MoveRow(e.Key==Key.Up?-1:1);
         else if(e.Key is Key.Left or Key.Right) {
             int dir=e.Key==Key.Left?-1:1;
+#if !OFFLINE
             if(EngineStrip.IsKeyboardFocusWithin)FocusNextEngine(dir);
-            else if(Modes.IsKeyboardFocusWithin)CyclePage(dir);
+            else
+#endif
+            if(Modes.IsKeyboardFocusWithin)CyclePage(dir);
             else if(Rows.IsKeyboardFocusWithin || Keyboard.FocusedElement is not Button)Step(selected,dir);
             else return;
         }
