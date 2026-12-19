@@ -16,7 +16,7 @@ internal static class CheckEngineSetup
                 var files=Enumerable.Range(1,info.Parts).Select(info.Part).Append("engine.json").Select(n=>new{name=n});
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK){
                     Content=new ByteArrayContent(JsonSerializer.SerializeToUtf8Bytes(new[]{
-                        new{draft=false,prerelease=false,tag_name="launcher-v1.8.12",assets=files}}))});
+                        new{draft=false,prerelease=false,tag_name="launcher-v1.8.14",assets=files}}))});
             }
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK){
                 Content=new StreamContent(File.OpenRead(Path.Combine(folder,name)))});
@@ -34,8 +34,12 @@ internal static class CheckEngineSetup
         if(offers.Length==0 || offers[0].Info!=info)throw new Exception("Discovery");
         await EngineUpdate.Fetch(feed,offers,Path.Combine(root,"engine"),s=>File.AppendAllText(
             Path.Combine(folder,"test.log"),s+Environment.NewLine),CancellationToken.None);
-        if(LauncherRelease.Hash(Path.Combine(root,"engine","U6.sha256"))!=
-            "77C7E3DFF224B05B83C1D6F3F9EE8AB7722DDD1A108024E4F04DCB6552AA6692")throw new Exception("Manifest");
+        string expected=info.Version switch {
+            "1.0.1"=>"77C7E3DFF224B05B83C1D6F3F9EE8AB7722DDD1A108024E4F04DCB6552AA6692",
+            "1.0.2"=>"A99E6E61DE8ECEF04B4458B4442ED383B7ACC826D020F7D4732558A2C3B1A403",
+            _=>throw new Exception("Missing fixture for engine "+info.Version)
+        };
+        if(LauncherRelease.Hash(Path.Combine(root,"engine","U6.sha256"))!=expected)throw new Exception("Manifest");
         File.AppendAllText(Path.Combine(folder,"test.log"),"PASS "+root+Environment.NewLine);
         return 0;
     }

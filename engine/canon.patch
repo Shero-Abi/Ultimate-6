@@ -1,0 +1,665 @@
+--- a/crates/larp-gpu/src/draw.rs
++++ b/crates/larp-gpu/src/draw.rs
+@@ -6421,6 +6421,7 @@
+         let plan = &stage.plan;
+         // The instance arrays of the top levels bound to the structure views (`crate::rt`).
+         let mut arrays = [None; larp_shader::emit::sites::RTAS_VIEWS as usize];
++        let mut direct_heap: Option<Option<&crate::descriptor::Heap>> = None;
+         for (views, srv) in [(&stage.root_cbvs, false), (&stage.root_srvs, true)] {
+             for &(slot, param) in views {
+                 if srv && slot == larp_shader::emit::SLOT_MEMORY {
+@@ -6461,11 +6462,19 @@
+                 if srv && larp_shader::emit::is_direct_constant_slot(slot) {
+                     // Ours: constants of a table's constant view read at fixed offsets
+                     // (`larp_shader::emit::DirectConstant`); none binds the buffer of zeros.
+-                    let gpu = plan
++                    let idx = usize::from(slot - larp_shader::emit::SLOT_DIRECT_BASE);
++                    let direct = plan
+                         .direct
+-                        .iter()
+-                        .find(|d| d.root_slot == slot)
+-                        .and_then(|&d| self.direct_constants(list, compute, d));
++                        .get(idx)
++                        .filter(|d| d.root_slot == slot)
++                        .or_else(|| plan.direct.iter().find(|d| d.root_slot == slot));
++                    let heap = *direct_heap.get_or_insert_with(|| match self.heaps[0] {
++                        0 => None,
++                        h => Some(crate::descriptor::heap(h as This)),
++                    });
++                    let gpu = direct
++                        .zip(heap)
++                        .and_then(|(&d, heap)| self.direct_constants_in(list, compute, d, heap));
+                     if !root_srv_at(&mut self.sent, list, gpu, param, compute) {
+                         return false;
+                     }
+@@ -8856,15 +8865,17 @@
+     /// (`larp_shader::emit::DirectConstant`): the bytes a table's list would read
+     /// (`direct_bytes`, `table_constants`), `d.end` bytes readable, memoized once per
+     /// host list refresh epoch (`DirectMemo`).
+-    fn direct_constants(&mut self, list: &HostList, compute: bool, d: larp_shader::emit::DirectConstant) -> Option<u64> {
++    fn direct_constants_in(
++        &mut self,
++        list: &HostList,
++        compute: bool,
++        d: larp_shader::emit::DirectConstant,
++        heap: &crate::descriptor::Heap,
++    ) -> Option<u64> {
+         #[cfg(feature = "diagnostics")]
+         use crate::descriptor::host::drawstat;
+         let Some(&Root::Table(table)) = self.roots_ref(compute).get(usize::from(d.table_param)) else {
+             return None;
+-        };
+-        let heap = match self.heaps[0] {
+-            0 => return None,
+-            h => crate::descriptor::heap(h as This),
+         };
+         let host = heap.host()?;
+         heap.index(table)?;
+--- a/crates/larp-gpu/src/pipeline/cs_canon.rs
++++ b/crates/larp-gpu/src/pipeline/cs_canon.rs
+@@ -3,8 +3,9 @@
+ use std::sync::{Mutex, OnceLock};
+ 
+ use larp_shader::emit::{
+-    FLAT_TABLE_SPACE, PROMO_CBV_SPACE, PromoCbv, ROOT_CBV_SPACE, SAMPLER_SPACE, SLOT_FAULTS,
+-    SLOT_MEMORY, SLOT_SHIFTS, SLOT_STRIDES, SLOT_TABLES, StaticSampler, USER_DATA_SPACE, sites,
++    FLAT_TABLE_SPACE, PROMO_CBV_SPACE, PromoCbv, ROOT_CBV_SPACE, SAMPLER_SPACE, SLOT_DIRECT_BASE,
++    SLOT_FAULTS, SLOT_MEMORY, SLOT_SHIFTS, SLOT_STRIDES, SLOT_TABLES, StaticSampler,
++    USER_DATA_SPACE, is_direct_constant_slot, sites,
+ };
+ use windows::Win32::Graphics::Direct3D::ID3DBlob;
+ use windows::Win32::Graphics::Direct3D12::*;
+@@ -35,6 +36,8 @@
+ pub(crate) const CS_CANON_FLAT_SLOTS: [u8; 2] = [0, 1];
+ pub(crate) const CS_CANON_STD_PROMO_CAP: usize = 8;
+ pub(crate) const CS_CANON_RT_PROMO_CAP: usize = 6;
++pub(crate) const CS_CANON_STD_DIRECT_CAP: usize = 8;
++pub(crate) const CS_CANON_RT_DIRECT_CAP: usize = 1;
+ pub(crate) const CS_CANON_STD_USER_DATA_MAX: u32 = 20;
+ pub(crate) const CS_CANON_RT_USER_DATA_MAX: u32 = 28;
+ pub(crate) const CS_CANON_STATIC_SAMPLER_CAP: usize = 2032;
+@@ -46,6 +49,7 @@
+ pub(crate) const STD_PARAM_FLAT_0: u32 = 4;
+ pub(crate) const STD_PARAM_FLAT_1: u32 = 5;
+ pub(crate) const STD_PARAM_PROMO_BASE: u32 = 6;
++pub(crate) const STD_PARAM_DIRECT_BASE: u32 = STD_PARAM_PROMO_BASE + CS_CANON_STD_PROMO_CAP as u32;
+ 
+ pub(crate) const RT_PARAM_USER_DATA: u32 = 0;
+ pub(crate) const RT_PARAM_SLOT_TABLES: u32 = 1;
+@@ -57,18 +61,27 @@
+ pub(crate) const RT_PARAM_FLAT_0: u32 = 10;
+ pub(crate) const RT_PARAM_FLAT_1: u32 = 11;
+ pub(crate) const RT_PARAM_PROMO_BASE: u32 = 12;
+-pub(crate) const RT_PARAM_NVAPI_EXTN: u32 = RT_PARAM_PROMO_BASE + CS_CANON_RT_PROMO_CAP as u32;
+-
+-pub(crate) const CS_CANON_STD_DWORDS: u32 =
+-    CS_CANON_STD_USER_DATA_MAX + 1 + 2 * 2 + (CS_CANON_FLAT_SLOTS.len() as u32) * 2 + (CS_CANON_STD_PROMO_CAP as u32) * 2;
+-pub(crate) const CS_CANON_RT_DWORDS: u32 =
+-    CS_CANON_RT_USER_DATA_MAX + 1 + 8 * 2 + (CS_CANON_FLAT_SLOTS.len() as u32) * 2 + (CS_CANON_RT_PROMO_CAP as u32) * 2;
++pub(crate) const RT_PARAM_DIRECT_BASE: u32 = RT_PARAM_PROMO_BASE + CS_CANON_RT_PROMO_CAP as u32;
++pub(crate) const RT_PARAM_NVAPI_EXTN: u32 = RT_PARAM_DIRECT_BASE + CS_CANON_RT_DIRECT_CAP as u32;
++
++pub(crate) const CS_CANON_STD_DWORDS: u32 = CS_CANON_STD_USER_DATA_MAX
++    + 1
++    + 2 * 2
++    + (CS_CANON_FLAT_SLOTS.len() as u32) * 2
++    + (CS_CANON_STD_PROMO_CAP as u32) * 2
++    + (CS_CANON_STD_DIRECT_CAP as u32) * 2;
++pub(crate) const CS_CANON_RT_DWORDS: u32 = CS_CANON_RT_USER_DATA_MAX
++    + 1
++    + 8 * 2
++    + (CS_CANON_FLAT_SLOTS.len() as u32) * 2
++    + (CS_CANON_RT_PROMO_CAP as u32) * 2
++    + (CS_CANON_RT_DIRECT_CAP as u32) * 2;
+ pub(crate) const CS_CANON_RT_NVAPI_DWORDS: u32 = CS_CANON_RT_DWORDS + 1;
+ 
+-const _: () = assert!(CS_CANON_STD_DWORDS == 45 && CS_CANON_STD_DWORDS <= MAX_ROOT_SIGNATURE_DWORDS);
+-const _: () = assert!(CS_CANON_RT_DWORDS == 61 && CS_CANON_RT_DWORDS <= MAX_ROOT_SIGNATURE_DWORDS);
+-const _: () = assert!(CS_CANON_RT_NVAPI_DWORDS == 62 && CS_CANON_RT_NVAPI_DWORDS <= MAX_ROOT_SIGNATURE_DWORDS);
+-const _: () = assert!(RT_PARAM_NVAPI_EXTN == 18);
++const _: () = assert!(CS_CANON_STD_DWORDS == 61 && CS_CANON_STD_DWORDS <= MAX_ROOT_SIGNATURE_DWORDS);
++const _: () = assert!(CS_CANON_RT_DWORDS == 63 && CS_CANON_RT_DWORDS <= MAX_ROOT_SIGNATURE_DWORDS);
++const _: () = assert!(CS_CANON_RT_NVAPI_DWORDS == 64 && CS_CANON_RT_NVAPI_DWORDS <= MAX_ROOT_SIGNATURE_DWORDS);
++const _: () = assert!(STD_PARAM_DIRECT_BASE == 14 && RT_PARAM_DIRECT_BASE == 18 && RT_PARAM_NVAPI_EXTN == 19);
+ 
+ #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+ pub(crate) enum CsCanonKind {
+@@ -371,17 +384,17 @@
+     canon_samplers: Vec<CanonStaticSampler>,
+     nvapi_extn: bool,
+ ) -> Result<MappedCsCanon, CsCanonFallback> {
+-    if !t.direct_constants.is_empty() {
+-        return Err(CsCanonFallback::RootSrvSlot);
+-    }
+     for &(slot, _) in &t.flat_tables {
+         if !CS_CANON_FLAT_SLOTS.contains(&slot) {
+             return Err(CsCanonFallback::FlatSlot);
+         }
+     }
+     let ud = t.user_data_dwords();
+-    let needs_rt_slots = nvapi_extn || !t.root_uavs.is_empty()
+-        || t.root_srvs.iter().any(|&s| !matches!(s, SLOT_TABLES | SLOT_SHIFTS | SLOT_STRIDES));
++    let needs_rt_slots = nvapi_extn
++        || !t.root_uavs.is_empty()
++        || t.root_srvs.iter().any(|&s| {
++            !matches!(s, SLOT_TABLES | SLOT_SHIFTS | SLOT_STRIDES) && !is_direct_constant_slot(s)
++        });
+ 
+     let kind = if !needs_rt_slots && ud <= CS_CANON_STD_USER_DATA_MAX {
+         CsCanonKind::Standard
+@@ -391,13 +404,15 @@
+         return Err(CsCanonFallback::UserDataCap);
+     };
+ 
+-    let (ud_param, tables_param, flat_base, promo_base, promo_cap) = match kind {
++    let (ud_param, tables_param, flat_base, promo_base, promo_cap, direct_base, direct_cap) = match kind {
+         CsCanonKind::Standard => (
+             STD_PARAM_USER_DATA,
+             STD_PARAM_SLOT_TABLES,
+             STD_PARAM_FLAT_0,
+             STD_PARAM_PROMO_BASE,
+             CS_CANON_STD_PROMO_CAP,
++            STD_PARAM_DIRECT_BASE,
++            CS_CANON_STD_DIRECT_CAP,
+         ),
+         CsCanonKind::ExtendedRt => (
+             RT_PARAM_USER_DATA,
+@@ -405,8 +420,17 @@
+             RT_PARAM_FLAT_0,
+             RT_PARAM_PROMO_BASE,
+             CS_CANON_RT_PROMO_CAP,
++            RT_PARAM_DIRECT_BASE,
++            CS_CANON_RT_DIRECT_CAP,
+         ),
+     };
++
++    if t.direct_constants
++        .iter()
++        .any(|d| !is_direct_constant_slot(d.root_slot) || usize::from(d.root_slot - SLOT_DIRECT_BASE) >= direct_cap)
++    {
++        return Err(CsCanonFallback::RootSrvSlot);
++    }
+ 
+     let mut root_srvs = Vec::with_capacity(t.root_srvs.len());
+     for &slot in &t.root_srvs {
+@@ -419,6 +443,9 @@
+             (CsCanonKind::ExtendedRt, SLOT_MEMORY) => RT_PARAM_SLOT_MEMORY,
+             (CsCanonKind::ExtendedRt, s) if sites::is_rtas_slot(s) => {
+                 RT_PARAM_RTAS_0 + u32::from(s - sites::SLOT_RTAS)
++            }
++            (_, s) if is_direct_constant_slot(s) && usize::from(s - SLOT_DIRECT_BASE) < direct_cap => {
++                direct_base + u32::from(s - SLOT_DIRECT_BASE)
+             }
+             _ => return Err(CsCanonFallback::RootSrvSlot),
+         };
+@@ -596,9 +623,9 @@
+     let flags = D3D12_ROOT_SIGNATURE_FLAG_CBV_SRV_UAV_HEAP_DIRECTLY_INDEXED
+         | D3D12_ROOT_SIGNATURE_FLAG_SAMPLER_HEAP_DIRECTLY_INDEXED;
+ 
+-    let (ud_max, promo_cap) = match kind {
+-        CsCanonKind::Standard => (CS_CANON_STD_USER_DATA_MAX, CS_CANON_STD_PROMO_CAP),
+-        CsCanonKind::ExtendedRt => (CS_CANON_RT_USER_DATA_MAX, CS_CANON_RT_PROMO_CAP),
++    let (ud_max, promo_cap, direct_cap) = match kind {
++        CsCanonKind::Standard => (CS_CANON_STD_USER_DATA_MAX, CS_CANON_STD_PROMO_CAP, CS_CANON_STD_DIRECT_CAP),
++        CsCanonKind::ExtendedRt => (CS_CANON_RT_USER_DATA_MAX, CS_CANON_RT_PROMO_CAP, CS_CANON_RT_DIRECT_CAP),
+     };
+     push_constants(&mut params, ud_max);
+     push_srv_table_slot(&mut params, &mut ranges, SLOT_TABLES, root_mode);
+@@ -665,6 +692,16 @@
+             reg as u8,
+             PROMO_CBV_SPACE,
+             D3D12_ROOT_DESCRIPTOR_FLAG_DATA_VOLATILE,
++        );
++    }
++    for k in 0..direct_cap {
++        let slot = SLOT_DIRECT_BASE + k as u8;
++        push_root_desc(
++            &mut params,
++            D3D12_ROOT_PARAMETER_TYPE_SRV,
++            slot,
++            ROOT_CBV_SPACE,
++            root_descriptor_flags(D3D12_ROOT_PARAMETER_TYPE_SRV, slot, root_mode),
+         );
+     }
+     let has_nvapi = kind == CsCanonKind::ExtendedRt && nvapi_extn;
+@@ -871,7 +908,7 @@
+     }
+ 
+     #[test]
+-    fn direct_constants_fall_back_to_bespoke_root_and_list_words_fit_canonical() {
++    fn direct_constants_and_list_words_fit_canonical_compute_roots() {
+         use larp_shader::emit::{DirectConstant, SLOT_DIRECT_BASE, USER_LIST_WORD};
+         let mut with_direct = make_cs(4, &[], 0, &[SLOT_TABLES, SLOT_DIRECT_BASE], &[], 0);
+         with_direct.direct_constants.push(DirectConstant {
+@@ -880,7 +917,32 @@
+             entry: 0,
+             end: 64,
+         });
+-        assert_eq!(map_compute_stage_global(&with_direct, false), Err(CsCanonFallback::RootSrvSlot));
++        let mapped_std = map_compute_stage_global(&with_direct, false).expect("1 DirectConstant fits Standard CS root");
++        assert_eq!(mapped_std.key.kind, CsCanonKind::Standard);
++        assert!(mapped_std.root_srvs.contains(&(SLOT_DIRECT_BASE, STD_PARAM_DIRECT_BASE)));
++
++        // RT compute with 1 DirectConstant + NVAPI fits inside 64-DW ExtendedRt root.
++        let mut rt_direct = make_cs(16, &[0, 1], 4, &[SLOT_TABLES, SLOT_MEMORY, SLOT_DIRECT_BASE], &[SLOT_FAULTS], 0);
++        rt_direct.direct_constants.push(DirectConstant {
++            root_slot: SLOT_DIRECT_BASE,
++            table_param: 1,
++            entry: 0,
++            end: 64,
++        });
++        let mapped_rt = map_compute_stage_global(&rt_direct, true).expect("1 DirectConstant fits ExtendedRt+NVAPI CS root");
++        assert_eq!(mapped_rt.key.kind, CsCanonKind::ExtendedRt);
++        assert!(mapped_rt.root_srvs.contains(&(SLOT_DIRECT_BASE, RT_PARAM_DIRECT_BASE)));
++        assert_eq!(mapped_rt.nvapi_extn_param, Some(RT_PARAM_NVAPI_EXTN));
++
++        // 2nd DirectConstant on RT compute cleanly overflows to bespoke root.
++        rt_direct.root_srvs.push(SLOT_DIRECT_BASE + 1);
++        rt_direct.direct_constants.push(DirectConstant {
++            root_slot: SLOT_DIRECT_BASE + 1,
++            table_param: 1,
++            entry: 1,
++            end: 64,
++        });
++        assert_eq!(map_compute_stage_global(&rt_direct, true), Err(CsCanonFallback::RootSrvSlot));
+ 
+         let mut with_words = make_cs(0, &[], 0, &[], &[], 0);
+         with_words.user_data.push(UserData {
+@@ -1219,7 +1281,7 @@
+     #[test]
+     fn the_global_roots_declare_all_title_samplers_at_their_places_for_no_root_cost() {
+         let mut hashes = std::collections::HashSet::new();
+-        for (kind, cost) in [(CsCanonKind::Standard, 45), (CsCanonKind::ExtendedRt, 61)] {
++        for (kind, cost) in [(CsCanonKind::Standard, CS_CANON_STD_DWORDS), (CsCanonKind::ExtendedRt, CS_CANON_RT_DWORDS)] {
+             let (params, ..) = build_cs_canon_desc(kind, RootDataStatic::Off, false);
+             assert_eq!(root_signature_dwords(&params), cost, "{kind:?}");
+             for aniso16 in [false, true] {
+--- a/crates/larp-gpu/src/pipeline/gfx_canon.rs
++++ b/crates/larp-gpu/src/pipeline/gfx_canon.rs
+@@ -2,8 +2,8 @@
+ use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+ 
+ use larp_shader::emit::{
+-    FLAT_TABLE_SPACE, HostShader, PROMO_CBV_SPACE, PromoCbv, ROOT_CBV_SPACE, SLOT_SHIFTS,
+-    SLOT_STRIDES, SLOT_TABLES, USER_DATA_SPACE,
++    FLAT_TABLE_SPACE, HostShader, PROMO_CBV_SPACE, PromoCbv, ROOT_CBV_SPACE, SLOT_DIRECT_BASE,
++    SLOT_SHIFTS, SLOT_STRIDES, SLOT_TABLES, USER_DATA_SPACE, is_direct_constant_slot,
+ };
+ use windows::Win32::Graphics::Direct3D12::*;
+ 
+@@ -80,21 +80,28 @@
+ pub(crate) const MS_PARAMS: u32 = PARAM_UP_VIEWS + MS_TITLE_VIEWS.len() as u32;
+ pub(crate) const VS_PARAMS: u32 = PARAM_UP_VIEWS + VS_TITLE_VIEWS.len() as u32;
+ 
++pub(crate) const UP_S23_FLAT_SLOTS_SMALL: u32 = 2;
++pub(crate) const MS_DIRECT_SLOTS_SMALL: u32 = 4;
++pub(crate) const VS_DIRECT_SLOTS_SMALL: u32 = 6;
++pub(crate) const PS_DIRECT_SLOTS_SMALL: u32 = 8;
++
+ pub(crate) const MS_SMALL_DWORDS: u32 = MS_USER_DATA_SMALL
+     + PS_USER_DATA_SMALL
+     + 2 * TABLE_DWORDS
+     + 2 * ROOT_VIEW_DWORDS
+-    + MS_TITLE_VIEWS.len() as u32 * ROOT_VIEW_DWORDS;
++    + MS_TITLE_VIEWS.len() as u32 * ROOT_VIEW_DWORDS
++    + (MS_DIRECT_SLOTS_SMALL + PS_DIRECT_SLOTS_SMALL) * ROOT_VIEW_DWORDS;
+ pub(crate) const VS_SMALL_DWORDS: u32 = VS_USER_DATA_SMALL
+     + PS_USER_DATA_SMALL
+     + 2 * TABLE_DWORDS
+     + 2 * ROOT_VIEW_DWORDS
+-    + VS_TITLE_VIEWS.len() as u32 * ROOT_VIEW_DWORDS;
++    + VS_TITLE_VIEWS.len() as u32 * ROOT_VIEW_DWORDS
++    + (VS_DIRECT_SLOTS_SMALL + PS_DIRECT_SLOTS_SMALL) * ROOT_VIEW_DWORDS;
+ 
+ const _: () = assert!(MS_DWORDS == 58 && MS_DWORDS <= MAX_ROOT_SIGNATURE_DWORDS);
+ const _: () = assert!(VS_DWORDS == 64 && VS_DWORDS <= MAX_ROOT_SIGNATURE_DWORDS);
+-const _: () = assert!(MS_SMALL_DWORDS == 22 && MS_SMALL_DWORDS <= MAX_ROOT_SIGNATURE_DWORDS);
+-const _: () = assert!(VS_SMALL_DWORDS == 28 && VS_SMALL_DWORDS <= MAX_ROOT_SIGNATURE_DWORDS);
++const _: () = assert!(MS_SMALL_DWORDS == 46 && MS_SMALL_DWORDS <= MAX_ROOT_SIGNATURE_DWORDS);
++const _: () = assert!(VS_SMALL_DWORDS == 56 && VS_SMALL_DWORDS <= MAX_ROOT_SIGNATURE_DWORDS);
+ const _: () = assert!(MS_PARAMS == 8 && VS_PARAMS == 9);
+ 
+ pub(crate) const PS_S23_USER_DATA_MAX: u32 = 20;
+@@ -119,20 +126,22 @@
+     + 2 * TABLE_DWORDS
+     + 2 * ROOT_VIEW_DWORDS
+     + MS_TITLE_VIEWS.len() as u32 * ROOT_VIEW_DWORDS
+-    + (MS_S23_FLAT_SLOTS + PS_S23_PROMO_SLOTS) * ROOT_VIEW_DWORDS;
++    + (MS_S23_FLAT_SLOTS + PS_S23_PROMO_SLOTS + UP_S23_FLAT_SLOTS_SMALL + MS_DIRECT_SLOTS_SMALL + PS_DIRECT_SLOTS_SMALL)
++        * ROOT_VIEW_DWORDS;
+ pub(crate) const VS_S23_SMALL_DWORDS: u32 = VS_USER_DATA_SMALL
+     + PS_S23_USER_DATA_SMALL
+     + 2 * TABLE_DWORDS
+     + 2 * ROOT_VIEW_DWORDS
+     + VS_TITLE_VIEWS.len() as u32 * ROOT_VIEW_DWORDS
+-    + (VS_S23_FLAT_SLOTS + PS_S23_PROMO_SLOTS) * ROOT_VIEW_DWORDS;
++    + (VS_S23_FLAT_SLOTS + PS_S23_PROMO_SLOTS + UP_S23_FLAT_SLOTS_SMALL + VS_DIRECT_SLOTS_SMALL + PS_DIRECT_SLOTS_SMALL)
++        * ROOT_VIEW_DWORDS;
+ pub(crate) const MS_S23_PARAMS: u32 = MS_PARAMS + MS_S23_FLAT_SLOTS + PS_S23_PROMO_SLOTS;
+ pub(crate) const VS_S23_PARAMS: u32 = VS_PARAMS + VS_S23_FLAT_SLOTS + PS_S23_PROMO_SLOTS;
+ 
+ const _: () = assert!(MS_S23_DWORDS == 60 && MS_S23_DWORDS <= MAX_ROOT_SIGNATURE_DWORDS);
+ const _: () = assert!(VS_S23_DWORDS == 64 && VS_S23_DWORDS <= MAX_ROOT_SIGNATURE_DWORDS);
+-const _: () = assert!(MS_S23_SMALL_DWORDS == 28 && MS_S23_SMALL_DWORDS <= MAX_ROOT_SIGNATURE_DWORDS);
+-const _: () = assert!(VS_S23_SMALL_DWORDS == 32 && VS_S23_SMALL_DWORDS <= MAX_ROOT_SIGNATURE_DWORDS);
++const _: () = assert!(MS_S23_SMALL_DWORDS == 56 && MS_S23_SMALL_DWORDS <= MAX_ROOT_SIGNATURE_DWORDS);
++const _: () = assert!(VS_S23_SMALL_DWORDS == 64 && VS_S23_SMALL_DWORDS <= MAX_ROOT_SIGNATURE_DWORDS);
+ const _: () = assert!(MS_S23_PARAMS == 13 && VS_S23_PARAMS == 13);
+ 
+ #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+@@ -229,8 +238,46 @@
+         self.ps_flat_base()..self.ps_promo_base() + self.ps_promo_slots()
+     }
+ 
+-    pub(crate) const fn params(self) -> u32 {
++    pub(crate) const fn up_flat_slots(self, small: bool) -> u32 {
++        if small && self.s23() {
++            UP_S23_FLAT_SLOTS_SMALL
++        } else {
++            0
++        }
++    }
++
++    pub(crate) const fn up_flat_base(self) -> u32 {
+         self.ps_promo_base() + self.ps_promo_slots()
++    }
++
++    pub(crate) const fn up_flat_params(self, small: bool) -> std::ops::Range<u32> {
++        self.up_flat_base()..self.up_flat_base() + self.up_flat_slots(small)
++    }
++
++    pub(crate) const fn up_direct_slots(self, small: bool) -> u32 {
++        if !small {
++            0
++        } else if self.mesh() {
++            MS_DIRECT_SLOTS_SMALL
++        } else {
++            VS_DIRECT_SLOTS_SMALL
++        }
++    }
++
++    pub(crate) const fn up_direct_base(self, small: bool) -> u32 {
++        self.up_flat_base() + self.up_flat_slots(small)
++    }
++
++    pub(crate) const fn ps_direct_slots(self, small: bool) -> u32 {
++        if small { PS_DIRECT_SLOTS_SMALL } else { 0 }
++    }
++
++    pub(crate) const fn ps_direct_base(self, small: bool) -> u32 {
++        self.up_direct_base(small) + self.up_direct_slots(small)
++    }
++
++    pub(crate) const fn params_for(self, small: bool) -> u32 {
++        self.ps_direct_base(small) + self.ps_direct_slots(small)
+     }
+ 
+     pub(crate) const fn dwords_for(self, small: bool) -> u32 {
+@@ -388,7 +435,7 @@
+         .iter()
+         .map(|&(t, visibility, replaced)| map_stage(kind, small, visibility, t, replaced))
+         .collect::<Result<Vec<_>, _>>()?;
+-    let unused = unused_cbv_params(kind, &mapped);
++    let unused = unused_cbv_params(kind, small, &mapped);
+     if let Some(last) = mapped.last_mut() {
+         last.unused_cbv_params = unused;
+     }
+@@ -399,8 +446,9 @@
+     })
+ }
+ 
+-fn unused_cbv_params(kind: GfxCanonKind, stages: &[MappedStage]) -> Vec<u32> {
++fn unused_cbv_params(kind: GfxCanonKind, small: bool, stages: &[MappedStage]) -> Vec<u32> {
+     kind.ps_cbv_params()
++        .chain(kind.up_flat_params(small))
+         .filter(|&param| {
+             !stages.iter().any(|s| {
+                 s.flat_tables.iter().any(|&(_, p)| p == param)
+@@ -424,10 +472,10 @@
+     if !t.root_cbvs.is_empty() {
+         return Err(GfxCanonRefusal::RootCbv);
+     }
+-    let (flat_slots, promo_slots) = if pixel {
+-        (kind.ps_flat_slots(), kind.ps_promo_slots())
++    let (flat_slots, flat_base, promo_slots) = if pixel {
++        (kind.ps_flat_slots(), kind.ps_flat_base(), kind.ps_promo_slots())
+     } else {
+-        (0, 0)
++        (kind.up_flat_slots(small), kind.up_flat_base(), 0)
+     };
+     if t
+         .flat_tables
+@@ -444,7 +492,15 @@
+     if !t.root_uavs.is_empty() {
+         return Err(GfxCanonRefusal::RootUav);
+     }
+-    if !t.direct_constants.is_empty() {
++    let direct_slots = if pixel {
++        kind.ps_direct_slots(small)
++    } else {
++        kind.up_direct_slots(small)
++    };
++    if t.direct_constants
++        .iter()
++        .any(|d| !is_direct_constant_slot(d.root_slot) || u32::from(d.root_slot - SLOT_DIRECT_BASE) >= direct_slots)
++    {
+         return Err(GfxCanonRefusal::RootSrv);
+     }
+     let dwords = t.user_data_dwords();
+@@ -460,7 +516,7 @@
+         .root_srvs
+         .iter()
+         .map(|&slot| {
+-            srv_param(kind, pixel, slot)
++            srv_param(kind, small, pixel, slot)
+                 .map(|param| (slot, param))
+                 .ok_or(GfxCanonRefusal::RootSrv)
+         })
+@@ -476,7 +532,7 @@
+     let flat_tables = t
+         .flat_tables
+         .iter()
+-        .map(|&(slot, _)| (slot, kind.ps_flat_base() + u32::from(slot)))
++        .map(|&(slot, _)| (slot, flat_base + u32::from(slot)))
+         .collect();
+     let promo_cbvs = t
+         .promo_cbvs
+@@ -492,7 +548,15 @@
+     })
+ }
+ 
+-fn srv_param(kind: GfxCanonKind, pixel: bool, slot: u8) -> Option<u32> {
++fn srv_param(kind: GfxCanonKind, small: bool, pixel: bool, slot: u8) -> Option<u32> {
++    if is_direct_constant_slot(slot) {
++        let k = u32::from(slot - SLOT_DIRECT_BASE);
++        return if pixel {
++            (k < kind.ps_direct_slots(small)).then_some(kind.ps_direct_base(small) + k)
++        } else {
++            (k < kind.up_direct_slots(small)).then_some(kind.up_direct_base(small) + k)
++        };
++    }
+     match slot {
+         SLOT_TABLES if pixel => Some(PARAM_PS_TABLES),
+         SLOT_TABLES => Some(PARAM_UP_TABLES),
+@@ -625,6 +689,7 @@
+             slot,
+             FLAT_TABLE_SPACE,
+             D3D12_ROOT_DESCRIPTOR_FLAG_DATA_STATIC_WHILE_SET_AT_EXECUTE,
++            D3D12_SHADER_VISIBILITY_PIXEL,
+         );
+     }
+     for reg in 0..kind.ps_promo_slots() {
+@@ -633,9 +698,30 @@
+             reg,
+             PROMO_CBV_SPACE,
+             D3D12_ROOT_DESCRIPTOR_FLAG_DATA_VOLATILE,
++            D3D12_SHADER_VISIBILITY_PIXEL,
+         );
+     }
+-    debug_assert_eq!(params.len() as u32, kind.params());
++    for slot in 0..kind.up_flat_slots(small) {
++        push_root_cbv(
++            &mut params,
++            slot,
++            FLAT_TABLE_SPACE,
++            D3D12_ROOT_DESCRIPTOR_FLAG_DATA_STATIC_WHILE_SET_AT_EXECUTE,
++            kind.upstream(),
++        );
++    }
++    for k in 0..kind.up_direct_slots(small) {
++        push_root_srv(&mut params, SLOT_DIRECT_BASE + k as u8, kind.upstream(), root_mode);
++    }
++    for k in 0..kind.ps_direct_slots(small) {
++        push_root_srv(
++            &mut params,
++            SLOT_DIRECT_BASE + k as u8,
++            D3D12_SHADER_VISIBILITY_PIXEL,
++            root_mode,
++        );
++    }
++    debug_assert_eq!(params.len() as u32, kind.params_for(small));
+     debug_assert_eq!(root_signature_dwords(&params), kind.dwords_for(small));
+     (params, ranges)
+ }
+@@ -645,6 +731,7 @@
+     register: u32,
+     space: u32,
+     flags: D3D12_ROOT_DESCRIPTOR_FLAGS,
++    visibility: D3D12_SHADER_VISIBILITY,
+ ) {
+     params.push(D3D12_ROOT_PARAMETER1 {
+         ParameterType: D3D12_ROOT_PARAMETER_TYPE_CBV,
+@@ -655,7 +742,7 @@
+                 Flags: flags,
+             },
+         },
+-        ShaderVisibility: D3D12_SHADER_VISIBILITY_PIXEL,
++        ShaderVisibility: visibility,
+     });
+ }
+ 
+@@ -716,15 +803,51 @@
+     }
+ 
+     #[test]
+-    fn direct_constants_decline_canonical_gfx_root() {
++    fn direct_constants_and_upstream_flat_tables_map_onto_small_canonical_gfx_root() {
+         use larp_shader::emit::{DirectConstant, SLOT_DIRECT_BASE};
+-        let ms = reading(HwStage::Ms, &[(0, 0)]);
++        let mut ms = reading(HwStage::Ms, &[(0, 0)]);
++        ms.flat_tables.push((0, 8));
++        ms.flat_tables.push((1, 8));
++        for k in 0..MS_DIRECT_SLOTS_SMALL {
++            let slot = SLOT_DIRECT_BASE + k as u8;
++            ms.root_srvs.push(slot);
++            ms.direct_constants.push(DirectConstant {
++                root_slot: slot,
++                table_param: 0,
++                entry: k,
++                end: 64,
++            });
++        }
+         let mut ps = reading(HwStage::Ps, &[(0, 0)]);
+-        ps.root_srvs.push(SLOT_DIRECT_BASE);
++        ps.flat_tables.push((0, 8));
++        for k in 0..PS_DIRECT_SLOTS_SMALL {
++            let slot = SLOT_DIRECT_BASE + k as u8;
++            ps.root_srvs.push(slot);
++            ps.direct_constants.push(DirectConstant {
++                root_slot: slot,
++                table_param: 0,
++                entry: k,
++                end: 64,
++            });
++        }
++        let mapped = try_map(
++            &[(&ms, D3D12_SHADER_VISIBILITY_MESH, false), (&ps, D3D12_SHADER_VISIBILITY_PIXEL, false)],
++            true,
++        )
++        .expect("MS (2 flat + 4 direct) + PS (1 flat + 8 direct) fits small MeshS23 canonical root");
++        assert_eq!(mapped.kind, GfxCanonKind::MeshS23);
++        assert!(mapped.small);
++        assert_eq!(mapped.stages[0].flat_tables, vec![(0, mapped.kind.up_flat_base()), (1, mapped.kind.up_flat_base() + 1)]);
++        assert!(mapped.stages[0].root_srvs.contains(&(SLOT_DIRECT_BASE, mapped.kind.up_direct_base(true))));
++        assert!(mapped.stages[1].root_srvs.contains(&(SLOT_DIRECT_BASE + 7, mapped.kind.ps_direct_base(true) + 7)));
++
++        // Overflow past PS_DIRECT_SLOTS_SMALL (9th direct slot) still refuses cleanly to bespoke.
++        let overflow_slot = SLOT_DIRECT_BASE + PS_DIRECT_SLOTS_SMALL as u8;
++        ps.root_srvs.push(overflow_slot);
+         ps.direct_constants.push(DirectConstant {
+-            root_slot: SLOT_DIRECT_BASE,
++            root_slot: overflow_slot,
+             table_param: 0,
+-            entry: 0,
++            entry: PS_DIRECT_SLOTS_SMALL,
+             end: 64,
+         });
+         assert_eq!(
+@@ -734,13 +857,13 @@
+     }
+ 
+     #[test]
+-    fn dense_mesh_and_pixel_stages_share_the_28_dword_root() {
++    fn dense_mesh_and_pixel_stages_share_the_small_mesh_s23_root() {
+         let ms = reading(HwStage::Ms, &[(0, 8), (1, 9), (2, 16), (3, 17)]);
+         let ps = reading(HwStage::Ps, &[(0, 9), (1, 17), (2, 12)]);
+         let mapped = try_map(&[(&ms, D3D12_SHADER_VISIBILITY_MESH, false), (&ps, D3D12_SHADER_VISIBILITY_PIXEL, false)], true)
+             .expect("dense stages map onto the canonical root");
+         assert_eq!(mapped.kind, GfxCanonKind::MeshS23);
+-        assert_eq!(mapped.kind.dwords(), 28);
++        assert_eq!(mapped.kind.dwords(), MS_S23_SMALL_DWORDS);
+         assert_eq!(mapped.stages[0].user_data, Some((PARAM_UP_USER_DATA, 4)));
+         assert_eq!(mapped.stages[1].user_data, Some((PARAM_PS_USER_DATA, 4)));
+     }
+@@ -758,13 +881,13 @@
+     }
+ 
+     #[test]
+-    fn dense_vertex_stages_fit_the_32_dword_root() {
++    fn dense_vertex_stages_fit_the_small_vertex_s23_root() {
+         let vs = reading(HwStage::Vs, &[(0, 9), (1, 10), (2, 11), (3, 12), (4, 16), (5, 17)]);
+         let ps = reading(HwStage::Ps, &[(0, 9), (1, 17)]);
+         let mapped = try_map(&[(&vs, D3D12_SHADER_VISIBILITY_VERTEX, false), (&ps, D3D12_SHADER_VISIBILITY_PIXEL, false)], true)
+             .expect("dense stages map onto the canonical root");
+         assert_eq!(mapped.kind, GfxCanonKind::VertexS23);
+-        assert_eq!(mapped.kind.dwords(), 32);
++        assert_eq!(mapped.kind.dwords(), VS_S23_SMALL_DWORDS);
+         assert_eq!(mapped.stages[0].user_data, Some((PARAM_UP_USER_DATA, 8)));
+     }
+ 
+@@ -806,7 +929,7 @@
+ 
+     #[test]
+     fn canonical_s23_roots_fit_the_budget_with_one_shared_sampler_array() {
+-        for (kind, max, unused) in [(GfxCanonKind::MeshS23, 28, 5), (GfxCanonKind::VertexS23, 32, 4)] {
++        for (kind, max, unused) in [(GfxCanonKind::MeshS23, MS_S23_SMALL_DWORDS, 7), (GfxCanonKind::VertexS23, VS_S23_SMALL_DWORDS, 6)] {
+             let (params, ranges) = desc(kind, RootDataStatic::Off);
+             assert_eq!(root_signature_dwords(&params), max);
+             assert_eq!(ranges.len(), 2);
+@@ -818,7 +941,7 @@
+                 assert_eq!(promoted[idx].MaxAnisotropy, 16);
+                 assert!(samplers[idx].MaxAnisotropy < 16);
+             }
+-            assert_eq!(unused_cbv_params(kind, &[]).len(), unused);
++            assert_eq!(unused_cbv_params(kind, true, &[]).len(), unused);
+         }
+     }
+ 
+@@ -839,7 +962,7 @@
+         let ms = reading(HwStage::Ms, &[(0, 8), (1, 9), (2, 16), (3, 17)]);
+         let ps_small = reading(HwStage::Ps, &[(0, 9), (1, 17), (2, 12)]);
+ 
+-        // Small-root hit: dense MS (4 DW) + dense PS (4 DW) -> 28-DW small MeshS23 root.
++        // Small-root hit: dense MS (4 DW) + dense PS (4 DW) -> 56-DW small MeshS23 root (with up_flat + direct).
+         let hit = try_map_or_full_with(
+             &[(&ms, D3D12_SHADER_VISIBILITY_MESH, false), (&ps_small, D3D12_SHADER_VISIBILITY_PIXEL, false)],
+             true,
+@@ -848,7 +971,7 @@
+         .expect("dense stages hit small canonical root");
+         assert_eq!(hit.kind, GfxCanonKind::MeshS23);
+         assert!(hit.small);
+-        assert_eq!(hit.kind.dwords_for(hit.small), 28);
++        assert_eq!(hit.kind.dwords_for(hit.small), MS_S23_SMALL_DWORDS);
+ 
+         // Graceful fallback to full canonical root: replaced PS on uncompacted 20-DW sparse layout
+         // with space3 flat table + promoted CBV exceeds 4 DW small cap, falls back to 60-DW full MeshS23.

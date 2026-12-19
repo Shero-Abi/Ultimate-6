@@ -64,7 +64,8 @@ public partial class Shell
             CatalogFeed.Folder==c.At("cache","Catalog"),"Fresh install does not adopt external data");
         var plan=c.PlayPlan();
         var warm=c.WarmupPlan(At("check.ps1")).Plan;
-        if(LauncherRelease.Hash(c.Engine)=="4D9E3F699839F303203B47A276C1CCA6A221D280278249D5D1C573AC86E9E136") {
+        string image=LauncherRelease.Hash(c.Engine);
+        if(image=="4D9E3F699839F303203B47A276C1CCA6A221D280278249D5D1C573AC86E9E136") {
             var direct=c.Plan(six:true);
             var fast=c.WarmupPlan(At("check.ps1"),"essential").Plan;
             Put(At("check.ps1"),Warmup.Script);
@@ -80,6 +81,14 @@ public partial class Shell
                     direct.Environment[key]=="0" && stdout.Result.Split('\n').Any(line=>line.TrimEnd()=="@env "+name+" MA=="),
                     "1.0.1 shader override reaches Play, SixM and warm-up: "+key);
             }
+        }
+        if(image=="E2C2D18E5E80E8CE5E2FF910F24A9636A2129AEAE5AB33D426CE6EAF9463A183") {
+            var direct=c.Plan(six:true);
+            var fast=c.WarmupPlan(At("check.ps1"),"essential").Plan;
+            foreach(string key in new[]{"LARP_DIRECT_CONSTANTS","LARP_USER_LIST_WORDS"})
+                Check(!plan.Environment.ContainsKey("U6_PLAN_"+key) && !direct.Environment.ContainsKey(key) &&
+                    !warm.Environment.ContainsKey("U6_PLAN_"+key) && !fast.Environment.ContainsKey("U6_PLAN_"+key),
+                    "1.0.2 keeps the repaired engine defaults for Play, SixM and both warm-up tiers");
         }
         string cache=Path.Combine(c.LmbRoot,"cache-v06");
         Check(plan.Environment["LARP_CACHE_DIR"]==cache && warm.Environment["LARP_CACHE_DIR"]==cache &&

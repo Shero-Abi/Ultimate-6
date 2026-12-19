@@ -1,4 +1,4 @@
-"""Package Ultimate 6 1.0.1 and verify all 288 staged entries and 1.0.1 markers."""
+"""Package Ultimate 6 1.0.2 and verify all 288 entries and the 1.0.1 binary markers."""
 from pathlib import Path
 import hashlib
 import subprocess
@@ -57,8 +57,8 @@ def package(official: Path, binary: Path, replacements: Path, target: Path) -> N
     subprocess.run([sys.executable, "-I", str(parent), str(official), str(binary), str(replacements), str(target)], check=True)
     staged = verify_manifest(target)
     if len(staged) != 288 or "bin/u6.exe" not in staged or "bin/larp.exe" in staged:
-        raise ValueError(f"Unexpected Ultimate 6 1.0.1 payload layout ({len(staged)} entries)")
-    print(f"Verified Ultimate 6 1.0.1 package ({len(staged)}/288 entries), bin/u6.exe={staged['bin/u6.exe']}")
+        raise ValueError(f"Unexpected Ultimate 6 1.0.2 payload layout ({len(staged)} entries)")
+    print(f"Verified Ultimate 6 1.0.2 package ({len(staged)}/288 entries), bin/u6.exe={staged['bin/u6.exe']}")
 
 
 if __name__ == "__main__":

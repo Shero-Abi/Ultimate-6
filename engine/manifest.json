@@ -216,7 +216,7 @@
   },
   "crates/larp-gpu/src/draw.rs": {
     "crlf": true,
-    "sha256": "686115530d7e77b9fecc822bc5706e4c3cd13b753d946c4789e1954b1d0a2cd7"
+    "sha256": "b84981690a6e918039b0cddfdd6ead369ac65e98da9cc8fae4730ddbe7fecd3f"
   },
   "crates/larp-gpu/src/draw/water.rs": {
     "asset": "engine/src/crates/larp-gpu/src/draw/water.rs",
@@ -389,7 +389,7 @@
     "sha256": "a3fea004781bc646eec78a0c5e187028747581b1bf11c8ac280c2dcbd255fc50"
   },
   "crates/larp-gpu/src/pipeline/cs_canon.rs": {
-    "sha256": "41f817920590364a290d5b9734bf2eacc3af5f400c1a83842dd5b7fabd720227"
+    "sha256": "bb742ee9071337e02d7c9b49a218e069565fd1504be8c6a01662f4c9fc5143c6"
   },
   "crates/larp-gpu/src/pipeline/dual.rs": {
     "sha256": "b0917ecfe075842163d0d2be4b8d82d5c5b9a4ce31d4a47d489f8c3d9a5d2654"
@@ -399,7 +399,7 @@
     "sha256": "58e39398390f2dc79db4d3d3291cf40ee22c8af6aa3aa2c734ab4c563f092a45"
   },
   "crates/larp-gpu/src/pipeline/gfx_canon.rs": {
-    "sha256": "c1a4258a9f47d53658f944eaaf198ec2baf82ca464e9b39d3fe05a2466d56469"
+    "sha256": "2a4a75c14be1c5615d59e64fce608e10c551aa0006aeb77818c2e58f53051c72"
   },
   "crates/larp-gpu/src/pipeline/host.rs": {
     "sha256": "0cfdfdb9ed375e9d03de92103a93ac2963cfea1227d806c7bd0ac2c4ac497719"
