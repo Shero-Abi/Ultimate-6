@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms Condition="'$(Configuration)'=='Debug'">true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Ultimate6</AssemblyName>
+    <Product>Ultimate 6</Product>
+    <Version>1.8.11</Version>
+    <DirectoryOrigin Condition="'$(DirectoryOrigin)'==''">https://online.ultimate6.workers.dev</DirectoryOrigin>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <LauncherArt Condition="Exists('..\target\launcher-art\SettingsReference.png')">..\target\launcher-art</LauncherArt>
+    <LauncherArt Condition="'$(LauncherArt)'==''">Art</LauncherArt>
+    <ApplicationIcon Condition="Exists('$(LauncherArt)\U6.ico')">$(LauncherArt)\U6.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(Configuration)'=='Debug'">
+    <Using Remove="System.Windows.Forms"/>
+    <Using Remove="System.Drawing"/>
+  </ItemGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="DirectoryOrigin" Value="$(DirectoryOrigin)" Condition="'$(DirectoryOrigin)'!='offline'"/>
+    <EmbeddedResource Include="Gta5.ini" LogicalName="U6.Gta5.ini" />
+    <EmbeddedResource Include="OnlineHud\*" LogicalName="U6.Hud.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="ModCatalog.json" LogicalName="U6.Mods.catalog.json" />
+    <EmbeddedResource Include="EngineCatalog.json" LogicalName="U6.Engines.catalog.json" />
+    <EmbeddedResource Include="LinkCatalog.json" LogicalName="U6.Links.catalog.json" />
+    <ProjectReference Include="../online/Core/U6.Core.csproj" />
+    <Resource Condition="Exists('$(LauncherArt)\SettingsReference.png')" Include="$(LauncherArt)\SettingsReference.png" Link="Art\SettingsReference.png"/>
+    <Resource Include="$(LauncherArt)\Fonts\*.ttf" Link="Art\Fonts\%(Filename)%(Extension)"/>
+    <Resource Include="Art\Fonts\*-OFL.txt"/>
+  </ItemGroup>
+  <Import Project="Art\Artwork.targets"/>
+</Project>

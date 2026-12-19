@@ -1,0 +1,39 @@
+<Project>
+  <!-- Expand the original lossless artwork only into this build's intermediate directory. -->
+  <PropertyGroup>
+    <ArtworkDir>$(BaseIntermediateOutputPath)art\$(Configuration)\$(TargetFramework)</ArtworkDir>
+    <ApplicationIcon Condition="'$(ApplicationIcon)'==''">$(ArtworkDir)\U6.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Remove="Art\Artwork.resx"/>
+    <Resource Include="$(ArtworkDir)\Boulevard.png" Link="Art\Boulevard.png"/>
+    <Resource Include="$(ArtworkDir)\graph.png" Link="Preview\graph.png"/>
+    <Resource Include="$(ArtworkDir)\metrics.png" Link="Preview\metrics.png"/>
+  </ItemGroup>
+  <UsingTask TaskName="ExtractLauncherArtwork" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Source ParameterType="System.String" Required="true"/>
+      <Destination ParameterType="System.String" Required="true"/>
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.Linq"/>
+      <Using Namespace="System.Xml.Linq"/>
+      <Using Namespace="System.IO"/>
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        var source = XDocument.Load(Source);
+        Directory.CreateDirectory(Destination);
+        foreach (var name in new[] { "Boulevard.png", "graph.png", "metrics.png", "U6.ico" }) {
+            var item = source.Root.Elements("data").Single(e => (string)e.Attribute("name") == name);
+            var bytes = Convert.FromBase64String(item.Element("value").Value);
+            File.WriteAllBytes(Path.Combine(Destination, name), bytes);
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+  <Target Name="PrepareLauncherArtwork" BeforeTargets="PrepareForBuild"
+          Inputs="Art\Artwork.resx;Art\Artwork.targets"
+          Outputs="$(ArtworkDir)\Boulevard.png;$(ArtworkDir)\metrics.png;$(ArtworkDir)\graph.png;$(ArtworkDir)\U6.ico">
+    <ExtractLauncherArtwork Source="Art\Artwork.resx" Destination="$(ArtworkDir)"/>
+  </Target>
+</Project>

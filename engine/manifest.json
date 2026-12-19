@@ -44,7 +44,7 @@
     "sha256": "40185972bd136e1db735c3655892b1a780364a3a08830f124586854cccb50591"
   },
   "apps/larp/u6.ico": {
-    "asset": "launcher/Art/U6.ico",
+    "asset": "launcher/Art/Artwork.resx",
     "sha256": "0bf7d748cbf47031b8da577f15f374c6b4b4551b73fdac36e3d567e594d12ff5"
   },
   "apps/larp/u6.rc": {
