@@ -32,6 +32,16 @@ sealed partial class Configuration
         color!="ultimate" || RenderCapabilities.SupportsU6Overlays(exe)?color:"midnight";
     string LmbScript=>Path.Combine(LmbRoot,"bin","launch.ps1");
 
+    // Temporary override for the shipped 1.0.1 image only. A replacement
+    // engine owns its defaults, even if it keeps the same name and version.
+    static void ApplyShaderHotfix(string binary,Action<string,string> set) {
+        const string affected="4D9E3F699839F303203B47A276C1CCA6A221D280278249D5D1C573AC86E9E136";
+        var file=new FileInfo(binary);
+        if(!file.Exists || file.Length!=29_238_784 || LauncherRelease.Hash(binary)!=affected)return;
+        set("DIRECT_CONSTANTS","0");
+        set("USER_LIST_WORDS","0");
+    }
+
     // U6 and LMB share the user's title settings and saves. Never mix their
     // translator caches, DLLs, shader packs or diagnostic environments.
     ProcessStartInfo LmbPlan() {
@@ -58,6 +68,7 @@ sealed partial class Configuration
         env["U6_STREAM_BUDGET"]=this["stream_budget"];
         env["U6_CARD_BUDGET"]=this["card_budget"];
         void Set(string key,string value)=>env["U6_PLAN_LARP_"+key]=value;
+        ApplyShaderHotfix(Engine,Set);
         if(this["ray_tracing"]=="off"){
             if(!RenderCapabilities.SupportsRtOff(Engine))
                 throw new InvalidOperationException(T("This engine build cannot disable ray tracing.","Dieser Engine-Build kann Raytracing nicht deaktivieren."));

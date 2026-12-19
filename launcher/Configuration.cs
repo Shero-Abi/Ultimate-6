@@ -359,6 +359,7 @@ sealed partial class Configuration(string home,string? install=null)
         foreach(var k in p.Environment.Keys.Where(k=>new[]{"LARP_","VODKA_","U6_"}.Any(prefix=>k.StartsWith(prefix,StringComparison.OrdinalIgnoreCase))).ToArray())
             p.Environment.Remove(k);
         void Set(string key,string v)=>p.Environment["LARP_"+key]=v;
+        ApplyShaderHotfix(p.FileName,Set);
         Set("U6_OVERLAY",this["perf_overlay"]);
         Set("U6_LMB_HUD","off");
         Set("PERF_OVERLAY","0");

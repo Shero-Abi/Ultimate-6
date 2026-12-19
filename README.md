@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Windows x64 &nbsp;·&nbsp; Engine 1.0.1 &nbsp;·&nbsp; Launcher 1.8.12 &nbsp;·&nbsp; Multiplayer Beta</strong>
+  <strong>Windows x64 &nbsp;·&nbsp; Engine 1.0.1 &nbsp;·&nbsp; Launcher 1.8.13 &nbsp;·&nbsp; Multiplayer Beta</strong>
 </p>
 
 <p align="center">
@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="https://git.gtahub.st/SheroAbi/Ultimate-6/releases/download/launcher-v1.8.12/Ultimate6-Setup.exe"><img src="https://img.shields.io/badge/DOWNLOAD%20ULTIMATE%206-WINDOWS%20x64-ff75af?style=for-the-badge" alt="Download Ultimate 6 for Windows x64"></a>
+  <a href="https://git.gtahub.st/SheroAbi/Ultimate-6/releases/download/launcher-v1.8.13/Ultimate6-Setup.exe"><img src="https://img.shields.io/badge/DOWNLOAD%20ULTIMATE%206-WINDOWS%20x64-ff75af?style=for-the-badge" alt="Download Ultimate 6 for Windows x64"></a>
 </p>
 
 # Ultimate 6
@@ -27,12 +27,14 @@ Choose an engine, tune graphics, share a preset or host a lobby from one Windows
 ## Getting started
 
 1. Install the **.NET 10 Desktop Runtime** for Windows x64. You need your own compatible game files.
-2. Run [Ultimate6-Setup.exe](https://git.gtahub.st/SheroAbi/Ultimate-6/releases/download/launcher-v1.8.12/Ultimate6-Setup.exe) and select the game folder containing `game_scarlett_master.exe`, `data` and `pack`.
+2. Run [Ultimate6-Setup.exe](https://git.gtahub.st/SheroAbi/Ultimate-6/releases/download/launcher-v1.8.13/Ultimate6-Setup.exe) and select the game folder containing `game_scarlett_master.exe`, `data` and `pack`.
 3. Setup downloads and verifies the engine. Open **Quick Start** to choose a profile. Use **Advanced** for individual settings or **Presets** to copy and import a configuration.
 
 A launcher-only update needs an existing installation. For multiplayer, import the compatible SixM runtime when prompted. Game files, external runtimes, private keys and live database contents are excluded from this repository.
 
 Your launcher, engine and caches live in **Ultimate 6** inside your game folder. Start **Ultimate6.exe** there next time. The launcher checks both release feeds for signed updates. Pipeline warm-up runs locally.
+
+Launcher 1.8.13 temporarily disables Direct Constants and User List Words for the original 1.0.1 engine. The first launch may rebuild pipelines. Your graphics preset stays unchanged.
 
 <details>
 <summary><strong>Developer guide · Source and builds</strong></summary>

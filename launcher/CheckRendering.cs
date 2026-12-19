@@ -86,6 +86,9 @@ static class CheckRendering
         Check(off.Environment["U6_PLAN_LARP_RT_OFF"]=="1" && off.Environment["U6_PLAN_LARP_U6_FG_FALLBACK"]=="0","LMB opt outs");
         c["ray_tracing"]="on";
         var six=c.Plan(six:true);
+        foreach(string key in new[]{"LARP_DIRECT_CONSTANTS","LARP_USER_LIST_WORDS"})
+            Check(!off.Environment.ContainsKey("U6_PLAN_"+key) && !six.Environment.ContainsKey(key),
+                "Other engine binaries retain their own shader defaults");
         Check(six.FileName==c.Engine && six.FileName.EndsWith(Path.Combine("bin","u6.exe")) &&
             !six.Environment.ContainsKey("U6_PLAN_LARP_U6_FG_FALLBACK") &&
             six.Environment["LARP_U6_OVERLAY"]=="1" && six.Environment["LARP_U6_LMB_HUD"]=="off" &&

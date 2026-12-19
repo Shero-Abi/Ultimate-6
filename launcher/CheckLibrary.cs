@@ -64,6 +64,23 @@ public partial class Shell
             CatalogFeed.Folder==c.At("cache","Catalog"),"Fresh install does not adopt external data");
         var plan=c.PlayPlan();
         var warm=c.WarmupPlan(At("check.ps1")).Plan;
+        if(LauncherRelease.Hash(c.Engine)=="4D9E3F699839F303203B47A276C1CCA6A221D280278249D5D1C573AC86E9E136") {
+            var direct=c.Plan(six:true);
+            var fast=c.WarmupPlan(At("check.ps1"),"essential").Plan;
+            Put(At("check.ps1"),Warmup.Script);
+            using var probe=System.Diagnostics.Process.Start(warm)??throw new IOException("Warm-up probe");
+            var stdout=probe.StandardOutput.ReadToEndAsync();
+            var stderr=probe.StandardError.ReadToEndAsync();
+            if(!probe.WaitForExit(30000)){probe.Kill(true);throw new TimeoutException("Warm-up probe");}
+            Task.WaitAll(stdout,stderr);
+            Check(probe.ExitCode==0,"Warm-up check mode");
+            foreach(string key in new[]{"LARP_DIRECT_CONSTANTS","LARP_USER_LIST_WORDS"}) {
+                string name=Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(key));
+                Check(plan.Environment["U6_PLAN_"+key]=="0" && fast.Environment["U6_PLAN_"+key]=="0" &&
+                    direct.Environment[key]=="0" && stdout.Result.Split('\n').Any(line=>line.TrimEnd()=="@env "+name+" MA=="),
+                    "1.0.1 shader override reaches Play, SixM and warm-up: "+key);
+            }
+        }
         string cache=Path.Combine(c.LmbRoot,"cache-v06");
         Check(plan.Environment["LARP_CACHE_DIR"]==cache && warm.Environment["LARP_CACHE_DIR"]==cache &&
             Directory.Exists(Path.Combine(cache,"pipelines")) && plan.Environment["LOCALAPPDATA"]==c.ModProfile &&
