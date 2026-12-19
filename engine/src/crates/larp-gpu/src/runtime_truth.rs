@@ -321,8 +321,9 @@ pub(crate) fn build_json(
     let _ = writeln!(out, "    \"replacements_read_positions\": {}", crate::shader_replace::replacements_read_positions());
     let _ = writeln!(out, "  }},");
 
-    // 4b. U6 1.0.1 GPU & shader optimization switches
+    // 4b. U6 1.0.4 GPU & shader optimization switches
     let _ = writeln!(out, "  \"u6_gpu_switches\": {{");
+    let _ = writeln!(out, "    \"u6_engine_version\": \"1.0.4\",");
     let _ = writeln!(out, "    \"gfx_small_root\": {},", crate::pipeline::gfx_canon::small_root());
     let _ = writeln!(out, "    \"narrow_restore\": {},", crate::barriers::narrow_restore());
     let _ = writeln!(out, "    \"card_copy_barriers\": {},", crate::barriers::card_copy_barriers());
@@ -335,7 +336,16 @@ pub(crate) fn build_json(
     let _ = writeln!(out, "    \"aniso16_abi01_fix\": true,");
     let _ = writeln!(out, "    \"dlss_jitter_floor16\": true,");
     let _ = writeln!(out, "    \"dlss_pause_reset\": true,");
-    let _ = writeln!(out, "    \"fg_gap_reset\": true");
+    let _ = writeln!(out, "    \"fg_gap_reset\": true,");
+    let _ = writeln!(out, "    \"mvfg_sharp\": {},", crate::mvfg::sharp_enabled());
+    let _ = writeln!(out, "    \"mvfg_quality\": {},", crate::mvfg::quality_enabled());
+    let _ = writeln!(out, "    \"rr_rough_max\": {:.3},", crate::rrdecode::options().rough_max);
+    let _ = writeln!(out, "    \"gfx_uldc_ps_s2_cap\": {},", larp_shader::emit::e3_gfx_uldc_ps_s2_cap());
+    let _ = writeln!(out, "    \"w4_cliff_arch\": \"{:?}\",", larp_shader::emit::w4_cliff_arch());
+    let _ = writeln!(out, "    \"f16_ssa\": {},", larp_shader::emit::f16_ssa_enabled());
+    let _ = writeln!(out, "    \"w32_cbv_remat\": {},", larp_shader::emit::w32_cbv_remat_enabled());
+    let _ = writeln!(out, "    \"e3_demand_sink\": {},", larp_shader::emit::e3_demand_sink_enabled());
+    let _ = writeln!(out, "    \"shader_replace_space2\": true");
     let _ = writeln!(out, "  }},");
 
     // 5. shader_replace manifest

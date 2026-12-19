@@ -75,6 +75,41 @@ impl Canvas {
         p[3] = (255.0 * a + f32::from(p[3]) * keep).round() as u8;
     }
 
+    /// Place the visible ink, excluding the padding GDI adds on the right and bottom.
+    /// Both the key and its caption share the same optical centre at any DPI.
+    pub(super) fn badge_text(&mut self, right: f32, centre: f32, centred: bool,
+                             label: &str, color: [u8; 3]) -> f32 {
+        let k = self.k;
+        let found = GDI.with(|g| {
+            let mut g = g.borrow_mut();
+            let g = g.get_or_insert_with(Gdi::new);
+            g.choose(if centred { Face::Names } else { Face::Display });
+            g.cached(14.0 * k, if centred { 700 } else { 500 }, label)
+        });
+        let Some(glyph) = found else { return 0.0 };
+        let (w, h, mask) = &*glyph;
+        let (mut left, mut top, mut end, mut bottom) = (*w, *h, 0, 0);
+        for (i, &v) in mask.iter().enumerate() {
+            if v < 16 { continue; }
+            let (x, y) = (i as u32 % w, i as u32 / w);
+            left = left.min(x);
+            top = top.min(y);
+            end = end.max(x + 1);
+            bottom = bottom.max(y + 1);
+        }
+        if end <= left { return 0.0; }
+        let width = (end - left) as f32;
+        let dx = (right * k - if centred { width / 2.0 } else { width }).round() as i32;
+        let dy = (centre * k - (bottom - top) as f32 / 2.0).round() as i32;
+        for y in top..bottom {
+            for x in left..end {
+                let v = mask[(y * w + x) as usize];
+                self.put(dx + (x - left) as i32, dy + (y - top) as i32, color, f32::from(v) / 255.0);
+            }
+        }
+        width / k
+    }
+
     /// `text` in Segoe UI of `size` pixels and `weight` (400 normal, 600 semibold, 700 bold),
     /// its cell's top at `y`; returns its width.
     #[allow(clippy::too_many_arguments)]
