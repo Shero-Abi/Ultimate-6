@@ -229,32 +229,33 @@ impl Canvas {
         }
     }
 
-    /// The key as the launcher draws it: a framed cap with its name, then what it does.
-    fn key(&mut self, right: f32, y: f32, key: &str, does: &str) {
-        let mut x = right;
-        if !does.is_empty() {
-            x -= self.display(right, y - 1.0, 13.0, SOFT, 0.85, Align::Right, does) + 7.0;
-        }
-        let w = 21.0;
-        let (x0, x1) = (((x - w) * self.k).round() as i32, (x * self.k).round() as i32);
-        let (y0, y1) = ((y * self.k).round() as i32, ((y + 15.0) * self.k).round() as i32);
-        let t = self.k.max(1.0).round() as i32;
-        for yy in y0..y1 {
-            for xx in x0..x1 {
-                let edge = yy < y0 + t || yy >= y1 - t || xx < x0 + t || xx >= x1 - t;
-                self.put(xx, yy, WHITE, if edge { 0.72 } else { 0.06 });
+    /// Match the tab slope without skewing either label.
+    fn key(&mut self, right: f32, does: &str) {
+        let cy = 15.5;
+        let caption = self.badge_text(right, cy, false, does, SOFT);
+        let cx = right - caption - 8.0 - 14.0;
+        let k = self.k;
+        let rim = k.clamp(1.0, 1.6);
+        for y in (6.0 * k).floor() as i32..(25.0 * k).ceil() as i32 {
+            let dy = y as f32 + 0.5 - cy * k;
+            for x in ((cx - 16.0) * k).floor() as i32..((cx + 16.0) * k).ceil() as i32 {
+                let dx = x as f32 + 0.5 - cx * k + dy * 0.176327;
+                let edge = (13.5 * k - dx.abs()).min(9.0 * k - dy.abs());
+                let cover = (edge + 0.5).clamp(0.0, 1.0);
+                if cover == 0.0 { continue; }
+                let line = (rim + 0.5 - edge).clamp(0.0, 1.0);
+                let tint = gradient((dx / (27.0 * k) + 0.5).clamp(0.0, 1.0));
+                self.put(x, y, tint, cover * (0.16 + 0.72 * line));
             }
         }
-        // Measured first (nothing is drawn at zero alpha), then centred in the cap.
-        let kw = self.text(0.0, 0.0, 10.0 * self.k, 600, WHITE, 0.0, Align::Left, key) / self.k;
-        self.text((x - w / 2.0 - kw / 2.0) * self.k, (y + 1.0) * self.k, 10.0 * self.k, 600, WHITE, 1.0, Align::Left, key);
+        self.badge_text(cx, cy, true, "F1", WHITE);
     }
 
     /// The wordmark, the panel's key, and the rule under them, on every view.
     fn header(&mut self, right: f32, hint: Option<&str>) {
         self.wordmark(16.0 + CUT * 0.5, 8.0, 15.5, false);
         if let Some(does) = hint {
-            self.key(right, 10.0, "F1", does);
+            self.key(right, does);
         }
     }
 
@@ -846,4 +847,29 @@ pub(super) fn preview_body(s: &Snapshot, sys: &System, dir: &std::path::Path) {
     paint_details(&mut c, s, sys, sys.hardware.as_ref(), w as f32, expanded);
     let path = dir.join(format!("body-{w}-{h}.rgba"));
     std::fs::write(path, c.px).unwrap();
+}
+
+#[test]
+fn key_ink_is_centered_inside_its_tab_at_every_scale() {
+    for k in [0.8, 1.0, 4.0 / 3.0, 1.8, 2.5] {
+        let mut c = Canvas::new((128.0_f32 * k).ceil() as u32, (31.0 * k).ceil() as u32);
+        c.k = k;
+        let width = c.badge_text(120.0, 15.5, false, "HIDE", SOFT);
+        let cx = (98.0 - width) * k;
+        c.px.fill(0);
+        c.key(120.0, "HIDE");
+        let (mut x0, mut x1, mut y0, mut y1) = (f32::MAX, 0.0_f32, f32::MAX, 0.0_f32);
+        for (i, p) in c.px.chunks_exact(4).enumerate() {
+            let x = (i as u32 % c.w) as f32 + 0.5;
+            let y = (i as u32 / c.w) as f32 + 0.5;
+            if p[1] > 160 && x < cx + 16.0 * k {
+                x0 = x0.min(x); x1 = x1.max(x);
+                y0 = y0.min(y); y1 = y1.max(y);
+            }
+        }
+        assert!(x1 - x0 > 5.0 * k && y1 - y0 > 4.0 * k);
+        assert!(((x0 + x1) * 0.5 - cx).abs() <= 1.5);
+        assert!(((y0 + y1) * 0.5 - 15.5 * k).abs() <= 1.5);
+        assert!(y0 > 7.0 * k && y1 < 24.0 * k);
+    }
 }

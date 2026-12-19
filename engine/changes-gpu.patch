@@ -1,0 +1,2090 @@
+--- a/crates/larp-gpu/build.rs
++++ b/crates/larp-gpu/build.rs
+@@ -11,6 +11,7 @@
+     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
+         return;
+     }
++    bake_mvfg();
+     cc::Build::new()
+         .cpp(true)
+         .std("c++17")
+@@ -37,3 +38,43 @@
+     std::fs::write(out.join("shader_cache.normalized"), normalized)
+         .expect("shader_cache.normalized");
+ }
++
++#[path = "src/mvfg_source.rs"]
++mod mvfg_source;
++
++// Only portable DXBC goes into the binary. The driver still creates every
++// adapter-specific PSO locally. Cross builds retain the runtime compiler.
++fn bake_mvfg() {
++    println!("cargo:rerun-if-changed=src/mvfg_source.rs");
++    println!("cargo:rerun-if-changed=src/mvfg.hlsl");
++    let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
++    let mut table = String::from("static BAKED: [Option<&[u8]>; shader::PASSES + 1] = [\n");
++    for i in 0..=mvfg_source::PASSES {
++        if let Some(code) = compile_mvfg(&mvfg_source::pass_source(i)) {
++            std::fs::write(out.join(format!("mvfg-{i}.dxbc")), code).unwrap();
++            table.push_str(&format!("Some(include_bytes!(\"mvfg-{i}.dxbc\")),\n"));
++        } else {
++            table.push_str("None,\n");
++        }
++    }
++    table.push_str("];\n");
++    std::fs::write(out.join("mvfg_bundle.rs"), table).unwrap();
++}
++
++#[cfg(not(windows))]
++fn compile_mvfg(_: &str) -> Option<Vec<u8>> { None }
++
++#[cfg(windows)]
++fn compile_mvfg(source: &str) -> Option<Vec<u8>> {
++    use windows::Win32::Graphics::Direct3D::{Fxc::D3DCompile, ID3DBlob};
++    use windows::core::s;
++    let mut code: Option<ID3DBlob> = None;
++    // SAFETY: all buffers and strings remain valid through the call. The
++    // owned blob remains alive until the bytecode has been copied.
++    unsafe {
++        D3DCompile(source.as_ptr().cast(), source.len(), s!("larp"), None, None,
++            s!("main"), s!("cs_5_1"), 0, 0, &mut code, None).ok()?;
++        let blob = code?;
++        Some(std::slice::from_raw_parts(blob.GetBufferPointer().cast::<u8>(), blob.GetBufferSize()).to_vec())
++    }
++}
+--- a/crates/larp-gpu/Cargo.toml
++++ b/crates/larp-gpu/Cargo.toml
+@@ -40,6 +40,9 @@
+ ] }
+ 
+ # D3D12 Memory Allocator (`d3d12ma/`, `build.rs`).
++[target.'cfg(windows)'.build-dependencies]
++windows = { workspace = true, features = ["Win32_Graphics_Direct3D_Fxc"] }
++
+ [build-dependencies]
+ cc = "1"
+ unicode-ident.workspace = true
+--- a/crates/larp-gpu/src/bufahead.rs
++++ b/crates/larp-gpu/src/bufahead.rs
+@@ -262,7 +262,7 @@
+         set_state(address, State::Making);
+         let began = Instant::now();
+         CREATED.set(false);
+-        let copy = crate::shadow::find(address, len);
++        let copy = crate::shadow::find_ahead(address, len);
+         let made = CREATED.get();
+         let ns = began.elapsed().as_nanos() as u64;
+         let Some(copy) = copy else {
+--- a/crates/larp-gpu/src/capture.rs
++++ b/crates/larp-gpu/src/capture.rs
+@@ -10,6 +10,9 @@
+ 
+ use windows::Win32::Graphics::Direct3D12::*;
+ use windows::Win32::Graphics::Dxgi::Common::*;
++
++/// The title's photo mode (`XAppCaptureTakeScreenshot`): the next frame, at full size, as PNG files.
++pub mod photo;
+ 
+ /// The folder frames go to, if capturing.
+ pub(crate) fn folder() -> Option<&'static PathBuf> {
+@@ -236,8 +239,14 @@
+     }
+ }
+ 
++/// Whether the present of frame `n` reads it back: a frame saved ([`saved`]),
++/// or one a photo waits for ([`photo::wanted`]; one relaxed load while none does).
++pub(crate) fn wanted(n: u64) -> bool {
++    saved(n) || photo::wanted(n)
++}
++
+ /// Whether frame `n` is saved.
+-pub(crate) fn wanted(n: u64) -> bool {
++fn saved(n: u64) -> bool {
+     // Before the world, with `LARP_CAPTURE_WORLD`: every 16th frame too
+     // (small pictures of menus, loading screens and title cards).
+     let before_world = world_on() && n.is_multiple_of(16) && WORLD.load(std::sync::atomic::Ordering::Relaxed) == u64::MAX;
+@@ -439,13 +448,18 @@
+     }
+ }
+ 
+-/// Saves a frame read back by [`read_back`] (8-bit color only).
++/// Saves a frame read back by [`read_back`] (8-bit color only), after
++/// handing it to a photo that waits for one ([`photo::deliver`]).
+ #[inline(never)]
+ pub(crate) fn save_read_back(
+     frame: u64,
+     buffer: &ID3D12Resource,
+     footprint: &D3D12_PLACED_SUBRESOURCE_FOOTPRINT,
+ ) {
++    photo::deliver(buffer, footprint);
++    if !saved(frame) {
++        return;
++    }
+     let f = footprint.Footprint;
+     let bgra = match f.Format {
+         DXGI_FORMAT_R8G8B8A8_UNORM | DXGI_FORMAT_R8G8B8A8_UNORM_SRGB => false,
+--- a/crates/larp-gpu/src/cardzones.rs
++++ b/crates/larp-gpu/src/cardzones.rs
+@@ -147,6 +147,37 @@
+     times()
+ }
+ 
++/// Group adjacent graphics work in a compute profiling run. Keep both
++/// edges of each dispatch and every layer/phase boundary. Normal play
++/// and the default full developer report keep their original keys.
++pub(crate) const GROUPED_DRAWS: &str = "draws (grouped for compute profiling)";
++
++pub(crate) fn compute_focus() -> bool {
++    static FOCUS: OnceLock<bool> = OnceLock::new();
++    times() && *FOCUS.get_or_init(|| std::env::var("LARP_U6_COMPUTE_FOCUS").as_deref() == Ok("1"))
++}
++
++#[inline]
++pub(crate) fn pipeline_mark_key(pso: u64, compute: bool, focus: bool) -> u64 {
++    // Neither a PSO pointer nor the address of a label. The scope is
++    // still folded into the key by mark(), exactly as for a PSO.
++    if focus && !compute { 2 } else { pso }
++}
++
++#[test]
++fn compute_focus_preserves_dispatch_boundaries() {
++    let runs = |focus| {
++        let mut keys = [(16, false), (24, false), (32, true), (40, true), (24, false), (16, false)]
++            .map(|(p, compute)| pipeline_mark_key(p, compute, focus))
++            .to_vec();
++        keys.dedup();
++        keys
++    };
++    assert_eq!(runs(false), [16, 24, 32, 40, 24, 16]);
++    assert_eq!(runs(true), [2, 32, 40, 2]);
++    assert!(crate::devmode::report::programs(GROUPED_DRAWS).is_empty());
++}
++
+ /// Marks a list keeps: one timestamp each and one at the close. By
+ /// pipeline a list marks far more often than for the profiler's zones.
+ fn limit() -> usize {
+@@ -878,6 +909,8 @@
+     let frames = FRAMES.swap(0, Ordering::Relaxed).max(1) as f64;
+     let mut all: Vec<(f64, f64, f64, String)> = Vec::new();
+     let mut queues = [(0.0, 0); 2];
++    // Per queue: whether its clock was read (the developer mode's report says n/a otherwise).
++    let mut clocked = [false; 2];
+     // The draws again by the program of their last stage: one pixel
+     // program is in many pipelines, each too light for the forty.
+     let mut last_stage: std::collections::HashMap<String, f64> = Default::default();
+@@ -892,6 +925,7 @@
+         let Some(hz) = hz else {
+             continue;
+         };
++        clocked[queue] = true;
+         let ms = |ticks: u64| ticks as f64 * 1e3 / hz as f64;
+         queues[queue] = (sums.values().map(|s| ms(s.ticks)).sum::<f64>() / frames, sums.len());
+         let tag = ["", " (compute queue)"][queue];
+@@ -952,6 +986,11 @@
+     let mut last_stage: Vec<(String, f64)> = last_stage.into_iter().collect();
+     last_stage.sort_by(|a, b| b.1.total_cmp(&a.1));
+     let draws: Vec<String> = last_stage.iter().take(30).map(|(name, ms)| format!("{name} {ms:.3}")).collect();
++    let full = FULL.swap(0, Ordering::Relaxed) as f64 / frames;
++    if crate::devmode::on() {
++        let queues = [0, 1].map(|q| clocked[q].then_some(queues[q]));
++        crate::devmode::report::submit(frames, queues, full, &all, &last_stage);
++    }
+     tracing::info!(
+         "the card's time by what ran (LARP_CARD_TIMES), per frame over {frames:.0} frames: graphics queue {:.2} ms in {} kinds, compute \
+          queue {:.2} ms in {} kinds, {:.1} marks not taken (list full); the heaviest as ms a frame (stretches a \
+@@ -961,7 +1000,7 @@
+         queues[0].1,
+         queues[1].0,
+         queues[1].1,
+-        FULL.swap(0, Ordering::Relaxed) as f64 / frames,
++        full,
+         heaviest.join("; "),
+         last_stage.len(),
+         draws.join("; ")
+--- a/crates/larp-gpu/src/copyback/buffers.rs
++++ b/crates/larp-gpu/src/copyback/buffers.rs
+@@ -182,11 +182,11 @@
+ /// A texture's buffer.
+ pub(crate) struct Kept {
+     case: Case,
+-    buffer: ID3D12Resource,
++    pub(super) buffer: ID3D12Resource,
+     data: usize,
+-    size: u64,
++    pub(super) size: u64,
+     /// The host texture's subresource 0 in the buffer, at offset 0.
+-    footprint: D3D12_PLACED_SUBRESOURCE_FOOTPRINT,
++    pub(super) footprint: D3D12_PLACED_SUBRESOURCE_FOOTPRINT,
+     /// The frames the copies in the air were sent in, oldest first.
+     in_air: Mutex<VecDeque<u64>>,
+     /// The frame the last copy that has run was sent in, plus one (0:
+--- a/crates/larp-gpu/src/copyback/readbacks/tests.rs
++++ b/crates/larp-gpu/src/copyback/readbacks/tests.rs
+@@ -172,7 +172,7 @@
+         })
+         .collect();
+     let runs: Vec<_> = lists.iter().collect();
+-    let behind = copyback::behind(host, &runs, number, &mut Vec::new()).expect("readback commands");
++    let (behind, _) = copyback::behind(host, &runs, number, false, &mut Vec::new()).expect("readback commands");
+     let mut commands: Vec<_> = lists.iter().map(|l| Some(l.list.cast().unwrap())).collect();
+     commands.push(Some(behind));
+     gpu_finished(host, queue, &commands);
+--- a/crates/larp-gpu/src/copyback/readbacks.rs
++++ b/crates/larp-gpu/src/copyback/readbacks.rs
+@@ -395,10 +395,10 @@
+ pub(super) struct Copy {
+     rb: Arc<Readback>,
+     /// Holds the card buffer until the copy has run.
+-    shadow: Arc<Shadow>,
+-    buffer: ID3D12Resource,
++    pub(super) shadow: Arc<Shadow>,
++    pub(super) buffer: ID3D12Resource,
+     /// Sorted, joined ranges copied, as offsets in the object.
+-    ranges: Vec<(usize, usize)>,
++    pub(super) ranges: Vec<(usize, usize)>,
+     /// A copy that only compares (the check): title memory's hash at a
+     /// read, with the object's `seq` and `sent` then.
+     #[cfg(feature = "diagnostics")]
+@@ -488,19 +488,28 @@
+ }
+ 
+ /// Returns deduplicated pre-copy enhanced buffer barriers for `copies`.
+-pub(super) fn before_barriers(copies: &[Copy]) -> Vec<crate::barriers::Buffer> {
++pub(super) fn before_barriers(compute: bool, copies: &[Copy]) -> Vec<crate::barriers::Buffer> {
+     use windows::core::Interface;
+     let mut seen: Vec<usize> = Vec::with_capacity(copies.len());
+     let mut out: Vec<crate::barriers::Buffer> = Vec::with_capacity(copies.len());
++    let scoped = crate::r11_flags::copyback_offload();
+     for c in copies {
+         let ptr = c.shadow.buffer.as_raw() as usize;
+         if !seen.contains(&ptr) {
+             seen.push(ptr);
+-            out.push(crate::barriers::Buffer::whole(
+-                [crate::barriers::SYNC_ALL, crate::barriers::SYNC_COPY],
+-                [crate::barriers::ACCESS_COMMON, crate::barriers::ACCESS_COPY_SOURCE],
+-                &c.shadow.buffer,
+-            ));
++            if scoped {
++                out.push(crate::barriers::Buffer::readback_source_before(
++                    compute,
++                    c.shadow.barrier_uav_allowed(),
++                    &c.shadow.buffer,
++                ));
++            } else {
++                out.push(crate::barriers::Buffer::whole(
++                    [crate::barriers::SYNC_ALL, crate::barriers::SYNC_COPY],
++                    [crate::barriers::ACCESS_COMMON, crate::barriers::ACCESS_COPY_SOURCE],
++                    &c.shadow.buffer,
++                ));
++            }
+         }
+     }
+     out
+@@ -546,7 +555,9 @@
+         return;
+     }
+     if let Ok(list7) = list.cast::<windows::Win32::Graphics::Direct3D12::ID3D12GraphicsCommandList7>() {
+-        let before = before_barriers(copies);
++        let compute = unsafe { list7.GetType() }
++            == windows::Win32::Graphics::Direct3D12::D3D12_COMMAND_LIST_TYPE_COMPUTE;
++        let before = before_barriers(compute, copies);
+         let after = after_barriers(copies);
+         crate::barriers::record_buffers_and_textures(&list7, &before, &[]);
+         record_copies_only(list, copies);
+--- a/crates/larp-gpu/src/copyback.rs
++++ b/crates/larp-gpu/src/copyback.rs
+@@ -52,6 +52,7 @@
+ use crate::resource::HostTexture;
+ 
+ pub mod buffers;
++pub(crate) mod offload;
+ pub(crate) mod readbacks;
+ 
+ macro_rules! once {
+@@ -223,8 +224,9 @@
+     host: &Host,
+     runs: &[&HostList],
+     number: u64,
++    late: bool,
+     moved: &mut Vec<usize>,
+-) -> Option<ID3D12CommandList> {
++) -> Option<(ID3D12CommandList, Option<offload::PendingD2h>)> {
+     let last = runs.last()?;
+     // The textures read through a buffer that the runs' lists wrote.
+     let kept = buffers::written(runs);
+@@ -254,6 +256,55 @@
+         to.extend(there);
+         from.extend(back);
+     }
++    // With `LARP_U6_COPYBACK_OFFLOAD=1` on late async submissions: copy into a fast
++    // DEFAULT-heap VRAM staging buffer on the graphics queue (~616 GB/s), then drain
++    // VRAM -> PCIe READBACK asynchronously on the dedicated D2H copy queue.
++    let mut staged: Option<(usize, ID3D12Resource, Vec<offload::D2hOp>, Vec<u64>, Vec<u64>)> = None;
++    if late && crate::r11_flags::copyback_offload() {
++        let mut cursor = 0u64;
++        let mut tex_offsets = Vec::with_capacity(kept.len());
++        let mut buf_offsets = Vec::new();
++        for (k, _) in &kept {
++            cursor = cursor.next_multiple_of(u64::from(D3D12_TEXTURE_DATA_PLACEMENT_ALIGNMENT));
++            tex_offsets.push(cursor);
++            cursor = cursor.saturating_add(k.size);
++        }
++        for c in &buffer_copies {
++            for &(a, b) in &c.ranges {
++                cursor = cursor.next_multiple_of(16);
++                buf_offsets.push(cursor);
++                cursor = cursor.saturating_add((b - a) as u64);
++            }
++        }
++        if cursor > 0
++            && let Some((slot_idx, staging)) = offload::acquire_slot(&host.device, cursor)
++        {
++            let mut ops = Vec::with_capacity(kept.len() + buf_offsets.len());
++            for ((k, _), &off) in kept.iter().zip(&tex_offsets) {
++                ops.push(offload::D2hOp {
++                    dst: k.buffer.clone(),
++                    dst_offset: 0,
++                    src_offset: off,
++                    len: k.size,
++                });
++            }
++            let mut bi = 0usize;
++            for c in &buffer_copies {
++                for &(a, b) in &c.ranges {
++                    let len = (b - a) as u64;
++                    ops.push(offload::D2hOp {
++                        dst: c.buffer.clone(),
++                        dst_offset: a as u64,
++                        src_offset: buf_offsets[bi],
++                        len,
++                    });
++                    bi += 1;
++                }
++            }
++            staged = Some((slot_idx, staging, ops, tex_offsets, buf_offsets));
++        }
++    }
++    let mut used_staged = false;
+     let list = last.record_behind(|list| {
+         // Fuse pre-copy texture + buffer barriers into one Barrier call (and
+         // post-copy barriers into one) on `ID3D12GraphicsCommandList7`.
+@@ -261,11 +312,43 @@
+             windows::Win32::Graphics::Direct3D12::ID3D12GraphicsCommandList7,
+         >(list)
+         {
+-            let buf_before = readbacks::before_barriers(&buffer_copies);
++            let compute = unsafe { list7.GetType() }
++                == windows::Win32::Graphics::Direct3D12::D3D12_COMMAND_LIST_TYPE_COMPUTE;
++            let buf_before = readbacks::before_barriers(compute, &buffer_copies);
+             let buf_after = readbacks::after_barriers(&buffer_copies);
+             crate::barriers::record_buffers_and_textures(&list7, &buf_before, &to);
+-            buffers::record(list, &kept);
+-            readbacks::record_copies_only(list, &buffer_copies);
++            if let Some((_, staging, _, tex_offsets, buf_offsets)) = &staged {
++                used_staged = true;
++                // SAFETY: open list; live textures, shadows, and DEFAULT staging buffer;
++                // offsets aligned and within staging capacity.
++                unsafe {
++                    for ((k, copy), &off) in kept.iter().zip(tex_offsets) {
++                        let mut fp = k.footprint;
++                        fp.Offset = off;
++                        let dst = D3D12_TEXTURE_COPY_LOCATION {
++                            pResource: std::mem::transmute_copy(staging),
++                            Type: D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT,
++                            Anonymous: D3D12_TEXTURE_COPY_LOCATION_0 { PlacedFootprint: fp },
++                        };
++                        let src = D3D12_TEXTURE_COPY_LOCATION {
++                            pResource: std::mem::transmute_copy(&copy.texture),
++                            Type: D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,
++                            Anonymous: D3D12_TEXTURE_COPY_LOCATION_0 { SubresourceIndex: 0 },
++                        };
++                        list.CopyTextureRegion(&dst, 0, 0, 0, &src, None);
++                    }
++                    let mut bi = 0usize;
++                    for c in &buffer_copies {
++                        for &(a, b) in &c.ranges {
++                            list.CopyBufferRegion(staging, buf_offsets[bi], &c.shadow.buffer, a as u64, (b - a) as u64);
++                            bi += 1;
++                        }
++                    }
++                }
++            } else {
++                buffers::record(list, &kept);
++                readbacks::record_copies_only(list, &buffer_copies);
++            }
+             crate::barriers::record_buffers_and_textures(&list7, &buf_after, &from);
+         } else {
+             crate::barriers::record_textures(list, &to);
+@@ -275,16 +358,30 @@
+         }
+     });
+     let Some(list) = list else {
++        if let Some((slot_idx, ..)) = staged {
++            offload::abort_slot(slot_idx);
++        }
+         buffers::not_recorded(&kept);
+         readbacks::not_recorded(&buffer_copies);
+         return None;
++    };
++    let pending = match staged {
++        Some((slot_idx, staging, ops, _, _)) if used_staged => {
++            last.keep(&staging);
++            Some(offload::make_pending(slot_idx, staging, ops))
++        }
++        Some((slot_idx, ..)) => {
++            offload::abort_slot(slot_idx);
++            None
++        }
++        None => None,
+     };
+     readbacks::recorded(last, buffer_copies, frame);
+     buffers::sent(&kept, frame);
+     if !kept.is_empty() {
+         last.defer_texture_backs(kept.into_iter().map(|(k, _)| Back(k, frame)).collect());
+     }
+-    Some(list)
++    Some((list, pending))
+ }
+ 
+ /// The copies into textures' readback buffers of a submission that has
+--- a/crates/larp-gpu/src/fence.rs
++++ b/crates/larp-gpu/src/fence.rs
+@@ -197,6 +197,7 @@
+             // (`crate::host::late`) the signal may be behind them: settle
+             // them without holding `fence.waiters` before blocking.
+             if crate::host::late() {
++                crate::submitahead::drain(crate::submitahead::Drain::Fence);
+                 crate::host::settle_for_fence();
+             }
+         });
+--- a/crates/larp-gpu/src/frame.rs
++++ b/crates/larp-gpu/src/frame.rs
+@@ -820,6 +820,7 @@
+         // The title's frame as it begins one: the origin event's new token.
+         larp_tracy::frame_mark_named!("title frame (origin event)");
+         crate::host::tick();
++        crate::cardmem::pressure_tick(frame);
+         crate::stall::start();
+         crate::reflex::submit_begin();
+         if !token.is_null() {
+--- a/crates/larp-gpu/src/gbuffer.rs
++++ b/crates/larp-gpu/src/gbuffer.rs
+@@ -15,9 +15,20 @@
+ //!
+ //! Slots 0 to 2 go through [`crate::rrdecode`] before they are handed to
+ //! ray reconstruction.
+-
+-use std::sync::Mutex;
+-use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
++//!
++//! U6 R13 (Fidelity's `rr/gbuffer.rs`): a pass is also kept by the motion
++//! vectors and depth it wrote ([`Pass`]), and a dispatch takes the pass that
++//! wrote *its own* motion vectors and depth (the same textures, or the
++//! dispatch's placed over them in the title's memory,
++//! `crate::resource::alias_of`): a pass of the same formats and a fitting
++//! size that did not (a mirror's, a probe's, another view's) may be of
++//! another camera. `LARP_RR_GBUFFER_PAIR` ([`pairing`]): `prefer` (the
++//! default) takes that pass where one was seen and else the pass the layer
++//! took before R13; `strict` gives the frame to Super Resolution instead;
++//! `off` is the pass the layer took before R13, alone.
++
++use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
++use std::sync::{Mutex, OnceLock};
+ 
+ use crate::object::This;
+ 
+@@ -103,8 +114,9 @@
+ 
+ /// Render targets were bound (`crate::draw`): `formats` as [`is_gbuffer`]
+ /// takes them, `slots` the title's resources in the colour slots (0 where
+-/// none). Kept if they are the G-buffer.
+-pub(crate) fn targets_bound(formats: &[u32; 9], slots: &[usize; 8]) {
++/// none), `depth` the title's depth texture (0: none). Kept if they are the
++/// G-buffer.
++pub(crate) fn targets_bound(formats: &[u32; 9], slots: &[usize; 8], depth: usize) {
+     if !watching() || !is_gbuffer(formats) {
+         return;
+     }
+@@ -119,6 +131,16 @@
+         size: [desc.Width as u32, desc.Height],
+         frame: crate::frame::current(),
+     };
++    if pairing() != Pairing::Off {
++        remember(Pass {
++            slots: seen.slots,
++            albedo_srgb: seen.albedo_srgb,
++            size: seen.size,
++            frame: seen.frame,
++            vectors: slots[MOTION_SLOT],
++            depth,
++        });
++    }
+     let mut slot = SEEN.lock().unwrap_or_else(|e| e.into_inner());
+     if slot.is_none() {
+         tracing::info!(size = ?seen.size, ?formats, "DLSS Ray Reconstruction: the title's G-buffer found (its guides come from it)");
+@@ -144,6 +166,7 @@
+ /// targets are made again (a stale one kept ray reconstruction off).
+ pub(crate) fn clear() {
+     *SEEN.lock().unwrap_or_else(|e| e.into_inner()) = None;
++    PASSES.lock().unwrap_or_else(|e| e.into_inner()).clear();
+ }
+ 
+ /// Frames the largest G-buffer seen is kept over smaller ones ([`targets_bound`]).
+@@ -151,6 +174,147 @@
+ 
+ /// Smaller G-buffer binds passed over for the scene's own ([`targets_bound`]).
+ static SMALLER_PASSED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
++
++/// How a dispatch's G-buffer pass is chosen (`LARP_RR_GBUFFER_PAIR`).
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) enum Pairing {
++    /// The pass bound last, as before R13 ([`targets_bound`]'s single slot).
++    Off,
++    /// The pass that wrote the dispatch's motion vectors and depth where one was seen, else
++    /// [`Pairing::Off`]'s: the default.
++    Prefer,
++    /// Only the pass that wrote the dispatch's motion vectors and depth; Super Resolution
++    /// upscales a frame without one.
++    Strict,
++}
++
++fn parse_pairing(value: Option<&str>) -> Result<Pairing, String> {
++    match value.map(|v| v.trim().to_ascii_lowercase()).as_deref() {
++        None | Some("" | "prefer" | "1" | "on") => Ok(Pairing::Prefer),
++        Some("strict") => Ok(Pairing::Strict),
++        Some("off" | "0") => Ok(Pairing::Off),
++        Some(other) => Err(other.to_owned()),
++    }
++}
++
++/// `LARP_RR_GBUFFER_PAIR`, read once.
++pub(crate) fn pairing() -> Pairing {
++    static MODE: OnceLock<Pairing> = OnceLock::new();
++    *MODE.get_or_init(|| {
++        parse_pairing(std::env::var("LARP_RR_GBUFFER_PAIR").ok().as_deref()).unwrap_or_else(|v| {
++            tracing::warn!("LARP_RR_GBUFFER_PAIR=\"{v}\" is not prefer, strict or off: prefer");
++            Pairing::Prefer
++        })
++    })
++}
++
++/// A G-buffer pass as seen, by the motion vectors and depth it wrote.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++struct Pass {
++    slots: [usize; 3],
++    albedo_srgb: bool,
++    size: [u32; 2],
++    frame: u64,
++    /// Its motion vector (slot 4) and depth textures (title resources).
++    vectors: usize,
++    depth: usize,
++}
++
++/// How many passes are kept, each by its size, motion vectors and depth: the
++/// scene's own and others of the same formats (a mirror's, a probe's), which
++/// no dispatch takes but the one they wrote the vectors and depth of.
++const KEPT: usize = 4;
++
++static PASSES: Mutex<Vec<Pass>> = Mutex::new(Vec::new());
++
++/// Dispatches that took the pass that wrote their motion vectors and depth; that took the
++/// pass bound last for want of one ([`Pairing::Prefer`]); that went to Super Resolution for
++/// want of one ([`Pairing::Strict`]).
++pub(crate) static PAIRED: AtomicU64 = AtomicU64::new(0);
++pub(crate) static LEGACY: AtomicU64 = AtomicU64::new(0);
++pub(crate) static UNPAIRED: AtomicU64 = AtomicU64::new(0);
++
++/// Keeps `pass` in [`PASSES`]: in the place of the one of its size, motion vectors and
++/// depth, else in a new one (the oldest gives way past [`KEPT`]). A pass naming no motion
++/// vectors or no depth pairs with nothing and is not kept.
++fn remember(pass: Pass) {
++    if pass.vectors == 0 || pass.depth == 0 {
++        return;
++    }
++    let mut passes = PASSES.lock().unwrap_or_else(|e| e.into_inner());
++    keep(&mut passes, pass);
++}
++
++fn keep(passes: &mut Vec<Pass>, pass: Pass) {
++    if let Some(old) = passes
++        .iter_mut()
++        .find(|p| p.size == pass.size && p.vectors == pass.vectors && p.depth == pass.depth)
++    {
++        *old = pass;
++        return;
++    }
++    if passes.len() >= KEPT
++        && let Some(oldest) = passes.iter().enumerate().min_by_key(|(_, p)| p.frame).map(|(at, _)| at)
++    {
++        passes.swap_remove(oldest);
++    }
++    passes.push(pass);
++}
++
++/// Whether a pass that wrote the motion vectors and depth `seen` drew the frame of a dispatch
++/// of `dispatch` (title resources): the same textures, or the dispatch's are placed over them
++/// (`vectors_alias`, `depth_alias`: what `crate::resource::alias_of` says of the
++/// dispatch's, which are alive; the pass's may not be).
++fn pairs(seen: (usize, usize), dispatch: (usize, usize), vectors_alias: Option<usize>, depth_alias: Option<usize>) -> bool {
++    let one = |seen: usize, named: usize, alias: Option<usize>| seen != 0 && (seen == named || alias == Some(seen));
++    one(seen.0, dispatch.0, vectors_alias) && one(seen.1, dispatch.1, depth_alias)
++}
++
++/// Of `passes`, the one a dispatch of `render` at frame `now` takes: one that wrote its
++/// motion vectors and depth ([`pairs`]), of at least the render size, fresh ([`usable`]);
++/// the latest, then the smallest of those.
++fn pick(
++    passes: &[Pass],
++    now: u64,
++    render: [u32; 2],
++    dispatch: (usize, usize),
++    vectors_alias: Option<usize>,
++    depth_alias: Option<usize>,
++) -> Option<usize> {
++    passes
++        .iter()
++        .enumerate()
++        .filter(|(_, p)| {
++            pairs((p.vectors, p.depth), dispatch, vectors_alias, depth_alias) && usable(p.frame, now, p.size, render).is_ok()
++        })
++        .min_by_key(|(_, p)| (now.saturating_sub(p.frame), u64::from(p.size[0]) * u64::from(p.size[1])))
++        .map(|(at, _)| at)
++}
++
++/// The guides of the pass that wrote the dispatch's motion vectors and depth.
++fn paired(render: [u32; 2], vectors: This, depth: This) -> Result<Guides, &'static str> {
++    // The dispatch's textures are alive; asked before the lock.
++    let alias = |this: This| crate::resource::alias_of(this).map(|a| a as usize);
++    let (vectors_alias, depth_alias) = (alias(vectors), alias(depth));
++    let pass = {
++        let passes = PASSES.lock().unwrap_or_else(|e| e.into_inner());
++        pick(&passes, crate::frame::current(), render, (vectors as usize, depth as usize), vectors_alias, depth_alias)
++            .map(|at| passes[at])
++    }
++    .ok_or("no G-buffer pass seen lately wrote the dispatch's motion vectors and depth")?;
++    let targets = pass.slots.map(|s| s as This);
++    if targets.iter().any(|&t| !crate::resource::is_resource(t)) {
++        return Err("a G-buffer target of a guide is gone");
++    }
++    if PAIRED.fetch_add(1, Relaxed) == 0 {
++        tracing::info!(
++            size = ?pass.size,
++            "DLSS Ray Reconstruction: the G-buffer pass that wrote the dispatch's motion vectors and depth is taken \
++             (LARP_RR_GBUFFER_PAIR; said once)"
++        );
++    }
++    Ok(Guides { targets, albedo_srgb: pass.albedo_srgb })
++}
+ 
+ /// The G-buffer targets the guides come from.
+ pub(crate) struct Guides {
+@@ -160,8 +324,29 @@
+     pub albedo_srgb: bool,
+ }
+ 
+-/// The guides for a `render`-sized scene; why not if there are none.
+-pub(crate) fn guides(render: [u32; 2]) -> Result<Guides, &'static str> {
++/// The guides for a `render`-sized scene of a dispatch of motion vectors
++/// `vectors` and depth `depth` (title resources); why not if there are none.
++pub(crate) fn guides(render: [u32; 2], vectors: This, depth: This) -> Result<Guides, &'static str> {
++    let mode = pairing();
++    if mode != Pairing::Off {
++        match paired(render, vectors, depth) {
++            Ok(guides) => return Ok(guides),
++            Err(why) if mode == Pairing::Strict => {
++                UNPAIRED.fetch_add(1, Relaxed);
++                return Err(why);
++            }
++            Err(why) => {
++                LEGACY.fetch_add(1, Relaxed);
++                static SAID: AtomicBool = AtomicBool::new(false);
++                if !SAID.swap(true, Relaxed) {
++                    tracing::info!(
++                        "DLSS Ray Reconstruction: {why}; the G-buffer bound last is taken, as before R13 \
++                         (LARP_RR_GBUFFER_PAIR=strict gives such frames to Super Resolution; said once)"
++                    );
++                }
++            }
++        }
++    }
+     let seen = SEEN.lock().unwrap_or_else(|e| e.into_inner());
+     let seen = seen.as_ref().ok_or("no G-buffer bound yet")?;
+     usable(seen.frame, crate::frame::current(), seen.size, render)?;
+@@ -206,6 +391,85 @@
+         assert!(!is_gbuffer(&[10, 42, 0, 0, 0, 0, 0, 0, 45]));
+     }
+ 
++    const DISPATCH: (usize, usize) = (0x40, 0x80);
++
++    /// A pass that wrote the dispatch's motion vectors and depth.
++    fn at(frame: u64, size: [u32; 2]) -> Pass {
++        Pass { slots: [1, 2, 3], albedo_srgb: true, size, frame, vectors: DISPATCH.0, depth: DISPATCH.1 }
++    }
++
++    /// One that did not (another view's).
++    fn other(frame: u64, size: [u32; 2]) -> Pass {
++        Pass { vectors: 0x41, depth: 0x81, ..at(frame, size) }
++    }
++
++    #[test]
++    fn the_pairing_is_prefer_unless_asked_otherwise() {
++        for prefer in [None, Some(""), Some("prefer"), Some(" PREFER "), Some("1"), Some("on")] {
++            assert_eq!(parse_pairing(prefer), Ok(Pairing::Prefer), "{prefer:?}");
++        }
++        assert_eq!(parse_pairing(Some("strict")), Ok(Pairing::Strict));
++        assert_eq!(parse_pairing(Some("Strict\r\n")), Ok(Pairing::Strict));
++        assert_eq!(parse_pairing(Some("off")), Ok(Pairing::Off));
++        assert_eq!(parse_pairing(Some("0")), Ok(Pairing::Off));
++        assert_eq!(parse_pairing(Some("yes")), Err("yes".to_owned()));
++    }
++
++    #[test]
++    fn a_pass_pairs_by_its_textures_or_the_dispatchs_placed_over_them() {
++        assert!(pairs((0x40, 0x80), (0x40, 0x80), None, None));
++        assert!(!pairs((0x40, 0x81), (0x40, 0x80), None, None), "another depth");
++        assert!(!pairs((0x41, 0x80), (0x40, 0x80), None, None), "other vectors");
++        // The dispatch's vectors are a texture placed over the pass's.
++        assert!(pairs((0x41, 0x80), (0x40, 0x80), Some(0x41), None));
++        assert!(pairs((0x41, 0x81), (0x40, 0x80), Some(0x41), Some(0x81)));
++        assert!(!pairs((0x41, 0x81), (0x40, 0x80), Some(0x42), Some(0x81)), "placed over a third");
++        // Nothing pairs with a pass that named no texture.
++        assert!(!pairs((0, 0x80), (0, 0x80), None, None));
++    }
++
++    #[test]
++    fn a_dispatch_takes_the_pass_that_wrote_its_vectors_and_depth() {
++        let render = [1488, 832];
++        // A mirror's pass of the same size, bound after the scene's: not taken.
++        let passes = [at(10, render), other(10, render)];
++        assert_eq!(pick(&passes, 10, render, DISPATCH, None, None), Some(0));
++        let passes = [other(10, render), at(9, render)];
++        assert_eq!(pick(&passes, 10, render, DISPATCH, None, None), Some(1));
++        // Only another view's pass: none.
++        assert_eq!(pick(&[other(10, render)], 10, render, DISPATCH, None, None), None);
++        assert_eq!(pick(&[], 10, render, DISPATCH, None, None), None);
++    }
++
++    #[test]
++    fn the_latest_then_the_smallest_fitting_pass_is_taken() {
++        let render = [1488, 832];
++        let passes = [at(10, [2560, 1440]), at(10, render), at(8, render)];
++        assert_eq!(pick(&passes, 10, render, DISPATCH, None, None), Some(1));
++        let passes = [at(8, render), at(10, [2560, 1440])];
++        assert_eq!(pick(&passes, 10, render, DISPATCH, None, None), Some(1));
++        // A smaller one never, a stale one never.
++        assert_eq!(pick(&[at(10, [744, 416])], 10, render, DISPATCH, None, None), None);
++        assert_eq!(pick(&[at(1, render)], 2 + FRESH_FRAMES, render, DISPATCH, None, None), None);
++        assert_eq!(pick(&[at(2, render)], 2 + FRESH_FRAMES, render, DISPATCH, None, None), Some(0));
++    }
++
++    #[test]
++    fn passes_are_kept_by_size_vectors_and_depth_and_the_oldest_gives_way() {
++        let mut passes = Vec::new();
++        keep(&mut passes, at(1, [1488, 832]));
++        keep(&mut passes, at(2, [1488, 832]));
++        assert_eq!(passes.len(), 1, "the same pass seen again takes its place");
++        assert_eq!(passes[0].frame, 2);
++        keep(&mut passes, other(3, [1488, 832]));
++        keep(&mut passes, at(4, [744, 416]));
++        keep(&mut passes, Pass { vectors: 0x42, ..at(5, [1488, 832]) });
++        assert_eq!(passes.len(), KEPT);
++        keep(&mut passes, Pass { depth: 0x99, ..at(6, [1488, 832]) });
++        assert_eq!(passes.len(), KEPT);
++        assert!(passes.iter().all(|p| p.frame != 2), "frame 2's pass was the oldest");
++    }
++
+     #[test]
+     fn a_gbuffer_guides_while_fresh_and_large_enough() {
+         assert!(usable(100, 100, [1707, 960], [1707, 960]).is_ok());
+--- a/crates/larp-gpu/src/indirect.rs
++++ b/crates/larp-gpu/src/indirect.rs
+@@ -500,9 +500,71 @@
+ /// `0` before the first swap chain is created (conservative fallback to [`SPLIT`]).
+ static OUTPUT_SIZE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+ 
+-/// Loom C53 telemetry: `[clamps_elided, empty_parts_trimmed]`.
+-static SMART_SPLIT_STATS: [std::sync::atomic::AtomicU64; 2] =
+-    [const { std::sync::atomic::AtomicU64::new(0) }; 2];
++/// Loom C53 telemetry: `[clamps_elided, empty_parts_trimmed]`, and (R8-16d) `[.., dispatches
++/// in parts, guarded]`: guarded are decisions where the size last dispatched at alone would have
++/// given fewer parts than the render-size bound (a pending scale change caught).
++static SMART_SPLIT_STATS: [std::sync::atomic::AtomicU64; 4] =
++    [const { std::sync::atomic::AtomicU64::new(0) }; 4];
++const STAT_ELIDED: usize = 0;
++const STAT_TRIMMED: usize = 1;
++const STAT_IN_PARTS: usize = 2;
++const STAT_GUARDED: usize = 3;
++
++/// R8-16d: counts one decision of [`split_parts`] (`n` parts from the bound, `n_dispatched`
++/// from the size last dispatched at), and every ten seconds says what the decisions saved:
++/// each elided one is a clamp dispatch, its barrier and an `ExecuteIndirect` less than in two
++/// parts; each trimmed part an `ExecuteIndirect` less.
++fn count_split(n: u32, n_dispatched: u32) {
++    use std::sync::atomic::Ordering::Relaxed;
++    if n <= 1 {
++        SMART_SPLIT_STATS[STAT_ELIDED].fetch_add(1, Relaxed);
++    } else {
++        SMART_SPLIT_STATS[STAT_IN_PARTS].fetch_add(1, Relaxed);
++        if n < SPLIT {
++            SMART_SPLIT_STATS[STAT_TRIMMED].fetch_add(u64::from(SPLIT - n), Relaxed);
++        }
++    }
++    if n_dispatched < n {
++        SMART_SPLIT_STATS[STAT_GUARDED].fetch_add(1, Relaxed);
++    }
++    split_report();
++}
++
++/// The ten-second line of [`count_split`]'s counters, per frame (`crate::frame::current`).
++fn split_report() {
++    use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
++    static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
++    // The next report's time (ms since START, 0: not armed) and the frame of the last.
++    static NEXT_MS: AtomicU64 = AtomicU64::new(0);
++    static LAST_FRAME: AtomicU64 = AtomicU64::new(0);
++    let now = START.get_or_init(std::time::Instant::now).elapsed().as_millis() as u64;
++    let next = NEXT_MS.load(Relaxed);
++    if (next != 0 && now < next) || NEXT_MS.compare_exchange(next, now + 10_000, Relaxed, Relaxed).is_err() {
++        return;
++    }
++    let frame = crate::frame::current();
++    let frames = frame.saturating_sub(LAST_FRAME.swap(frame, Relaxed));
++    let stats = take_split_stats();
++    if next == 0 || frames == 0 {
++        // Armed now: the first window starts here.
++        return;
++    }
++    let per = |v: u64| v as f64 / frames as f64;
++    tracing::info!(
++        elided_per_frame = per(stats[STAT_ELIDED]),
++        in_parts_per_frame = per(stats[STAT_IN_PARTS]),
++        trimmed_parts_per_frame = per(stats[STAT_TRIMMED]),
++        guarded = stats[STAT_GUARDED],
++        frames,
++        "indirect: resolution-aware splits, last ten seconds (elided: one clamp dispatch, its barrier and one \
++         ExecuteIndirect less each; guarded: decisions the render-size bound kept in parts that the size last \
++         dispatched at would not have)"
++    );
++}
++
++fn take_split_stats() -> [u64; 4] {
++    std::array::from_fn(|i| SMART_SPLIT_STATS[i].swap(0, std::sync::atomic::Ordering::Relaxed))
++}
+ 
+ /// Records the active swap chain output resolution for Loom C53 (`LARP_SMART_SPLIT`).
+ pub(crate) fn set_output_size(width: u32, height: u32) {
+@@ -519,10 +581,8 @@
+ 
+ #[allow(dead_code)]
+ pub(crate) fn take_smart_split_stats() -> [u64; 2] {
+-    [
+-        SMART_SPLIT_STATS[0].swap(0, std::sync::atomic::Ordering::Relaxed),
+-        SMART_SPLIT_STATS[1].swap(0, std::sync::atomic::Ordering::Relaxed),
+-    ]
++    let stats = take_split_stats();
++    [stats[STAT_ELIDED], stats[STAT_TRIMMED]]
+ }
+ 
+ /// The programs whose indirect dispatches can pass [`PART`] groups in x
+@@ -569,20 +629,25 @@
+     }
+     let packed = OUTPUT_SIZE.load(std::sync::atomic::Ordering::Relaxed);
+     let output_size = ((packed >> 32) as u32, packed as u32);
+-    let (w, h) = resolve_smart_split_dims(
+-        output_size,
+-        crate::dlss::live_sizes(),
+-        nosplit || crate::perf_flags::fix_bound_split_render_res(),
+-    );
+-    let n = split_parts_for(OVER[idx].1, w, h);
+-    if n <= 1 {
+-        SMART_SPLIT_STATS[0].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+-        return None;
+-    }
+-    if n < SPLIT {
+-        SMART_SPLIT_STATS[1].fetch_add(u64::from(SPLIT - n), std::sync::atomic::Ordering::Relaxed);
+-    }
+-    Some(n)
++    let use_render_res = nosplit || crate::perf_flags::fix_bound_split_render_res();
++    // R8-16d: the render size as a bound (`crate::dlss::live_render_bound`), not the size the
++    // upscaler was last dispatched at (`live_sizes`): between a frame reset that takes a larger
++    // scale and the first dispatch at it, the title's targets are already the larger size, and
++    // a part count from the dispatched one would run a record past PART groups as one
++    // execution. `live_sizes` is kept only to count what the bound changed.
++    let kind = OVER[idx].1;
++    let parts_at = |live: Option<([u32; 2], [u32; 2])>| {
++        let (w, h) = resolve_smart_split_dims(output_size, live, use_render_res);
++        split_parts_for(kind, w, h)
++    };
++    let (n, n_dispatched) = if use_render_res {
++        (parts_at(crate::dlss::live_render_bound()), parts_at(crate::dlss::live_sizes()))
++    } else {
++        let n = parts_at(None);
++        (n, n)
++    };
++    count_split(n, n_dispatched);
++    (n > 1).then_some(n)
+ }
+ 
+ /// The programs whose record's bound is read ([`Bound`]), by hash, in
+@@ -942,8 +1007,9 @@
+ }
+ 
+ /// Resolves the `(width, height)` passed to `LARP_SMART_SPLIT`: when
+-/// `use_render_res` (`LARP_FIX_BOUND_SPLIT_RENDER_RES=1`) is enabled and live
+-/// DLSS/upscaler render dimensions exist, uses the internal render size (e.g.
++/// `use_render_res` (`LARP_FIX_BOUND_SPLIT_RENDER_RES=1`, or `W7-INDIRECT-NOSPLIT`, on by
++/// default) is enabled and live DLSS/upscaler render dimensions exist (R8-16d: the bound of
++/// `crate::dlss::live_render_bound`), uses the internal render size (e.g.
+ /// `1920x1088` instead of `3840x2160` swapchain output); otherwise falls back
+ /// to `output_size`.
+ fn resolve_smart_split_dims(
+@@ -983,4 +1049,56 @@
+         // Fallback when DLSS is inactive: still uses swapchain output.
+         assert_eq!(resolve_smart_split_dims((3840, 2160), None, true), (3840, 2160));
+     }
+-}
++
++    /// R8-16d: the R7 decisions (2560x1440 output, RR Balanced 1488x832) are the same with the
++    /// render-size bound as with the dispatched size; during a pending change to a larger scale
++    /// only the bound keeps what needs parts in parts.
++    #[test]
++    fn render_size_bound_keeps_r7_decisions_and_guards_a_pending_larger_scale() {
++        let output = (2560, 1440);
++        let r7 = Some(([1488, 832], [2560, 1440]));
++        // Steady state: everything of OVER but the by-content programs in one execution.
++        for &(hash, kind) in OVER {
++            let (w, h) = resolve_smart_split_dims(output, r7, true);
++            let n = split_parts_for(kind, w, h);
++            if kind == OverKind::ByContent {
++                assert_eq!(n, SPLIT, "{hash}");
++            } else {
++                assert_eq!(n, 1, "{hash}: {w}x{h}");
++            }
++        }
++        // A reset took 0.77 (1968x1104), no dispatch at it yet: the dispatched size says one
++        // part for FinalGather (38,688 groups), the targets give 67,896, the bound two parts.
++        let (dw, dh) = resolve_smart_split_dims(output, r7, true);
++        let (bw, bh) = resolve_smart_split_dims(output, Some(([1968, 1104], [2560, 1440])), true);
++        assert_eq!(split_parts_for(OverKind::FinalGather16x16x8, dw, dh), 1);
++        assert_eq!(split_parts_for(OverKind::FinalGather16x16x8, bw, bh), 2);
++        assert_eq!(123 * 69 * 8, 67_896);
++        // Another output than the swap chain's: the output size, as before.
++        assert_eq!(resolve_smart_split_dims((1920, 1080), r7, true), (1920, 1080));
++        // No bound (the title's own upscaler): the output size, 2 parts for FinalGather.
++        let (ow, oh) = resolve_smart_split_dims(output, None, true);
++        assert_eq!(split_parts_for(OverKind::FinalGather16x16x8, ow, oh), 2);
++    }
++
++    /// R8-16d: decisions are counted as elided, in parts, trimmed and guarded.
++    #[test]
++    fn split_decisions_are_counted() {
++        use std::sync::atomic::Ordering::Relaxed;
++        // The first decision of the process arms the report window (and takes the counters).
++        count_split(1, 1);
++        let before: [u64; 4] = std::array::from_fn(|i| SMART_SPLIT_STATS[i].load(Relaxed));
++        count_split(1, 1);
++        count_split(2, 1);
++        count_split(SPLIT, SPLIT);
++        let after: [u64; 4] = std::array::from_fn(|i| SMART_SPLIT_STATS[i].load(Relaxed));
++        // (Other tests may count concurrently, and the ten-second report may take the
++        // counters: a taken window shows as a smaller after; then nothing is asserted.)
++        if after.iter().zip(&before).all(|(a, b)| a >= b) {
++            assert!(after[STAT_ELIDED] > before[STAT_ELIDED]);
++            assert!(after[STAT_IN_PARTS] >= before[STAT_IN_PARTS] + 2);
++            assert!(after[STAT_TRIMMED] >= before[STAT_TRIMMED] + u64::from(SPLIT - 2));
++            assert!(after[STAT_GUARDED] > before[STAT_GUARDED]);
++        }
++    }
++}
+--- a/crates/larp-gpu/src/lib.rs
++++ b/crates/larp-gpu/src/lib.rs
+@@ -16,6 +16,7 @@
+ //! `present` (swap chain).
+ 
+ mod submitzones;
++mod submitahead;
+ pub mod framewaits;
+ pub mod framewarp;
+ #[cfg(feature = "aftermath")]
+@@ -26,6 +27,7 @@
+ mod keptagain;
+ mod ui_half;
+ mod barriers;
++pub(crate) mod r11_flags;
+ mod byteviews;
+ mod pix;
+ mod made;
+@@ -36,7 +38,10 @@
+ mod sparse;
+ pub mod cardmem;
+ mod hostmem;
++mod placedrt;
+ mod poolheap;
++/// `LARP_HEAP_COPY_COMPACT`: a send's fed-heap copies cut to the last writer of each byte.
++mod heapcopies;
+ pub mod heapfeed;
+ pub(crate) mod heapahead;
+ pub mod inplace;
+@@ -64,6 +69,7 @@
+ mod gbuffer;
+ mod rrdecode;
+ pub mod rrhit;
++mod rrraw;
+ /// The programs of the title's depth of field, listed; nothing acts on them yet.
+ pub mod dof;
+ pub mod mfg;
+@@ -81,6 +87,7 @@
+ pub mod copyback;
+ mod copyslab;
+ mod directslab;
++mod ownedslab;
+ #[cfg(feature = "diagnostics")]
+ mod constcheck;
+ #[cfg(feature = "diagnostics")]
+@@ -101,6 +108,7 @@
+ pub mod frame;
+ mod finals;
+ pub mod cardzones;
++pub(crate) mod devmode;
+ mod fillclose;
+ mod formatviews;
+ mod hags;
+@@ -108,8 +116,10 @@
+ pub mod hdr;
+ pub mod hdrauto;
+ pub mod bug_bundle;
++pub mod burst_diff;
+ pub mod hdrshot;
+ mod monitor;
++pub mod runtime_truth;
+ pub mod tonemap;
+ pub(crate) mod hudless;
+ mod host;
+--- a/crates/larp-gpu/src/list.rs
++++ b/crates/larp-gpu/src/list.rs
+@@ -401,7 +401,8 @@
+     }) else {
+         return false;
+     };
+-    if !p78 {
++    // R8-16g: `LARP_U6_T4_ANY_PRODUCER` widens the scope; every check below and after is kept.
++    if !crate::t4::admits(p78, crate::t4::any_producer()) {
+         rejected(Reject::Unidentified);
+         return false;
+     }
+@@ -419,6 +420,9 @@
+         rejected(Reject::QueryOrSplit);
+         return false;
+     }
++    if !p78 {
++        crate::t4::wide_admitted();
++    }
+     true
+ }
+ 
+@@ -432,11 +436,30 @@
+ /// Keeps independently recorded work before the first conservative barrier
+ /// in its own DIRECT part so the scheduler can prove what may run beside T4.
+ fn t4_split_before_barrier(this: This) {
+-    if !crate::t4::enabled() || !host_list(this).is_some_and(|host| host.t4_split_candidate()) {
++    if !crate::t4::enabled() {
+         return;
+     }
++    let parts = crate::t4::barrier_parts();
++    let Some(miss) = host_list(this).filter(|host| host.t4_is_continuation()).map(|host| host.t4_split_miss(parts)) else {
++        return;
++    };
++    // (R8-16b: each part one more list and a state replay; bounded)
++    // SAFETY: host_list checked the function table; this list is recording on its owner thread.
++    let miss = miss.or_else(|| {
++        (parts && unsafe { &*this.cast::<List>() }.earlier.len() >= crate::t4::MOST_PARTS)
++            .then_some(crate::t4::SplitMiss::Cap)
++    });
++    if let Some(why) = miss {
++        crate::t4::split_missed(why);
++        return;
++    }
+     if let Some(next) = t4_tail() {
++        if parts {
++            // The next part is cut at the next barrier too, while the scan can still prove it.
++            next.t4_continuation();
++        }
+         replace_t4_part(this, next);
++        crate::t4::split_made();
+     }
+ }
+ 
+@@ -803,6 +826,7 @@
+     let Some(current) = list.host.as_deref() else {
+         return;
+     };
++    crate::barriers::flush(current);
+     if list.gate.is_empty()
+         && current.untouched()
+         && let Some(last) = list.earlier.last()
+@@ -2648,6 +2672,10 @@
+         first_instance: u32,
+     ) {
+         let _zone = larp_tracy::zone_fine!("list: draw");
++        if crate::draw::should_skip_empty_draw(crate::draw::skip_empty_draws_enabled(), vertices, instances) {
++            crate::draw::note_skipped_empty(crate::draw::EMPTY_DRAW);
++            return;
++        }
+         super::count_draw();
+         with_state(this, |list, s| {
+             s.draw(list, vertices, instances, first, first_instance)
+@@ -2655,11 +2683,19 @@
+     }
+     pub(super) extern "system" fn dispatch(this: This, x: u32, y: u32, z: u32) {
+         let _zone = larp_tracy::zone_fine!("list: dispatch");
++        if crate::draw::should_skip_empty_dispatch(crate::draw::skip_empty_draws_enabled(), x, y, z) {
++            crate::draw::note_skipped_empty(crate::draw::EMPTY_DISPATCH);
++            return;
++        }
+         super::count_dispatch();
+         with_state(this, |list, s| s.dispatch(list, x, y, z, false));
+     }
+     /// `DispatchX`; `threads`: x, y and z count threads.
+     pub(super) fn dispatch_x(this: This, x: u32, y: u32, z: u32, threads: bool) {
++        if crate::draw::should_skip_empty_dispatch(crate::draw::skip_empty_draws_enabled(), x, y, z) {
++            crate::draw::note_skipped_empty(crate::draw::EMPTY_DISPATCH);
++            return;
++        }
+         super::count_dispatch();
+         with_state(this, |list, s| s.dispatch(list, x, y, z, threads));
+     }
+@@ -2667,6 +2703,10 @@
+     /// programs take `x` groups only.
+     pub(super) extern "system" fn dispatch_mesh(this: This, x: u32, y: u32, z: u32) {
+         let _zone = larp_tracy::zone_fine!("list: mesh dispatch");
++        if crate::draw::should_skip_empty_dispatch(crate::draw::skip_empty_draws_enabled(), x, y, z) {
++            crate::draw::note_skipped_empty(crate::draw::EMPTY_DISPATCH_MESH);
++            return;
++        }
+         super::count_draw();
+         if y * z != 1 {
+             static ONCE: std::sync::Once = std::sync::Once::new();
+@@ -2685,6 +2725,12 @@
+         _payload: u64,
+     ) {
+         let _zone = larp_tracy::zone_fine!("list: mesh dispatch");
++        if indirect == 0
++            && crate::draw::should_skip_empty_dispatch(crate::draw::skip_empty_draws_enabled(), x, 1, 1)
++        {
++            crate::draw::note_skipped_empty(crate::draw::EMPTY_DISPATCH_MESH);
++            return;
++        }
+         super::count_draw();
+         if indirect != 0 {
+             super::note_indirect_drop(this, Some(10), indirect_drops::Reason::MeshIndirectUnsupported);
+@@ -2703,6 +2749,10 @@
+         first_instance: u32,
+     ) {
+         let _zone = larp_tracy::zone_fine!("list: draw");
++        if crate::draw::should_skip_empty_draw(crate::draw::skip_empty_draws_enabled(), indices, instances) {
++            crate::draw::note_skipped_empty(crate::draw::EMPTY_DRAW_INDEXED);
++            return;
++        }
+         super::count_draw();
+         with_state(this, |list, s| {
+             s.draw_indexed(list, indices, instances, first, base, first_instance)
+@@ -2742,7 +2792,8 @@
+         note_indirect_drop(this, None, Reason::InvalidSignature);
+         return;
+     };
+-    let address = crate::resource::buffer_bytes(arguments).map(|(p, _)| p as u64 + offset);
++    // The arguments' title buffer starts at `start` (for `State::execute_indirect`'s water record).
++    let address = crate::resource::buffer_bytes(arguments).map(|(p, _)| (p as u64, p as u64 + offset));
+     let counter = crate::resource::buffer_bytes(count).map(|(p, _)| p as u64 + count_offset);
+     if let ([[kind, ..]], Some(address)) = (args, address)
+         && (count.is_null() || counter.is_some())
+@@ -2787,7 +2838,7 @@
+             stride,
+             ?args,
+             max,
+-            address = ?address.map(|a| format!("{a:#x}")),
++            address = ?address.map(|(_, a)| format!("{a:#x}")),
+             counted = !count.is_null(),
+             "indirect execution: dropped (said once per signature)"
+         );
+--- a/crates/larp-gpu/src/perf_flags.rs
++++ b/crates/larp-gpu/src/perf_flags.rs
+@@ -6,6 +6,15 @@
+ 
+ #[inline]
+ pub(crate) fn env_bool(cell: &OnceLock<bool>, var: &str, label: &str) -> bool {
++    if let Some(&on) = cell.get() {
++        return on;
++    }
++    env_bool_init(cell, var, label)
++}
++
++#[cold]
++#[inline(never)]
++fn env_bool_init(cell: &OnceLock<bool>, var: &str, label: &str) -> bool {
+     *cell.get_or_init(|| {
+         let on = flag_on(std::env::var_os(var).as_deref());
+         tracing::info!(on, "perf: {label} ({var})");
+@@ -49,6 +58,14 @@
+ pub(crate) const FAST_VALUE_WATCH: &str = "LARP_FAST_VALUE_WATCH";
+ pub(crate) const INLINE_GFX_PIECES: &str = "LARP_INLINE_GFX_PIECES";
+ pub(crate) const PLANE_MAIN_HEAP: &str = "LARP_PLANE_MAIN_HEAP";
++pub(crate) const BIND_PLAN: &str = "LARP_BIND_PLAN";
++pub(crate) const STAGED_MEMO: &str = "LARP_STAGED_MEMO";
++pub(crate) const DESC_BATCH_32: &str = "LARP_DESC_BATCH_32";
++pub(crate) const CONST_RAW_SRV_CACHE: &str = "LARP_CONST_RAW_SRV_CACHE";
++pub(crate) const PLACED_WORDS_FAST: &str = "LARP_PLACED_WORDS_FAST";
++pub(crate) const RT_NVAPI_NATIVE: &str = "LARP_RT_NVAPI_NATIVE";
++pub(crate) const RT_NVAPI_ELIDE_COPIES: &str = "LARP_RT_NVAPI_ELIDE_COPIES";
++pub(crate) const OBJECT_DIRECT: &str = "LARP_OBJECT_DIRECT";
+ 
+ #[cfg(test)]
+ thread_local! {
+@@ -73,7 +90,7 @@
+ }
+ 
+ #[cfg(test)]
+-fn forced_flag(var: &str) -> Option<bool> {
++pub(crate) fn forced_flag(var: &str) -> Option<bool> {
+     FORCED
+         .try_with(|forced| {
+             forced
+@@ -93,6 +110,15 @@
+     if let Some(on) = forced_flag(var) {
+         return on;
+     }
++    if let Some(&on) = cell.get() {
++        return on;
++    }
++    env_bool_default_on_init(cell, var, label)
++}
++
++#[cold]
++#[inline(never)]
++fn env_bool_default_on_init(cell: &OnceLock<bool>, var: &'static str, label: &str) -> bool {
+     *cell.get_or_init(|| {
+         let on = flag_on_default_on(std::env::var(var).ok().as_deref());
+         tracing::info!(on, "perf: {label} ({var}, default on)");
+@@ -106,6 +132,15 @@
+     if let Some(on) = forced_flag(var) {
+         return on;
+     }
++    if let Some(&on) = cell.get() {
++        return on;
++    }
++    env_bool_default_off_init(cell, var, label)
++}
++
++#[cold]
++#[inline(never)]
++fn env_bool_default_off_init(cell: &OnceLock<bool>, var: &'static str, label: &str) -> bool {
+     *cell.get_or_init(|| {
+         let on = flag_on_default_off(std::env::var_os(var).as_deref());
+         tracing::info!(on, "perf: {label} ({var}, default off)");
+@@ -116,7 +151,7 @@
+ #[inline]
+ pub(crate) fn fast_heap_tables() -> bool {
+     static ON: OnceLock<bool> = OnceLock::new();
+-    env_bool(&ON, "LARP_FAST_HEAP_TABLES", "fast heap table cache")
++    env_bool_default_on(&ON, "LARP_FAST_HEAP_TABLES", "fast heap table cache")
+ }
+ 
+ #[inline]
+@@ -330,7 +365,7 @@
+     )
+ }
+ 
+-/// 1-descent `shadow::holding_entry` + lazy `until` + uninitialized spare-capacity
++/// Uninitialized spare-capacity
+ /// title read buffers (`LARP_SHADOW_FAST_LOOKUP`, default OFF).
+ #[inline]
+ pub(crate) fn shadow_fast_lookup() -> bool {
+@@ -338,7 +373,7 @@
+     env_bool_default_off(
+         &ON,
+         "LARP_SHADOW_FAST_LOOKUP",
+-        "1-descent shadow BTree lookup and zero-fill-free title reads",
++        "zero-fill-free title reads",
+     )
+ }
+ 
+@@ -367,25 +402,25 @@
+     )
+ }
+ 
+-/// Pass live DLSS/upscaler internal render dimensions (e.g. `1920x1088`) to
++/// Pass live DLSS/upscaler internal render-size bound (`dlss::live_render_bound`) to
+ /// `LARP_SMART_SPLIT` instead of swapchain output dimensions (`3840x2160`)
+-/// (`LARP_FIX_BOUND_SPLIT_RENDER_RES`, default OFF).
++/// (`LARP_FIX_BOUND_SPLIT_RENDER_RES`, default ON, `=0` disables).
+ #[inline]
+ pub(crate) fn fix_bound_split_render_res() -> bool {
+     static ON: OnceLock<bool> = OnceLock::new();
+-    env_bool_default_off(
++    env_bool_default_on(
+         &ON,
+         "LARP_FIX_BOUND_SPLIT_RENDER_RES",
+-        "use live DLSS internal render resolution for LARP_SMART_SPLIT",
++        "use live DLSS internal render-size bound for LARP_SMART_SPLIT",
+     )
+ }
+ 
+ /// Wait on the copy queue only up to the copies a submission names, and carry
+-/// copy waits transitively across inter-queue fences (`LARP_PRECISE_COPY_WAIT`, default OFF).
++/// copy waits transitively across inter-queue fences (`LARP_PRECISE_COPY_WAIT`, default ON, `=0` disables).
+ #[inline]
+ pub(crate) fn precise_copy_wait() -> bool {
+     static ON: OnceLock<bool> = OnceLock::new();
+-    env_bool_default_off(
++    env_bool_default_on(
+         &ON,
+         PRECISE_COPY_WAIT,
+         "a host queue waits for the copy queue only up to the copies it names",
+@@ -442,6 +477,8 @@
+         let _ = fast_value_watch();
+         let _ = inline_gfx_pieces();
+         let _ = plane_main_heap();
++        let _ = ecl_coalesce();
++        let _ = object_direct();
+         let card_times = crate::cardzones::times();
+         tracing::info!(
+             card_times,
+@@ -482,9 +519,6 @@
+         }
+         for on in ["1", " 1 ", "on", "ON", "true", "YES"] {
+             assert!(flag_on_default_off(Some(OsStr::new(on))), "{on:?}");
+-        }
+-        if std::env::var_os(super::PRECISE_COPY_WAIT).is_none() {
+-            assert!(!super::precise_copy_wait());
+         }
+         if std::env::var_os(super::FAST_VALUE_WATCH).is_none() {
+             assert!(!super::fast_value_watch());
+@@ -526,6 +560,65 @@
+             assert!(super::plane_main_heap());
+         }
+         super::with_forced(super::PLANE_MAIN_HEAP, false, || assert!(!super::plane_main_heap()));
++        if std::env::var_os(super::PRECISE_COPY_WAIT).is_none() {
++            assert!(super::precise_copy_wait());
++        }
++        super::with_forced(super::PRECISE_COPY_WAIT, false, || assert!(!super::precise_copy_wait()));
++        if std::env::var_os("LARP_FIX_BOUND_SPLIT_RENDER_RES").is_none() {
++            assert!(super::fix_bound_split_render_res());
++        }
++        if std::env::var_os("LARP_ECL_COALESCE").is_none() {
++            assert!(super::ecl_coalesce());
++        }
++        if std::env::var_os(super::OBJECT_DIRECT).is_none() {
++            assert!(super::object_direct());
++        }
++        super::with_forced(super::OBJECT_DIRECT, false, || assert!(!super::object_direct()));
++        super::with_forced(super::OBJECT_DIRECT, true, || assert!(super::object_direct()));
++    }
++
++    #[test]
++    fn fast_heap_tables_uses_the_default_on_parser() {
++        let raw = std::env::var("LARP_FAST_HEAP_TABLES").ok();
++        assert_eq!(
++            super::fast_heap_tables(),
++            super::flag_on_default_on(raw.as_deref())
++        );
++    }
++
++    #[test]
++    fn rt_nvapi_flags_default_on_and_honor_opt_out() {
++        for (var, getter) in [
++            (super::RT_NVAPI_NATIVE, super::rt_nvapi_native as fn() -> bool),
++            (super::RT_NVAPI_ELIDE_COPIES, super::rt_nvapi_elide_copies as fn() -> bool),
++        ] {
++            let raw = std::env::var(var).ok();
++            assert_eq!(getter(), super::flag_on_default_on(raw.as_deref()), "{var}");
++            if raw.is_none() {
++                assert!(getter(), "{var} must default ON when unset");
++            }
++            super::with_forced(var, false, || assert!(!getter(), "{var} forced off"));
++            super::with_forced(var, true, || assert!(getter(), "{var} forced on"));
++        }
++    }
++
++    #[test]
++    fn pack4_subrender_flags_default_on_and_honor_opt_out() {
++        for (var, getter) in [
++            (super::BIND_PLAN, super::bind_plan as fn() -> bool),
++            (super::STAGED_MEMO, super::staged_memo as fn() -> bool),
++            (super::DESC_BATCH_32, super::desc_batch_32 as fn() -> bool),
++            (super::CONST_RAW_SRV_CACHE, super::const_raw_srv_cache as fn() -> bool),
++            (super::PLACED_WORDS_FAST, super::placed_words_fast as fn() -> bool),
++        ] {
++            let raw = std::env::var(var).ok();
++            assert_eq!(getter(), super::flag_on_default_on(raw.as_deref()), "{var}");
++            if raw.is_none() {
++                assert!(getter(), "{var} must default ON when unset");
++            }
++            super::with_forced(var, false, || assert!(!getter(), "{var} forced off"));
++            super::with_forced(var, true, || assert!(getter(), "{var} forced on"));
++        }
+     }
+ 
+     #[test]
+@@ -543,7 +636,7 @@
+ #[inline]
+ pub(crate) fn ecl_coalesce() -> bool {
+     static ON: OnceLock<bool> = OnceLock::new();
+-    env_bool_default_off(&ON, "LARP_ECL_COALESCE", "append independent DIRECT preludes in place")
++    env_bool_default_on(&ON, "LARP_ECL_COALESCE", "append independent DIRECT preludes in place")
+ }
+ 
+ #[inline]
+@@ -587,3 +680,157 @@
+     static ON: OnceLock<bool> = OnceLock::new();
+     env_bool(&ON, "LARP_ASYNC_RESIDENT", "asynchronous residency of new read-only textures")
+ }
++
++#[inline]
++pub(crate) fn bind_plan() -> bool {
++    static ON: OnceLock<bool> = OnceLock::new();
++    env_bool_default_on(&ON, BIND_PLAN, "bind from hoisted stage plan metadata")
++}
++
++/// Per-list L1 staged descriptor memo (`LARP_STAGED_MEMO`, default on in U6 R11+).
++#[inline]
++pub(crate) fn staged_memo() -> bool {
++    static ON: OnceLock<bool> = OnceLock::new();
++    env_bool_default_on(&ON, STAGED_MEMO, "per-list L1 staged descriptor memo")
++}
++
++#[inline]
++pub(crate) fn desc_batch_32() -> bool {
++    static ON: OnceLock<bool> = OnceLock::new();
++    env_bool_default_on(&ON, DESC_BATCH_32, "batched 32-slot descriptor record reads")
++}
++
++#[inline]
++pub(crate) fn const_raw_srv_cache() -> bool {
++    static ON: OnceLock<bool> = OnceLock::new();
++    env_bool_default_on(&ON, CONST_RAW_SRV_CACHE, "per-list constant raw SRV dedup cache")
++}
++
++#[inline]
++pub(crate) fn placed_words_fast() -> bool {
++    static ON: OnceLock<bool> = OnceLock::new();
++    env_bool_default_on(&ON, PLACED_WORDS_FAST, "single-hash placed view record words")
++}
++
++/// Native NVAPI op98 RT triangle-vertex fetch (`LARP_RT_NVAPI_NATIVE`, default ON;
++/// auto-gated in `nvapi::qualify_rt_positions` on native NVIDIA D3D12 + RT + 0-ULP probe).
++#[inline]
++pub(crate) fn rt_nvapi_native() -> bool {
++    static ON: OnceLock<bool> = OnceLock::new();
++    env_bool_default_on(&ON, RT_NVAPI_NATIVE, "native NVAPI op98 RT triangle-vertex fetch")
++}
++
++/// Elide BLAS triangle-position copies when NVAPI op98 is active and no loaded shader replacement
++/// reads the positions pool (`LARP_RT_NVAPI_ELIDE_COPIES`, default ON; `=0` keeps copies for A/B).
++#[inline]
++pub(crate) fn rt_nvapi_elide_copies() -> bool {
++    static ON: OnceLock<bool> = OnceLock::new();
++    env_bool_default_on(&ON, RT_NVAPI_ELIDE_COPIES, "elide BLAS position copies under NVAPI op98")
++}
++
++/// Write title buffer objects in place into persistently mapped `GPU_UPLOAD`
++/// VRAM at write-lock close when `GPUUploadHeapSupported` is available
++/// (`LARP_OBJECT_DIRECT`, default ON; `=0` / `=off` falls back to copy-queue staging).
++#[inline]
++pub(crate) fn object_direct() -> bool {
++    static ON: OnceLock<bool> = OnceLock::new();
++    env_bool_default_on(
++        &ON,
++        OBJECT_DIRECT,
++        "direct GPU_UPLOAD in-place writes for title buffer objects",
++    )
++}
++
++/// Snapshot entry for `runtime_truth` describing every `perf_flags` toggle.
++#[derive(Clone, Debug)]
++pub(crate) struct PerfFlagEntry {
++    pub(crate) name: &'static str,
++    pub(crate) label: &'static str,
++    pub(crate) default_on: bool,
++    pub(crate) value: bool,
++}
++
++/// Evaluates all `perf_flags` switches without mutating any runtime state.
++pub(crate) fn snapshot() -> Vec<PerfFlagEntry> {
++    vec![
++        PerfFlagEntry { name: "LARP_FAST_HEAP_TABLES", label: "fast heap table cache", default_on: true, value: fast_heap_tables() },
++        PerfFlagEntry { name: "LARP_OPT_COPY_BATCH", label: "copy-upload batching & coalescing", default_on: true, value: opt_copy_batch() },
++        PerfFlagEntry { name: "LARP_OPT_VIEW_MIRROR", label: "descriptor view mirror fast path", default_on: true, value: opt_view_mirror() },
++        PerfFlagEntry { name: "LARP_OPT_LIST_REUSE", label: "command-list reset/recycle fast path", default_on: true, value: opt_list_reuse() },
++        PerfFlagEntry { name: "LARP_OPT_RELEASE_HELD", label: "non-blocking release_held + bounded COM reaper", default_on: true, value: opt_release_held() },
++        PerfFlagEntry { name: "LARP_HOST_BOUNDED_REAP", label: "bounded completion reaping", default_on: true, value: host_bounded_reap() },
++        PerfFlagEntry { name: "LARP_HOST_OFFLOCK_PREP", label: "immutable submission planning before host lock", default_on: false, value: host_offlock_prep() },
++        PerfFlagEntry { name: "LARP_SUBMIT_PHASE_CLOCKS", label: "host submit phase timings", default_on: false, value: submit_phase_clocks_enabled() },
++        PerfFlagEntry { name: "LARP_NATIVE_FENCE_WAIT", label: "GPU ordering for queue fence waits", default_on: false, value: native_fence_wait() },
++        PerfFlagEntry { name: "LARP_OPT_FENCE_WAIT", label: "title fence wait", default_on: false, value: opt_fence_wait() },
++        PerfFlagEntry { name: "LARP_BUFOBJ_DIRTY_UPLOAD", label: "write-watch partial dirty-page uploads", default_on: true, value: opt_bufobj_dirty_upload() },
++        PerfFlagEntry { name: "LARP_HEAP_PASS_CLAIM", label: "atomic heap-pass frame claim", default_on: false, value: heap_pass_claim() },
++        PerfFlagEntry { name: "LARP_WDDM_BATCH", label: "batch graphics prelude lists", default_on: true, value: wddm_batch() },
++        PerfFlagEntry { name: "LARP_UPLOAD_POOL", label: "per-bucket pooled upload arenas", default_on: true, value: upload_pool() },
++        PerfFlagEntry { name: "LARP_RT_LIVE_CACHE", label: "cached GPU_UPLOAD LiveBuffer for RT", default_on: true, value: rt_live_cache() },
++        PerfFlagEntry { name: "LARP_RT_PARALLEL_BLAS", label: "parallel BLAS/TLAS batches & deferred RT barriers", default_on: true, value: rt_parallel_blas() },
++        PerfFlagEntry { name: "LARP_STORE_PROVENANCE", label: "shader store provenance for UAV tracking", default_on: false, value: store_provenance() },
++        PerfFlagEntry { name: "LARP_DEEP_BARRIERS", label: "narrowed Enhanced Barriers sync/access scopes", default_on: false, value: deep_barriers() },
++        PerfFlagEntry { name: "LARP_COPY_BATCH_BARRIERS", label: "collapsed copy-after batch barriers", default_on: false, value: copy_batch_barriers() },
++        PerfFlagEntry { name: "LARP_SMART_SPLIT", label: "resolution-aware indirect split & clamp elision", default_on: true, value: smart_split() },
++        PerfFlagEntry { name: "LARP_RT_FAST_READ", label: "VEH-protected in-place reads for RT descriptors", default_on: true, value: rt_fast_read() },
++        PerfFlagEntry { name: "LARP_RT_TRANSIENT_POOL", label: "transient pool for RT scratch/instance buffers", default_on: true, value: rt_transient_pool() },
++        PerfFlagEntry { name: "LARP_RT_LIVE_CHUNKED", label: "chunked RT live buffer uploads", default_on: true, value: rt_live_chunked() },
++        PerfFlagEntry { name: "LARP_BARRIERS_SORTED_RT", label: "sorted RT barrier coalescing", default_on: true, value: barriers_sorted_rt() },
++        PerfFlagEntry { name: "LARP_WHOLE_ATOMIC", label: "per-shadow atomic whole-frame claim", default_on: false, value: whole_atomic() },
++        PerfFlagEntry { name: "LARP_SHADOW_FAST_LOOKUP", label: "zero-fill-free title reads", default_on: false, value: shadow_fast_lookup() },
++        PerfFlagEntry { name: "LARP_DESC_READ_YIELD", label: "short yield_now backoff before 1 ms sleep", default_on: true, value: desc_read_yield() },
++        PerfFlagEntry { name: "LARP_ASYNC_METER", label: "async 5-second frame-meter writer thread", default_on: false, value: async_meter() },
++        PerfFlagEntry { name: "LARP_FIX_BOUND_SPLIT_RENDER_RES", label: "live DLSS internal render res for smart_split", default_on: true, value: fix_bound_split_render_res() },
++        PerfFlagEntry { name: PRECISE_COPY_WAIT, label: "precise copy queue wait", default_on: true, value: precise_copy_wait() },
++        PerfFlagEntry { name: FAST_VALUE_WATCH, label: "spin-poll memory value watch", default_on: false, value: fast_value_watch() },
++        PerfFlagEntry { name: INLINE_GFX_PIECES, label: "pieces copies on graphics queue", default_on: false, value: inline_gfx_pieces() },
++        PerfFlagEntry { name: PLANE_MAIN_HEAP, label: "depth plane pass views in bound view heap", default_on: true, value: plane_main_heap() },
++        PerfFlagEntry { name: "LARP_ECL_COALESCE", label: "ExecuteCommandLists coalescing", default_on: true, value: ecl_coalesce() },
++        PerfFlagEntry { name: "LARP_SENDPREP", label: "send-prep fast path", default_on: false, value: sendprep() },
++        PerfFlagEntry { name: "LARP_SUBMIT_POST_OFFLOAD", label: "submit post offload", default_on: false, value: submit_post_offload() },
++        PerfFlagEntry { name: "LARP_SUBMIT_SPARE_PREFILL", label: "submit spare prefill", default_on: false, value: submit_spare_prefill() },
++        PerfFlagEntry { name: "LARP_MIPS_READ_POOL", label: "mips read pool", default_on: true, value: mips_read_pool() },
++        PerfFlagEntry { name: "LARP_TEXHEAP_FAST_SEARCH", label: "texheap fast search", default_on: true, value: texheap_fast_search() },
++        PerfFlagEntry { name: "LARP_ASYNC_RESIDENT", label: "async MakeResident", default_on: true, value: async_resident() },
++        PerfFlagEntry { name: BIND_PLAN, label: "bind from hoisted stage plan metadata", default_on: true, value: bind_plan() },
++        PerfFlagEntry { name: STAGED_MEMO, label: "per-list L1 staged descriptor memo", default_on: true, value: staged_memo() },
++        PerfFlagEntry { name: DESC_BATCH_32, label: "batched 32-slot descriptor record reads", default_on: true, value: desc_batch_32() },
++        PerfFlagEntry { name: CONST_RAW_SRV_CACHE, label: "per-list constant raw SRV dedup cache", default_on: true, value: const_raw_srv_cache() },
++        PerfFlagEntry { name: PLACED_WORDS_FAST, label: "single-hash placed view record words", default_on: true, value: placed_words_fast() },
++        PerfFlagEntry { name: RT_NVAPI_NATIVE, label: "native NVAPI op98 RT triangle-vertex fetch", default_on: true, value: rt_nvapi_native() },
++        PerfFlagEntry { name: RT_NVAPI_ELIDE_COPIES, label: "elide BLAS position copies under NVAPI op98", default_on: true, value: rt_nvapi_elide_copies() },
++        PerfFlagEntry { name: OBJECT_DIRECT, label: "direct GPU_UPLOAD in-place writes for title buffer objects", default_on: true, value: object_direct() },
++        PerfFlagEntry { name: "LARP_GFX_SMALL_ROOT", label: "smaller canonical graphics roots (4/8/8 user-data dwords)", default_on: true, value: crate::pipeline::gfx_canon::small_root() },
++        PerfFlagEntry { name: "LARP_NARROW_RESTORE", label: "narrow stage/access scopes on texture restore barriers", default_on: true, value: crate::barriers::narrow_restore() },
++        PerfFlagEntry { name: "LARP_CARD_COPY_BARRIERS", label: "scoped enhanced buffer barriers around card constant copies", default_on: true, value: crate::barriers::card_copy_barriers() },
++        PerfFlagEntry { name: "LARP_HEAP_COPY_COMPACT", label: "fed-heap last-writer disjoint copy compaction", default_on: true, value: crate::host::heap_copy_compact() },
++        PerfFlagEntry { name: "LARP_RT_SITE_HEAP_STRUCTURES", label: "translated ray-tracing sites bind heap structures", default_on: true, value: crate::pipeline::host::rt_site_heap_structures() },
++    ]
++}
++
++#[cfg(test)]
++mod snapshot_tests {
++    #[test]
++    fn every_snapshot_default_matches_its_getter_default() {
++        const CHILD: &str = "LARP_TEST_PERF_FLAG_DEFAULTS_CHILD";
++        if std::env::var_os(CHILD).is_none() {
++            let mut child = std::process::Command::new(std::env::current_exe().unwrap());
++            child.args(["--exact", "perf_flags::snapshot_tests::every_snapshot_default_matches_its_getter_default"]).env(CHILD, "1");
++            for (name, _) in std::env::vars_os() {
++                if name.to_str().is_some_and(|n| n.starts_with("LARP_")) {
++                    child.env_remove(name);
++                }
++            }
++            let output = child.output().unwrap();
++            assert!(output.status.success(), "{} {}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
++            return;
++        }
++        let wrong: Vec<String> = super::snapshot()
++            .into_iter()
++            .filter(|e| e.value != e.default_on)
++            .map(|e| format!("{} default_on={} getter={}", e.name, e.default_on, e.value))
++            .collect();
++        assert!(wrong.is_empty(), "{wrong:#?}");
++    }
++}
+--- a/crates/larp-gpu/src/queue.rs
++++ b/crates/larp-gpu/src/queue.rs
+@@ -421,6 +421,88 @@
+     // What ran may be what another queue waits for, and what was just
+     // given to the queue may be free to run already.
+     release_held(false, Releaser::Queue);
++}
++
++/// `LARP_SUBMIT_AHEAD` (`crate::submitahead`): detached title submission sent on the layer thread.
++/// Ported from LarpCity PR #5706 (GPL-3.0-or-later), adapted to U6's `Holding` (`pending_behind`)
++/// and `heapahead` pre-submission lists.
++pub(crate) struct Ahead {
++    queue: usize,
++    to: usize,
++    heapahead: Option<crate::list::Detached>,
++    head: Vec<(Vec<crate::list::Detached>, Vec<usize>)>,
++    tail: crate::list::Parts,
++    lists: usize,
++}
++
++// SAFETY: detached host command lists are Send, and the queue stays live until `release`,
++// which drains `submitahead` first.
++unsafe impl Send for Ahead {}
++
++impl Ahead {
++    fn take(this: This, lists: &[This], heapahead: Option<crate::list::Detached>) -> Ahead {
++        let cut = lists.iter().position(|&l| crate::list::cut_list(l)).unwrap_or(lists.len());
++        let head = if cut > 0 { vec![crate::list::detach(&lists[..cut])] } else { Vec::new() };
++        let tail = if cut < lists.len() { crate::list::detach_parts(&lists[cut..]) } else { Vec::new() };
++        Ahead {
++            queue: this as usize,
++            to: crate::queues::for_kind(queue(this).kind),
++            heapahead,
++            head,
++            tail,
++            lists: lists.len(),
++        }
++    }
++
++    pub(crate) fn lists(&self) -> usize {
++        self.lists
++    }
++
++    pub(crate) fn run(self) {
++        let this = self.queue as This;
++        let Some(host) = crate::host::host() else {
++            return;
++        };
++        let mut pushed = false;
++        if let Some(ahead) = self.heapahead {
++            let mut held = lock(&queue(this).held);
++            if held.can_submit_directly() {
++                drop(held);
++                host.execute_late(vec![ahead], vec![0], self.to, [0; 2]);
++            } else {
++                held.items.push(Held::Run(vec![ahead], vec![0]));
++                drop(held);
++                pushed = true;
++            }
++        }
++        let (now, behind) = if lock(&queue(this).held).can_submit_directly() {
++            (self.head, Vec::new())
++        } else {
++            (Vec::new(), self.head)
++        };
++        for (taken, order) in now {
++            host.execute_late(taken, order, self.to, [0; 2]);
++        }
++        {
++            let mut held = lock(&queue(this).held);
++            for (taken, order) in behind {
++                held.items.push(Held::Run(taken, order));
++                pushed = true;
++            }
++            for (waits, taken, order) in self.tail {
++                held.items.extend(waits.into_iter().map(Held::Value));
++                held.items.push(Held::Run(taken, order));
++                pushed = true;
++            }
++        }
++        if pushed {
++            let mut waiting = lock(&WAITING);
++            if !waiting.contains(&(this as usize)) {
++                waiting.push(this as usize);
++            }
++        }
++        release_held(false, Releaser::Queue);
++    }
+ }
+ 
+ /// Enqueue behind held work, or return the waits a direct signal inherits.
+@@ -789,6 +871,7 @@
+ extern "system" fn release(this: This) -> u32 {
+     let mut held_releasing = false;
+     let count = object::release_boxed_held::<Queue, _>(this, || {
++        crate::submitahead::drain(crate::submitahead::Drain::Release);
+         let one = releasing(Releaser::Queue);
+         held_releasing = true;
+         let mut waiting = lock(&WAITING);
+@@ -822,7 +905,17 @@
+             lists.iter().flat_map(|&l| crate::list::host_parts(l)),
+         );
+         if !this.is_null() {
+-            if let Some(ahead) = crate::heapahead::before(lists) {
++            let heapahead = crate::heapahead::before(lists);
++            // `LARP_SUBMIT_AHEAD`: detach host lists (and any heapahead) on the title thread
++            // and prepare/submit in strict FIFO order on `larp-submit-ahead`.
++            if crate::submitahead::on() {
++                let began = std::time::Instant::now();
++                let ahead = Ahead::take(this, lists, heapahead);
++                crate::dlssfg::submitted(lists);
++                crate::submitahead::push_lists(ahead, began);
++                return;
++            }
++            if let Some(ahead) = heapahead {
+                 let mut held = lock(&queue(this).held);
+                 if held.can_submit_directly() && crate::host::late() {
+                     drop(held);
+@@ -844,6 +937,7 @@
+             submit_cut(this, lists);
+             return;
+         }
++        crate::submitahead::drain(crate::submitahead::Drain::Other);
+         let kept = hold(this, || {
+             let (taken, order) = crate::list::detach(lists);
+             Held::Run(taken, order)
+@@ -928,6 +1022,17 @@
+     let _zones = crate::submitzones::enter(crate::submitzones::Place::Signal);
+     let _timed = crate::framewaits::call(crate::framewaits::Call::Signal);
+     crate::framewaits::signalled(fence as usize, value);
++    if !this.is_null() && crate::submitahead::busy() {
++        let (queue, fence) = (this as usize, crate::fence::FenceRef::retain(fence));
++        crate::submitahead::push_call(move || {
++            let _ = signal_now(queue as This, fence.as_this(), value);
++        });
++        return S_OK;
++    }
++    signal_now(this, fence, value)
++}
++
++fn signal_now(this: This, fence: This, value: u64) -> HRESULT {
+     // A queue that waits signals after what it holds.
+     let Some(after) = hold(this, || Held::Signal(crate::fence::FenceRef::retain(fence), value)) else {
+         return S_OK;
+@@ -954,6 +1059,16 @@
+     }
+     let _zones = crate::submitzones::enter(crate::submitzones::Place::Wait);
+     let _timed = crate::framewaits::call(crate::framewaits::Call::Wait);
++    if !this.is_null() && crate::submitahead::busy() {
++        let (queue, fence) = (this as usize, crate::fence::FenceRef::retain(fence));
++        crate::submitahead::push_call(move || wait_now(queue as This, fence.as_this(), value));
++        return S_OK;
++    }
++    wait_now(this, fence, value);
++    S_OK
++}
++
++fn wait_now(this: This, fence: This, value: u64) {
+     if !this.is_null() {
+         let now = crate::fence::value(fence);
+         // Whether the title uses this at all (the first calls).
+@@ -1001,7 +1116,6 @@
+         }
+     }
+     let _ = (this, value);
+-    S_OK
+ }
+ /// Ticks per second of GPU timestamps (see [`Written::GpuTimestamp`]).
+ extern "system" fn timestamp_frequency(_: This, out: *mut u64) -> HRESULT {
+@@ -1152,6 +1266,7 @@
+     larp_tracy::title_thread_name("title: presents");
+     let _zones = crate::submitzones::enter(crate::submitzones::Place::Present);
+     let _timed = crate::framewaits::call(crate::framewaits::Call::Present);
++    crate::submitahead::drain(crate::submitahead::Drain::Present);
+     #[cfg(feature = "diagnostics")]
+     crate::copystat::present_begins();
+     #[cfg(feature = "diagnostics")]
+--- a/crates/larp-gpu/src/regions.rs
++++ b/crates/larp-gpu/src/regions.rs
+@@ -268,6 +268,7 @@
+ /// which every read of title memory calls): never set without the heap's
+ /// hooks.
+ static ANY_TAKEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
++static TAKEN_EPOCH: AtomicU64 = AtomicU64::new(0);
+ /// Taken buffers now, and their bytes.
+ static TAKEN_NOW: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
+ /// The frame each taken buffer was taken in, by start: said with what met
+@@ -640,6 +641,7 @@
+     }
+     ANY_OWNED.store(true, Release);
+     ANY_TAKEN.store(true, Release);
++    TAKEN_EPOCH.fetch_add(1, Release);
+     true
+ }
+ 
+@@ -659,7 +661,14 @@
+     if left == 0 {
+         ANY_TAKEN.store(false, Release);
+     }
++    TAKEN_EPOCH.fetch_add(1, Release);
+     true
++}
++
++/// Monotonic generation bumped on every taken-buffer `take` or `untake` (`vodka#75441f26`).
++#[allow(dead_code)]
++pub(crate) fn taken_epoch() -> u64 {
++    TAKEN_EPOCH.load(Acquire)
+ }
+ 
+ /// Taken buffers now and their bytes.
+--- a/crates/larp-gpu/src/stall.rs
++++ b/crates/larp-gpu/src/stall.rs
+@@ -213,7 +213,7 @@
+ /// Diagnostics: notes made ([`doing`]) and locks taken ([`took`]) since
+ /// the last call, all threads: summed from the slots.
+ #[cfg(feature = "diagnostics")]
+-pub(crate) fn notes() -> [u64; 2] {
++pub(crate) fn diagnostic_counts() -> [u64; 2] {
+     static LAST: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
+     let taken = (TAKEN.load(Relaxed) as usize).min(SLOTS);
+     std::array::from_fn(|i| {
+--- a/crates/larp-gpu/src/t4.rs
++++ b/crates/larp-gpu/src/t4.rs
+@@ -40,6 +40,168 @@
+     SubmissionEnd,
+ }
+ 
++/// `LARP_U6_T4_BARRIER_PARTS=1` (R8-16b, opt-in, only with `LARP_T4_P78_BUILDS`): a
++/// continuation is split at each of its next title barriers (at most [`MOST_PARTS`] parts a
++/// list), and a part's own title barriers no longer join by themselves. A part still joins
++/// for every hazard the window scan models ([`join_reason`]): ray-tracing structures or the
++/// positions pool read or written, views picked from heaps, unproven shaders, unmodelled
++/// steps, anything shared with the producer (its build inputs and scratch are read steps of
++/// the producer's touch), split barriers, another packet, a write at its end. A barrier on
++/// DIRECT still orders all DIRECT work before it (the part runs on DIRECT after the
++/// producer); what it cannot order is the builds moved to COMPUTE, and a part that shares
++/// nothing with them has no dependency on them to order. See R8-16b.md.
++pub(crate) fn barrier_parts() -> bool {
++    static ON: OnceLock<bool> = OnceLock::new();
++    *ON.get_or_init(|| {
++        let on = enabled() && opt_in(std::env::var("LARP_U6_T4_BARRIER_PARTS").ok().as_deref());
++        if on {
++            tracing::info!("T4: continuations split at title barriers; barriers join only through modelled hazards (LARP_U6_T4_BARRIER_PARTS=1)");
++        }
++        on
++    })
++}
++
++/// `LARP_U6_T4_ANY_PRODUCER=1` (R8-16g, opt-in, only with `LARP_T4_P78_BUILDS`): a build call is
++/// admitted from any DIRECT title list, not only from one that bound a P78 preparation shader
++/// ([`preparation`]). In the R8-T4P run 72 of ~100 build calls a second of gameplay were refused
++/// as `Unidentified` before any proof was tried. The admission is a scope, not a dependency:
++/// every check after it is unchanged (DIRECT list, no gate wait, no open query or split barrier,
++/// no early refusal or title size ask, no post-build buffer, the instance snapshot verified, the
++/// window scan with every modelled hazard, COMPUTE behind the whole prefix, DIRECT behind the
++/// builds before the join). Outcomes of such calls are counted apart ([`wide_outcome`]).
++pub(crate) fn any_producer() -> bool {
++    static ON: OnceLock<bool> = OnceLock::new();
++    *ON.get_or_init(|| {
++        let on = enabled() && opt_in(std::env::var("LARP_U6_T4_ANY_PRODUCER").ok().as_deref());
++        if on {
++            tracing::info!("T4: build calls admitted from any DIRECT list, proofs unchanged (LARP_U6_T4_ANY_PRODUCER=1)");
++        }
++        on
++    })
++}
++
++/// The admission of a build call's list ([`crate::list::t4_eligible`]): `p78` it bound a
++/// preparation shader, `any` [`any_producer`]. False: refused as `Unidentified`.
++pub(crate) fn admits(p78: bool, any: bool) -> bool {
++    p78 || any
++}
++
++/// Calls admitted only by [`any_producer`]: `[admitted, windows, empty windows]`.
++static WIDE: [AtomicU64; 3] = [const { AtomicU64::new(0) }; 3];
++
++pub(crate) fn wide_admitted() {
++    WIDE[0].fetch_add(1, Relaxed);
++}
++
++/// A packet's submission planned (`window`) or found empty, for a producer without a P78
++/// preparation shader (`wide`). Counted only for those.
++pub(crate) fn wide_outcome(wide: bool, window: bool) {
++    if wide {
++        WIDE[if window { 1 } else { 2 }].fetch_add(1, Relaxed);
++    }
++}
++
++/// The hazards of the first run after a packet, each counted where the window was empty
++/// (R8-16g; the join reason alone names only the first in priority).
++pub(crate) const HAZARDS: usize = 8;
++pub(crate) const HAZ_RT_READ: u8 = 1 << 0;
++pub(crate) const HAZ_RT_WRITE: u8 = 1 << 1;
++pub(crate) const HAZ_PICKS: u8 = 1 << 2;
++pub(crate) const HAZ_UNPROVEN: u8 = 1 << 3;
++pub(crate) const HAZ_UNMODELLED: u8 = 1 << 4;
++pub(crate) const HAZ_SHARED: u8 = 1 << 5;
++pub(crate) const HAZ_HARD_BARRIER: u8 = 1 << 6;
++pub(crate) const HAZ_TITLE_BARRIER: u8 = 1 << 7;
++static EMPTY_HAZARDS: [AtomicU64; HAZARDS] = [const { AtomicU64::new(0) }; HAZARDS];
++/// Empty windows whose first run had the RT hazard and nothing else (a real consumer only).
++static EMPTY_RT_ONLY: AtomicU64 = AtomicU64::new(0);
++
++#[allow(clippy::too_many_arguments)]
++pub(crate) fn hazard_bits(
++    rt_read: bool,
++    rt_write: bool,
++    picks: bool,
++    unproven: bool,
++    unmodelled: bool,
++    shared: bool,
++    hard_barrier: bool,
++    title_barrier: bool,
++) -> u8 {
++    [rt_read, rt_write, picks, unproven, unmodelled, shared, hard_barrier, title_barrier]
++        .iter()
++        .enumerate()
++        .fold(0u8, |bits, (i, &on)| bits | (u8::from(on) << i))
++}
++
++/// The first run after an empty window's packet had `bits`.
++pub(crate) fn empty_first_hazards(bits: u8) {
++    for (i, slot) in EMPTY_HAZARDS.iter().enumerate() {
++        if bits & (1 << i) != 0 {
++            slot.fetch_add(1, Relaxed);
++        }
++    }
++    if bits & (HAZ_RT_READ | HAZ_RT_WRITE) != 0 && bits & !(HAZ_RT_READ | HAZ_RT_WRITE | HAZ_TITLE_BARRIER) == 0 {
++        EMPTY_RT_ONLY.fetch_add(1, Relaxed);
++    }
++}
++
++fn opt_in(value: Option<&str>) -> bool {
++    value.is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "on" | "true" | "yes"))
++}
++
++/// The most parts a title list is cut into for T4 ([`barrier_parts`]): each part is one more
++/// list in the submission and a replay of the title's state.
++pub(crate) const MOST_PARTS: usize = 8;
++
++/// The join of a run of the window scan. `hard_barrier`: a split barrier, another packet or a
++/// write at the run's end, which always join; `title_barrier`: the run recorded a title
++/// barrier, which joins unless [`barrier_parts`] (`parts`).
++pub(crate) fn join_reason(
++    rt: bool,
++    unknown: bool,
++    shared: bool,
++    hard_barrier: bool,
++    title_barrier: bool,
++    parts: bool,
++) -> Option<Join> {
++    first_join(rt, unknown, shared, hard_barrier || (title_barrier && !parts))
++}
++
++/// Why a continuation's title barrier did not cut it ([`crate::host::HostList::t4_split_miss`]).
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) enum SplitMiss {
++    /// Nothing recorded since the build or the last cut (the barrier comes first).
++    NoWork,
++    /// A title barrier was recorded already (only without [`barrier_parts`]).
++    AfterBarrier,
++    SplitBarrier,
++    Unproven,
++    Query,
++    /// [`MOST_PARTS`] reached.
++    Cap,
++}
++
++static SPLITS: AtomicU64 = AtomicU64::new(0);
++static SPLIT_MISSES: [AtomicU64; 6] = [const { AtomicU64::new(0) }; 6];
++static EMPTY_JOINS: [AtomicU64; 6] = [const { AtomicU64::new(0) }; 6];
++static EMPTY_LISTS_AFTER: AtomicU64 = AtomicU64::new(0);
++
++pub(crate) fn split_made() {
++    SPLITS.fetch_add(1, Relaxed);
++}
++
++pub(crate) fn split_missed(why: SplitMiss) {
++    SPLIT_MISSES[why as usize].fetch_add(1, Relaxed);
++}
++
++/// An empty window: why the first run after the packet joined, and how many lists of the
++/// submission lay behind the join (work a wider proof could have put beside the builds).
++pub(crate) fn empty_window(reason: Join, lists_after: usize) {
++    rejected(Reject::EmptyWindow);
++    EMPTY_JOINS[reason as usize].fetch_add(1, Relaxed);
++    EMPTY_LISTS_AFTER.fetch_add(lists_after as u64, Relaxed);
++}
++
+ pub(crate) fn first_join(rt: bool, unknown: bool, shared: bool, barrier: bool) -> Option<Join> {
+     if rt {
+         Some(Join::Consumer)
+@@ -127,6 +289,15 @@
+         t4_ring_check_kind = "private resource provenance and range",
+         t4_ring_mismatches = RING_MISMATCHES.load(Relaxed),
+         t4_rejected_reasons = ?REJECTS.each_ref().map(|v| v.load(Relaxed)),
++        t4_empty_join_reason = ?EMPTY_JOINS.each_ref().map(|v| v.load(Relaxed)),
++        t4_empty_lists_after = EMPTY_LISTS_AFTER.load(Relaxed),
++        t4_splits = SPLITS.load(Relaxed),
++        t4_split_misses = ?SPLIT_MISSES.each_ref().map(|v| v.load(Relaxed)),
++        t4_barrier_parts = barrier_parts(),
++        t4_any_producer = any_producer(),
++        t4_wide = ?WIDE.each_ref().map(|v| v.load(Relaxed)),
++        t4_empty_first_hazards = ?EMPTY_HAZARDS.each_ref().map(|v| v.load(Relaxed)),
++        t4_empty_rt_only = EMPTY_RT_ONLY.load(Relaxed),
+         "P78 build flight counters"
+     );
+ }
+@@ -323,6 +494,87 @@
+             Some(Join::SharedResource)
+         );
+         assert_eq!(first_join(false, false, false, false), None);
++    }
++
++    /// R8-16b: without `LARP_U6_T4_BARRIER_PARTS` a title barrier joins as before; with it,
++    /// only the modelled hazards and the hard barriers (split barrier, another packet, a write
++    /// at the end) join, in the old priority order.
++    #[test]
++    fn barrier_parts_join_only_through_modelled_hazards() {
++        for bits in 0u8..32 {
++            let [rt, unknown, shared, hard, title] = std::array::from_fn(|i| bits & (1 << i) != 0);
++            // Off: exactly the old rule with every barrier kind folded together.
++            assert_eq!(join_reason(rt, unknown, shared, hard, title, false), first_join(rt, unknown, shared, hard || title));
++            let on = join_reason(rt, unknown, shared, hard, title, true);
++            assert_eq!(on, first_join(rt, unknown, shared, hard), "bits {bits:#07b}");
++            // Every hazard still joins with the option on.
++            if rt || unknown || shared || hard {
++                assert!(on.is_some(), "bits {bits:#07b}");
++            }
++        }
++        // A part whose only feature is a title barrier is beside work only with the option.
++        assert_eq!(join_reason(false, false, false, false, true, false), Some(Join::Barrier));
++        assert_eq!(join_reason(false, false, false, false, true, true), None);
++        // A consumer joins first, whatever else holds.
++        assert_eq!(join_reason(true, true, true, true, true, true), Some(Join::Consumer));
++        assert!(!opt_in(None) && !opt_in(Some("0")) && !opt_in(Some("off")));
++        assert!(opt_in(Some("1")) && opt_in(Some(" Yes ")));
++    }
++
++    /// R8-16g: the wider admission only adds producers; without it a list without a P78
++    /// preparation shader is refused as before.
++    #[test]
++    fn any_producer_only_widens_the_admission() {
++        assert!(admits(true, false));
++        assert!(admits(true, true));
++        assert!(admits(false, true));
++        assert!(!admits(false, false), "default: Unidentified as before");
++    }
++
++    /// R8-16g: the first run's hazards are counted one by one; a run with only the RT hazard
++    /// (and its title barrier) is counted as a real consumer, anything more is not.
++    #[test]
++    fn empty_window_hazards_are_counted_bit_by_bit() {
++        let all = hazard_bits(true, true, true, true, true, true, true, true);
++        assert_eq!(all, u8::MAX);
++        assert_eq!(hazard_bits(true, false, false, false, false, false, false, false), HAZ_RT_READ);
++        assert_eq!(hazard_bits(false, false, false, true, false, false, false, false), HAZ_UNPROVEN);
++        assert_eq!(hazard_bits(false, false, false, false, false, false, false, true), HAZ_TITLE_BARRIER);
++        let before: [u64; HAZARDS] = std::array::from_fn(|i| EMPTY_HAZARDS[i].load(Relaxed));
++        let rt_only = EMPTY_RT_ONLY.load(Relaxed);
++        empty_first_hazards(HAZ_RT_READ | HAZ_TITLE_BARRIER);
++        empty_first_hazards(HAZ_RT_READ | HAZ_UNPROVEN);
++        assert_eq!(EMPTY_RT_ONLY.load(Relaxed), rt_only + 1);
++        assert_eq!(EMPTY_HAZARDS[0].load(Relaxed), before[0] + 2);
++        assert_eq!(EMPTY_HAZARDS[3].load(Relaxed), before[3] + 1);
++        assert_eq!(EMPTY_HAZARDS[7].load(Relaxed), before[7] + 1);
++        let wide: [u64; 3] = std::array::from_fn(|i| WIDE[i].load(Relaxed));
++        wide_outcome(false, true);
++        wide_outcome(true, true);
++        wide_outcome(true, false);
++        assert_eq!(WIDE[1].load(Relaxed), wide[1] + 1);
++        assert_eq!(WIDE[2].load(Relaxed), wide[2] + 1);
++    }
++
++    /// R8-16b: an empty window is still counted as the reject it was, with the join reason
++    /// and the lists behind it; splits and their misses are counted by reason.
++    #[test]
++    fn empty_windows_and_split_misses_are_counted_by_reason() {
++        let rejects = REJECTS[Reject::EmptyWindow as usize].load(Relaxed);
++        let barriers = EMPTY_JOINS[Join::Barrier as usize].load(Relaxed);
++        let after = EMPTY_LISTS_AFTER.load(Relaxed);
++        empty_window(Join::Barrier, 5);
++        assert_eq!(REJECTS[Reject::EmptyWindow as usize].load(Relaxed), rejects + 1);
++        assert_eq!(EMPTY_JOINS[Join::Barrier as usize].load(Relaxed), barriers + 1);
++        assert_eq!(EMPTY_LISTS_AFTER.load(Relaxed), after + 5);
++        let no_work = SPLIT_MISSES[SplitMiss::NoWork as usize].load(Relaxed);
++        let splits = SPLITS.load(Relaxed);
++        split_missed(SplitMiss::NoWork);
++        split_made();
++        assert_eq!(SPLIT_MISSES[SplitMiss::NoWork as usize].load(Relaxed), no_work + 1);
++        assert_eq!(SPLITS.load(Relaxed), splits + 1);
++        assert_eq!(SPLIT_MISSES.len(), SplitMiss::Cap as usize + 1);
++        assert_eq!(EMPTY_JOINS.len(), Join::SubmissionEnd as usize + 1);
+     }
+ 
+     #[test]
