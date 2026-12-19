@@ -37,6 +37,7 @@ internal static class CheckEngineSetup
         string expected=info.Version switch {
             "1.0.1"=>"77C7E3DFF224B05B83C1D6F3F9EE8AB7722DDD1A108024E4F04DCB6552AA6692",
             "1.0.2"=>"A99E6E61DE8ECEF04B4458B4442ED383B7ACC826D020F7D4732558A2C3B1A403",
+            "1.0.3"=>"10DF7F102ACD07642D7B35495449CC1654BD21138DCF31997E6F5A78028E743C",
             _=>throw new Exception("Missing fixture for engine "+info.Version)
         };
         if(LauncherRelease.Hash(Path.Combine(root,"engine","U6.sha256"))!=expected)throw new Exception("Manifest");

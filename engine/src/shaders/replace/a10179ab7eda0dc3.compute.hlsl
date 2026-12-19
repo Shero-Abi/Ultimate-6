@@ -452,7 +452,7 @@ struct Setup
     bool ds_in;                      // 0x153c
     float ds_t7, ds_p7, ds_ramp;     // v73, v72, v71 at 0x1a64
     uint ds_supply;                  // what the lanes outside 0x153c hold in v74 where the quad is read (0x14c8)
-    uint fx, fy;                     // v59, v60
+    uint2 cellBegin, cellEnd;        // the group's XY columns of the slices (v59, v60: one column)
     bool below;                      // 0x1dcc
     // values of the scalar registers
     float s75;                       // 0.5 - B+0x280 [0x158]
@@ -1158,9 +1158,17 @@ Setup setup(uint lx, uint ly, uint3 gid)
     P float s46m = -1.0f + k.s46;                                 // 0x1d44
     j69 = mad(-s46m, cy, j69);                                    // 0x1d54
     j70 = mad(-s46m, cx, j70);                                    // 0x1d5c
-    k.fy = uint(lmul(c1d0.y, k.v));                               // 0x1d64, 0x1d78 v60
+    // 0x1d64-0x1dc0 take the storing lane's own column, (uint(c1d0.x * u), uint(c1d0.y * v)). As in
+    // 926c46bab3b86bd6 (larp-more-better #90 via Vodka v0.8.0 599d6c4) the group writes every column of
+    // its half-open cell instead, from the group id and the pixel size * 8, so adjacent groups round
+    // the same boundary and each column has one writer whatever render and volume size: the same
+    // column where a group spans one (8 pixels a column), none left out or written twice otherwise.
+    precise float2 groupUV = float2(cbv_f(b2c0, 0x18u), cbv_f(b2c0, 0x1cu)) * 8.0f;
+    precise float2 begin = saturate(float2(gid.xy) * groupUV) * c1d0 + 0.5f;
+    precise float2 end = saturate(float2(gid.xy + 1u) * groupUV) * c1d0 + 0.5f;
+    k.cellBegin = uint2(floor(begin));
+    k.cellEnd = uint2(floor(end));
     k.f778 = k.s60 > 0.0f;                                        // 0x1d70
-    k.fx = uint(lmul(c1d0.x, k.u));                               // 0x1da0, 0x1dc0 v59
     k.below = k.surf <= k.p0.z;                                   // 0x1dcc
     k.go = true;
     k.j67 = j67; k.j68 = j68; k.j69 = j69; k.j70 = j70;
@@ -1968,7 +1976,7 @@ int slice_of(float t)
 
 // The chosen lane's stores of the averages into slices lo..top of B+0x1e0 and B+0x200 (0x6b8-0x724,
 // 0x4d18-0x4d6c, 0x5158-0x51b4, 0x55f8-0x5654): the loop stops at z == top, z >= top.
-void store_slices(int lo, int top, float3 sumS, float3 sumT, float count, uint fx, uint fy)
+void store_slices(int lo, int top, float3 sumS, float3 sumT, float count)
 {
     if (lo > top) return;
     P float r = rcp_c(count);
@@ -1976,12 +1984,16 @@ void store_slices(int lo, int top, float3 sumS, float3 sumT, float count, uint f
     P float3 aT = float3(lmul(sumT.x, r), lmul(sumT.y, r), lmul(sumT.z, r));
     RWTexture3D<float4> v1e0 = ResourceDescriptorHeap[sB_1e0];
     RWTexture3D<float4> v200 = ResourceDescriptorHeap[sB_200];
-    int z = lo;
-    for (;;) {
-        v1e0[uint3(fx, fy, uint(z))] = float4(aS, 0.0f);
-        v200[uint3(fx, fy, uint(z))] = float4(aT, 0.0f);
-        if (z >= top) break;
-        z++;
+    for (uint y = K.cellBegin.y; y < K.cellEnd.y; ++y) {
+        for (uint x = K.cellBegin.x; x < K.cellEnd.x; ++x) {
+            int z = lo;
+            for (;;) {
+                v1e0[uint3(x, y, uint(z))] = float4(aS, 0.0f);
+                v200[uint3(x, y, uint(z))] = float4(aT, 0.0f);
+                if (z >= top) break;
+                z++;
+            }
+        }
     }
 }
 
@@ -2014,7 +2026,7 @@ void run_copy(bool inc, uint lx, uint ly)
         float cnt = float(group_count(go));                      // 0x4dc-0x5a0 (f64 sum of 1.0)
         P float s0 = 0.0f;                                       // 0x488-0x4d0
         P float s1 = cnt;                                        // 0x5ac-0x5f8
-        if (first) store_slices(0, min(slice_of(K.z21) + 1, 67), s0, s1, cnt, K.fx, K.fy);
+        if (first) store_slices(0, min(slice_of(K.z21) + 1, 67), s0, s1, cnt);
     }
 
     // 0x1a70-0x1ac0: the detail shadow's tests, averaged over the quad (quad_perm [3,2,1,0], then [2,3,0,1],
@@ -2550,7 +2562,7 @@ void run_copy(bool inc, uint lx, uint ly)
 
         // 0x4990-0x4c5c: the sums over the samples that took the step; 0x4c60-0x4d6c: the chosen lane's slices.
         Sums sa = group_sums(alive, Sn, Tn);
-        if (alive && chosen) store_slices(slice_of(a0), min(slice_of(a1) + 1, 67), sa.s, sa.t, sa.n, K.fx, K.fy);
+        if (alive && chosen) store_slices(slice_of(a0), min(slice_of(a1) + 1, 67), sa.s, sa.t, sa.n);
         if (alive) { S = Sn; T = Tn; F = Fn; D = Dn; }
     }
 
@@ -2558,7 +2570,7 @@ void run_copy(bool inc, uint lx, uint ly)
     // No skip over the wave (0x4dbc): with no lane that left, the block stores nothing.
     {
         Sums se = group_sums(exited, S, T);
-        if (exited && chosen) store_slices(slice_of(a0x), min(slice_of(lmul(asfloat(0x3e7851ebu), e1x)) + 1, 67), se.s, se.t, se.n, K.fx, K.fy);
+        if (exited && chosen) store_slices(slice_of(a0x), min(slice_of(lmul(asfloat(0x3e7851ebu), e1x)) + 1, 67), se.s, se.t, se.n);
     }
 
     // 0x51ec-0x5654: what lies past the march, over all the copy's lanes, and the chosen lane's slices from its
@@ -2577,7 +2589,7 @@ void run_copy(bool inc, uint lx, uint ly)
         if (chosen) {
             Texture2D<float4> t180 = ResourceDescriptorHeap[sB_180];
             float tile = t180.Load(int3(K.px >> 3u, K.py >> 3u, 0)).x;     // 0x5538
-            store_slices(slice_of(K.dist), min(slice_of(tile) + 1, 67), sg.s, sg.t, sg.n, K.fx, K.fy);
+            store_slices(slice_of(K.dist), min(slice_of(tile) + 1, 67), sg.s, sg.t, sg.n);
         }
     }
 

@@ -44,7 +44,7 @@ def prepare(archive: Path, output: Path) -> Path:
     # Apply only inside the extracted tree, even when output is under a Git checkout.
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1", GIT_CEILING_DIRECTORIES=str(root.parent))
-    for patch in ("changes.patch", "canon.patch"):
+    for patch in ("changes.patch", "canon.patch", "vodka.patch"):
         subprocess.run(["git", "-c", "core.autocrlf=false", "apply", "--whitespace=nowarn", "-"],
                        cwd=root, env=env, input=(HERE / patch).read_bytes(), check=True)
     for name, info in manifest.items():

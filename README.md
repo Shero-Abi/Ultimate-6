@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Windows x64 &nbsp;·&nbsp; Engine 1.0.2 &nbsp;·&nbsp; Launcher 1.8.14 &nbsp;·&nbsp; Multiplayer Beta</strong>
+  <strong>Windows x64 &nbsp;·&nbsp; Engine 1.0.3 &nbsp;·&nbsp; Launcher 1.8.14 &nbsp;·&nbsp; Multiplayer Beta</strong>
 </p>
 
 <p align="center">
@@ -34,7 +34,7 @@ A launcher-only update needs an existing installation. For multiplayer, import t
 
 Your launcher, engine and caches live in **Ultimate 6** inside your game folder. Start **Ultimate6.exe** there next time. The launcher checks both release feeds for signed updates. Pipeline warm-up runs locally.
 
-Engine package **1.0.2** restores Direct Constants and User List Words on unified graphics and compute roots. The tested Fat LTO + PGO binary retains its internal file version 1.0.1. The signed package version identifies this update.
+Engine **1.0.3** brings every applicable engine change from Vodka v0.8.1 to Ultimate 6 on top of the unified graphics and compute roots of 1.0.2: distant streetlamps light up again, no black squares in sunlight, gap-free underwater light, race-free split lighting and phase 11, the draw-record pool crash fix, streamed-texture repair, safer descriptor and texture retirement, lower CPU cost in the descriptor and bind paths, AMD RDNA fixes, and Reflex that steps aside while the CPU is the limit (never during frame generation). Default graphics settings stay unchanged; the shader changes only fix rendering errors. The first warm-up rebuilds the shader translations once.
 
 **Updating from 1.8.13?** Restart after the launcher update, then close the launcher once the engine update is ready. Web installations keep a backup of the old engine. The first warm-up may rebuild pipelines.
 
@@ -84,7 +84,7 @@ To create a setup ZIP from the two builds, generate the launcher entry and run t
 $exe = Get-Item build/launcher/Ultimate6.exe
 $version = $exe.VersionInfo.ProductVersion.Split('+')[0]
 $hash = (Get-FileHash $exe.FullName).Hash.ToLowerInvariant()
-@("Ultimate 6 | 1.0.2 (Launcher $version)", "Launcher    Ultimate6.exe", "SHA-256     $hash") |
+@("Ultimate 6 | 1.0.3 (Launcher $version)", "Launcher    Ultimate6.exe", "SHA-256     $hash") |
     Set-Content build/launcher/BUILD.txt -Encoding UTF8
 .\launcher\New-LibrarySetup.ps1 -Build build/launcher -Output build/Ultimate6-Setup.zip
 ```
@@ -103,6 +103,6 @@ Maintainers publish the **same** signed `launcher.json` and `Ultimate6-X.Y.Z.exe
 
 ## Credits and license
 
-Based on [LARP More Better](https://git.gtahub.st/larp-more-better/larp-more-better) with contributions from [Vodka](https://github.com/skuza-oss/vodka), [Fidelity](https://git.gtahub.st/808squigg/Fidelity), BandAid and [VI-Ultrawide](https://github.com/outcome/VI-Ultrawide).
+Based on [LARP More Better](https://git.gtahub.st/larp-more-better/larp-more-better) with contributions from [Vodka](https://github.com/skuza-oss/vodka) (v0.8.1), [Fidelity](https://git.gtahub.st/808squigg/Fidelity), BandAid and [VI-Ultrawide](https://github.com/outcome/VI-Ultrawide).
 
 [GNU GPL v3](LICENSE) · Bundled components and fonts retain their respective licenses.

@@ -121,6 +121,12 @@ pub(crate) fn busy() -> bool {
     on() && PUSHED.load(SeqCst) != DONE.load(SeqCst)
 }
 
+/// Whether this is the `larp-submit-ahead` worker thread (whose FIFO
+/// predecessors have all run): `crate::slotfree::may_stamp`.
+pub(crate) fn on_worker() -> bool {
+    WORKER.get()
+}
+
 /// Reason the title thread drained the worker ([`drain`]).
 #[derive(Clone, Copy)]
 pub(crate) enum Drain {
@@ -354,5 +360,19 @@ mod tests {
         }
         wait_all(Drain::Other);
         assert_eq!(*seen.lock().unwrap(), (0..200).collect::<Vec<_>>());
+    }
+
+    /// `on_worker` is true only on the `larp-submit-ahead` thread.
+    #[test]
+    fn on_worker_is_true_only_on_the_worker_thread() {
+        assert!(!super::on_worker());
+        let seen = Arc::new(Mutex::new(None));
+        let inner = Arc::clone(&seen);
+        push(Work::Call(Box::new(move || {
+            *inner.lock().unwrap() = Some(super::on_worker());
+        })));
+        wait_all(Drain::Other);
+        assert_eq!(*seen.lock().unwrap(), Some(true));
+        assert!(!std::thread::spawn(super::on_worker).join().unwrap());
     }
 }

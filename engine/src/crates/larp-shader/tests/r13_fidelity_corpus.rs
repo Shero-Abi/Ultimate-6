@@ -14,6 +14,8 @@
 //! - LARP_U6_CORPUS_HOST: w32 (default), w32-op98 or w64 (simulated host features).
 //! - `LARP_R13_VALIDATE=1`: every DXIL also through `dxil.dll` (`LARP_DXIL` names it); a
 //!   refusal is a line `INVALID` and fails the test.
+//! - `LARP_R13_SAVE`: a directory each translated program's DXIL is written to as `<hash>.dxil`
+//!   (for `dxc -dumpbin`; with `LARP_R13_ONLY`, as the files are large).
 //!
 //! Here, not in `src/`: a test in the translator's sources would change the key of every kept
 //! translation (`larp_shader::sources`).
@@ -106,6 +108,10 @@ fn r13_corpus_translate() {
         .unwrap_or_default();
     let threads: usize = std::env::var("LARP_R13_THREADS").ok().and_then(|s| s.parse().ok()).unwrap_or(4);
     let validate = std::env::var("LARP_R13_VALIDATE").as_deref() == Ok("1");
+    let save = std::env::var_os("LARP_R13_SAVE").map(PathBuf::from);
+    if let Some(dir) = &save {
+        std::fs::create_dir_all(dir).unwrap();
+    }
     if validate {
         let path = larp_shader::emit::validator::Validator::default_path();
         larp_shader::emit::validator::Validator::load(path.as_deref()).expect("LARP_R13_VALIDATE=1 needs dxil.dll (LARP_DXIL)");
@@ -143,6 +149,9 @@ fn r13_corpus_translate() {
                                 let digest = blake3::hash(&shader.dxil).to_hex();
                                 let len = shader.dxil.len();
                                 let quad = larp_shader::emit::quad_branches_taken();
+                                if let Some(dir) = &save {
+                                    std::fs::write(dir.join(format!("{stem}.dxil")), &shader.dxil).unwrap();
+                                }
                                 match validator.as_mut().map(|v| v.validate(&mut shader.dxil)) {
                                     Some(Err(e)) => format!(
                                         "{stem}\t{kind}\tINVALID\t{len}\t{digest}\tquad={quad}\t{}",
