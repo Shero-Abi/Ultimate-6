@@ -57,6 +57,23 @@ if ($LASTEXITCODE) { throw 'Local build failed' }
 
 Those archives are labelled `-Local` and omit the publisher's engine update marker.
 
+## Windows regression tests
+
+The default source tree matches the distribution build. Its original tests have ten known failures on the 32 GB Windows test PC. To repeat the GPU and pipeline checks in a separate directory, use the test fixtures in [windows-tests.patch](../engine/windows-tests.patch). The patch changes four test modules and no runtime code. Both source variants have pinned file hashes.
+
+```powershell
+python -I engine/prepare.py source063.zip build/checks --windows-tests
+if ($LASTEXITCODE) { throw "Engine preparation failed" }
+$env:CARGO_TARGET_DIR = Join-Path $PWD 'build/test-target'
+Push-Location build/checks/larp-more-better
+try {
+    cargo test --locked -p larp-gpu -p larp-pipeline --lib -- --test-threads=2
+    if ($LASTEXITCODE) { throw "Regression tests failed" }
+} finally { Pop-Location }
+```
+
+The readback fixture excludes padding after the last row. The residency test requests retention explicitly while a separate test checks the RAM threshold. The size test keeps the 700-byte budget for the original shader and permits one additional indirect cache slot of at most two pointer widths for the root-signature fallback. The index test uses Windows fsutil to mark its own temporary file sparse before assigning it a logical size of 256 GiB.
+
 ## Windows publisher signing
 
 The default build creates reproducible unsigned EXEs. An optional publisher step uses a Windows SDK [SignTool](https://learn.microsoft.com/en-us/windows/win32/seccrypto/using-signtool-to-sign-a-file), a trusted code-signing certificate in the current user's personal store and an HTTPS RFC 3161 timestamp service. The signing key stays in the certificate provider. Do not commit credentials, certificates or private keys.
