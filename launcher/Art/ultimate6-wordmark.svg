@@ -1,0 +1,21 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 580'>
+<title>Ultimate 6</title><defs>
+<linearGradient id='sky' gradientUnits='userSpaceOnUse' x2='143.7452' y2='735.0472'>
+<stop offset='0' stop-color='#1241C5'/>
+<stop offset='0.25' stop-color='#5349BF'/>
+<stop offset='0.5' stop-color='#8D53B6'/>
+<stop offset='0.75' stop-color='#CB5FAB'/>
+<stop offset='1' stop-color='#FE69A2'/>
+</linearGradient>
+<linearGradient id='blush' x2='0' y2='1'><stop stop-color='#FFE7F5'/><stop offset='1' stop-color='#FF6FAE'/></linearGradient>
+<mask id='palm'><rect width='170' height='200' fill='white'/><path d='M31 176 Q27 138 48 99 Q31 105 16 132 Q13 108 33 97 Q22 94 6 104 Q18 81 45 89 Q36 75 13 73 Q39 62 52 84 C52 61 67 43 92 42 Q66 59 61 83 C78 66 101 62 121 77 Q96 73 70 89 Q104 83 121 108 Q91 92 64 99 Q75 104 76 121 Q67 109 56 105 Q42 133 47 181 Z'/></mask></defs>
+<rect width='1600' height='580' fill='url(#sky)'/>
+<path transform='translate(67.75 190)' fill='white' fill-rule='evenodd' d='M0 0 H63 V122 Q63 144 79 144 Q95 144 95 122 V0 H158 V124 Q158 200 79 200 Q0 200 0 124 Z'/>
+<path transform='translate(238.75 190)' fill='white' fill-rule='evenodd' d='M0 0 H64 V145 H125 V200 H0 Z'/>
+<path transform='translate(334.75 190)' fill='white' fill-rule='evenodd' d='M0 0 H152 V55 H108 V200 H44 V55 H0 Z'/>
+<path transform='translate(499.75 190)' fill='white' fill-rule='evenodd' d='M0 0 H68 V200 H0 Z'/>
+<path transform='translate(580.75 190)' fill='white' fill-rule='evenodd' d='M0 200 V0 H66 L104 64 L142 0 H208 V200 H146 V105 L104 174 L62 105 V200 Z'/>
+<path transform='translate(801.75 190)' fill='white' fill-rule='evenodd' d='M0 200 L63 0 H129 L192 200 H125 L118 171 H74 L67 200 Z M85 125 H107 L96 78 Z'/>
+<path transform='translate(965.75 190)' fill='white' fill-rule='evenodd' d='M0 0 H152 V55 H108 V200 H44 V55 H0 Z'/>
+<path transform='translate(1130.75 190)' fill='white' fill-rule='evenodd' d='M0 0 H134 V52 H62 V75 H124 V124 H62 V148 H134 V200 H0 Z'/>
+<path transform='translate(1319.75 165) scale(1.25)' fill='url(#blush)' fill-rule='evenodd' mask='url(#palm)' d='M76 0 H154 L99 69 C145 65 170 93 170 130 C170 174 135 200 84 200 C32 200 0 171 0 130 Q0 100 24 68 Z M63 131 C63 159 106 159 106 131 C106 103 63 103 63 131 Z'/></svg>

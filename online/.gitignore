@@ -1,0 +1,5 @@
+bin/
+obj/
+*.private
+*.p12
+*.local.json

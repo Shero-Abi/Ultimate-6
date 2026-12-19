@@ -1,0 +1,248 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <SolidColorBrush x:Key="SkyTint" Color="Transparent"/>
+  <SolidColorBrush x:Key="Horizon" Color="Transparent"/>
+  <LinearGradientBrush x:Key="RailSky" StartPoint=".35,0" EndPoint=".65,1">
+    <GradientStop Color="#30234D"/>
+    <GradientStop Color="#241A37" Offset=".26"/>
+    <GradientStop Color="#482657" Offset=".58"/>
+    <GradientStop Color="#20162F" Offset=".91"/>
+  </LinearGradientBrush>
+  <SolidColorBrush x:Key="RailFoot" Color="#20162F"/>
+  <SolidColorBrush x:Key="RailEdge" Color="#2EFFE1F4"/>
+  <LinearGradientBrush x:Key="ArtVeil" StartPoint="0,0" EndPoint="0,1">
+    <GradientStop Color="#80331D45"/>
+    <GradientStop Color="#3E582958" Offset=".29"/>
+    <GradientStop Color="#103B1231" Offset=".52"/>
+    <GradientStop Color="#103B1231" Offset=".76"/>
+    <GradientStop Color="#4820162F" Offset=".87"/>
+    <GradientStop Color="#C220162F" Offset=".95"/>
+    <GradientStop Color="#20162F" Offset="1"/>
+  </LinearGradientBrush>
+  <SolidColorBrush x:Key="SearchFill" Color="#A51C1026"/>
+  <SolidColorBrush x:Key="SelectionInk" Color="#241529"/>
+  <SolidColorBrush x:Key="RowAccent" Color="White"/>
+  <SolidColorBrush x:Key="InputFill" Color="#16FFFFFF"/>
+  <SolidColorBrush x:Key="InputEdge" Color="#49FFFFFF"/>
+  <SolidColorBrush x:Key="FocusFill" Color="#493149"/>
+  <SolidColorBrush x:Key="Popup" Color="#252632"/>
+  <SolidColorBrush x:Key="PopupEdge" Color="#956780"/>
+  <SolidColorBrush x:Key="Card" Color="#57201D33"/>
+  <SolidColorBrush x:Key="Scrim" Color="#C2181327"/>
+  <LinearGradientBrush x:Key="WelcomeShade" StartPoint="0,0" EndPoint="1,.12">
+    <GradientStop Color="#FC1C192D"/>
+    <GradientStop Color="#EC261F37" Offset=".44"/>
+    <GradientStop Color="#332C1433" Offset="1"/>
+  </LinearGradientBrush>
+  <SolidColorBrush x:Key="White" Color="#FBF8FF"/>
+  <SolidColorBrush x:Key="Muted" Color="#E8DBEA"/>
+  <SolidColorBrush x:Key="Pink" Color="#FF78AB"/>
+  <FontFamily x:Key="Display">pack://application:,,,/Art/Fonts/#Bebas Neue, Bahnschrift Condensed, Impact</FontFamily>
+  <FontFamily x:Key="Body">pack://application:,,,/Art/Fonts/#Outfit, Segoe UI</FontFamily>
+  <SolidColorBrush x:Key="Panel" Color="#44221B35"/>
+  <LinearGradientBrush x:Key="Rule" StartPoint="0,0" EndPoint="1,0">
+    <GradientStop Color="#FFADE0"/><GradientStop Color="#00FF7BB0" Offset="1"/>
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="Selection" StartPoint="0,0" EndPoint="1,0">
+    <GradientStop Color="#FFFFFF" Offset=".63"/><GradientStop Color="#85FFEFFD" Offset="1"/>
+  </LinearGradientBrush>
+  <Style x:Key="Heading" TargetType="TextBlock">
+    <Setter Property="FontFamily" Value="{StaticResource Display}"/>
+    <Setter Property="FontSize" Value="27"/>
+    <Setter Property="Foreground" Value="White"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+  <Style x:Key="KeyFocus" TargetType="Control">
+    <Setter Property="Template">
+      <Setter.Value><ControlTemplate TargetType="Control">
+        <Border BorderBrush="{DynamicResource Pink}" BorderThickness="0,0,0,2" Margin="4,0,4,0"/>
+      </ControlTemplate></Setter.Value>
+    </Setter>
+  </Style>
+  <Style TargetType="Button">
+    <Setter Property="FocusVisualStyle" Value="{StaticResource KeyFocus}"/>
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+    <Setter Property="BorderBrush" Value="Transparent"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="Height" Value="46"/>
+    <Setter Property="Padding" Value="13,0"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="FontSize" Value="17"/>
+    <Setter Property="Template">
+      <Setter.Value><ControlTemplate TargetType="Button">
+        <Grid>
+          <Border x:Name="back" Background="{TemplateBinding Background}" CornerRadius="0" BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}"/>
+          <Border x:Name="hover" CornerRadius="0" Background="#16FFFFFF" Opacity="0"/>
+          <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" Margin="{TemplateBinding Padding}" RecognizesAccessKey="True"/>
+        </Grid>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="hover" Property="Opacity" Value="1"/></Trigger>
+          <Trigger Property="IsPressed" Value="True"><Setter TargetName="hover" Property="Background" Value="#28000000"/></Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value>
+    </Setter>
+  </Style>
+  <Style TargetType="Button" x:Key="Icon" BasedOn="{StaticResource {x:Type Button}}">
+    <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
+    <Setter Property="FontSize" Value="19"/>
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="Width" Value="39"/>
+    <Setter Property="FontWeight" Value="Normal"/>
+  </Style>
+  <Style TargetType="Button" x:Key="Caption" BasedOn="{StaticResource Icon}">
+    <Setter Property="Foreground" Value="White"/>
+    <Setter Property="FontSize" Value="15"/>
+    <Setter Property="Width" Value="50"/>
+    <Setter Property="Height" Value="42"/>
+  </Style>
+  <Style TargetType="ToolTip">
+    <Setter Property="Background" Value="{DynamicResource Popup}"/><Setter Property="FontSize" Value="14"/>
+    <Setter Property="Foreground" Value="White"/><Setter Property="BorderBrush" Value="{DynamicResource PopupEdge}"/>
+    <Setter Property="Padding" Value="12,7"/>
+  </Style>
+  <Style x:Key="TabFocus" TargetType="Control">
+    <Setter Property="Template">
+      <Setter.Value><ControlTemplate TargetType="Control">
+        <Border BorderBrush="White" BorderThickness="0,0,0,2" Margin="6,0,6,-4"/>
+      </ControlTemplate></Setter.Value>
+    </Setter>
+  </Style>
+  <Style x:Key="Tab" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+    <Setter Property="FocusVisualStyle" Value="{StaticResource TabFocus}"/>
+    <Setter Property="Height" Value="36"/>
+    <Setter Property="Foreground" Value="White"/>
+    <Setter Property="Background" Value="#22FFFFFF"/>
+    <Setter Property="BorderBrush" Value="#42FFFFFF"/>
+    <Setter Property="FontFamily" Value="{StaticResource Display}"/>
+    <Setter Property="FontSize" Value="23"/>
+    <Setter Property="FontWeight" Value="Normal"/>
+    <Setter Property="Padding" Value="16,0"/>
+    <Setter Property="Template">
+      <Setter.Value><ControlTemplate TargetType="Button">
+        <Grid Background="Transparent">
+          <Border Margin="3,0" RenderTransformOrigin=".5,.5" Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+            <Border.RenderTransform><SkewTransform AngleX="-10"/></Border.RenderTransform>
+          </Border>
+          <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+        </Grid>
+      </ControlTemplate></Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#58FFFFFF"/></Trigger>
+      <Trigger Property="Tag" Value="active">
+        <Setter Property="Background" Value="White"/>
+        <Setter Property="Foreground" Value="#1B1521"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="BorderBrush" Value="White"/>
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+  <Style x:Key="Side" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+    <Setter Property="Height" Value="60"/>
+    <Setter Property="Padding" Value="14,0"/>
+    <Setter Property="HorizontalContentAlignment" Value="Left"/>
+    <Setter Property="Foreground" Value="White"/>
+    <Setter Property="FontFamily" Value="{StaticResource Display}"/>
+    <Setter Property="FontWeight" Value="Normal"/>
+    <Setter Property="FontSize" Value="23"/>
+    <Style.Triggers>
+      <Trigger Property="Tag" Value="active">
+        <Setter Property="Background" Value="{DynamicResource Selection}"/>
+        <Setter Property="Foreground" Value="{DynamicResource SelectionInk}"/>
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+  <Style TargetType="RepeatButton" x:Key="RailButton">
+    <Setter Property="Focusable" Value="False"/>
+    <Setter Property="Template">
+      <Setter.Value><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></Setter.Value>
+    </Setter>
+  </Style>
+  <Style TargetType="ScrollBar" x:Key="Rail">
+    <Setter Property="Width" Value="22"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ScrollBar">
+          <Grid Background="Transparent" Margin="0,3,0,3">
+            <Border Width="3" Background="Transparent" CornerRadius="0"/>
+            <Track x:Name="PART_Track" IsDirectionReversed="True" Orientation="Vertical">
+              <Track.DecreaseRepeatButton>
+                <RepeatButton Command="ScrollBar.PageUpCommand" Style="{StaticResource RailButton}"/>
+              </Track.DecreaseRepeatButton>
+              <Track.Thumb>
+                <Thumb Cursor="Hand" MinHeight="24">
+                  <Thumb.Template>
+                    <ControlTemplate TargetType="Thumb">
+                      <Grid Background="Transparent">
+                        <Border x:Name="Grip" Background="#88FAD2F0" Width="7" CornerRadius="4"/>
+                      </Grid>
+                      <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                          <Setter TargetName="Grip" Property="Width" Value="8"/>
+                        </Trigger>
+                      </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                  </Thumb.Template>
+                </Thumb>
+              </Track.Thumb>
+              <Track.IncreaseRepeatButton>
+                <RepeatButton Command="ScrollBar.PageDownCommand" Style="{StaticResource RailButton}"/>
+              </Track.IncreaseRepeatButton>
+            </Track>
+          </Grid>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style TargetType="Button" x:Key="Bare" BasedOn="{StaticResource {x:Type Button}}">
+    <Setter Property="Foreground" Value="{DynamicResource White}"/>
+    <Setter Property="Padding" Value="6,0"/>
+    <Setter Property="FontWeight" Value="Medium"/>
+  </Style>
+  <LinearGradientBrush x:Key="Separator" StartPoint="0,0" EndPoint="1,0">
+    <GradientStop Color="#62FFE9F7"/><GradientStop Color="#35FFE9F7" Offset=".83"/><GradientStop Color="#00FFE9F7" Offset="1"/>
+  </LinearGradientBrush>
+  <Style x:Key="SettingScale" TargetType="Slider">
+    <Setter Property="Focusable" Value="False"/>
+    <Setter Property="IsMoveToPointEnabled" Value="True"/>
+    <Setter Property="IsSnapToTickEnabled" Value="True"/>
+    <Setter Property="TickFrequency" Value="1"/>
+    <Setter Property="SmallChange" Value="1"/>
+    <Setter Property="LargeChange" Value="1"/>
+    <Setter Property="Template">
+      <Setter.Value><ControlTemplate TargetType="Slider">
+        <Grid Background="Transparent">
+          <Border Height="11" Background="#68FFF3FE" VerticalAlignment="Center" BorderThickness="1" BorderBrush="#421F40"/>
+          <Track Name="PART_Track" Height="18" VerticalAlignment="Center" Margin="1,0">
+            <Track.DecreaseRepeatButton>
+              <RepeatButton Command="Slider.DecreaseLarge" Focusable="False">
+                <RepeatButton.Template><ControlTemplate TargetType="RepeatButton">
+                  <Border Height="9" Background="#FFABDC"/>
+                </ControlTemplate></RepeatButton.Template>
+              </RepeatButton>
+            </Track.DecreaseRepeatButton>
+            <Track.Thumb><Thumb Width="5" Cursor="SizeWE">
+              <Thumb.Template><ControlTemplate TargetType="Thumb">
+                <Border Background="#FFB0DE" BorderThickness="1" BorderBrush="#381A34"/>
+              </ControlTemplate></Thumb.Template>
+            </Thumb></Track.Thumb>
+            <Track.IncreaseRepeatButton>
+              <RepeatButton Command="Slider.IncreaseLarge" Style="{StaticResource RailButton}"/>
+            </Track.IncreaseRepeatButton>
+          </Track>
+        </Grid>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".45"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value>
+    </Setter>
+  </Style>
+  <Style x:Key="Command" TargetType="Button" BasedOn="{StaticResource Bare}">
+    <Setter Property="FontFamily" Value="{StaticResource Display}"/>
+    <Setter Property="FontWeight" Value="Normal"/>
+    <Setter Property="FontSize" Value="21"/>
+  </Style>
+</ResourceDictionary>

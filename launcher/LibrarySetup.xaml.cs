@@ -1,0 +1,74 @@
+using System.ComponentModel;
+using System.IO;
+using System.Windows;
+using Microsoft.Win32;
+using static Coast.Loc;
+
+namespace Coast;
+
+internal partial class LibrarySetup : Window
+{
+    readonly string install;
+    bool busy;
+    internal Configuration? Result { get; private set; }
+
+    internal LibrarySetup(string home,string? known) {
+        install=home;
+        InitializeComponent();
+        MaxWidth=SystemParameters.WorkArea.Width;
+        Heading.Text=T("Choose your game folder","Spielordner auswählen");
+        Summary.Text=T("Select the folder containing game_scarlett_master.exe, data and pack. We'll remember it for future launches.",
+            "Wähle den Ordner mit game_scarlett_master.exe, data und pack. Ultimate 6 merkt sich die Auswahl.");
+        Detail.Text=T("Mods, engines, multiplayer files and pipelines stay together in the Ultimate 6 folder.",
+            "Mods, Engines, Multiplayer-Dateien und Pipelines liegen gemeinsam im Ordner Ultimate 6.");
+        Choose.Content=T("Choose folder","Ordner auswählen");
+        Cancel.Content=T("Cancel","Abbrechen");
+        if(known!=null)Loaded+=async (_,_)=>await Setup(known);
+    }
+
+    void OnClosing(object? sender,CancelEventArgs e)=>e.Cancel=busy;
+
+    async void SelectFolder(object sender,RoutedEventArgs args) {
+        if(Result!=null){DialogResult=true;return;}
+        var picker=new OpenFolderDialog {Title=T("Ultimate 6 · Choose your game folder","Ultimate 6 · Spielordner auswählen")};
+        if(picker.ShowDialog(this)!=true)return;
+        if(!GameLibrary.Valid(picker.FolderName)){
+            Detail.Text=T("This folder is incomplete. Select the local folder containing game_scarlett_master.exe, data and pack.",
+                "Der Ordner ist unvollständig. Wähle den lokalen Ordner mit game_scarlett_master.exe, data und pack.");
+            return;
+        }
+        await Setup(picker.FolderName);
+    }
+
+    async Task Setup(string game) {
+        busy=true;
+        Actions.Visibility=Visibility.Hidden;
+        Progress.Visibility=Visibility.Visible;
+        Heading.Text=T("Preparing Ultimate 6","Ultimate 6 wird eingerichtet");
+        Summary.Text=T("Preparing your library. The original game files stay in place.",
+            "Deine Bibliothek wird eingerichtet. Die originalen Spieldateien bleiben an ihrem Platz.");
+        Detail.Text=game;
+        try {
+            Result=await Task.Run(()=>GameLibrary.Prepare(install,game,
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),GameLibrary.IsSetup));
+        }catch(Exception e) when(e is IOException or UnauthorizedAccessException or InvalidDataException){
+            Heading.Text=T("Setup incomplete","Einrichtung unvollständig");
+            Summary.Text=T("Check your folder and available space, then try again.",
+                "Prüfe den Ordner und den freien Speicherplatz und versuche es erneut.");
+            Detail.Text=e.Message;
+            Actions.Visibility=Visibility.Visible;
+            Progress.Visibility=Visibility.Collapsed;
+        }finally {busy=false;}
+        if(Result==null)return;
+        if(!GameLibrary.IsSetup){DialogResult=true;return;}
+        Heading.Text=T("Ready to play","Einrichtung abgeschlossen");
+        Summary.Text=T("Next time, open Ultimate6.exe in this folder. You can now put the setup files away.",
+            "Starte künftig Ultimate6.exe aus diesem Ordner. Den entpackten Setup-Ordner brauchst du dafür nicht mehr.");
+        Detail.Text=Result.Root;
+        Progress.Visibility=Visibility.Collapsed;
+        Actions.Visibility=Visibility.Visible;
+        Choose.Content=T("Open launcher","Launcher öffnen");
+        Cancel.Content=T("Close","Schließen");
+        Choose.Focus();
+    }
+}

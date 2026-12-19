@@ -1,0 +1,272 @@
+{
+  "schema": 2,
+  "entries": [
+    {
+      "repo": "Villain-GH/Villain-Wear",
+      "category": "Character",
+      "asset": "^Villain-Wear-v[0-9][0-9.]*\\.zip$",
+      "checksums": "SHA256SUMS.txt",
+      "strip": 0,
+      "copy": [
+        {"from": "villain-wear.dll", "to": "local/"},
+        {"from": "villain-wear-meshpatch-fur/", "to": "local/villain-wear-meshpatch-fur/"},
+        {"from": "villain-wear-render.txt", "to": "local/", "keep": true},
+        {"from": "download-assets.bat", "to": "local/"},
+        {"from": "diagnose.bat", "to": "local/"},
+        {"from": "NOTICE.md", "to": "local/villain-wear-licenses/"},
+        {"from": "SOURCES.md", "to": "local/villain-wear-licenses/"},
+        {"from": "NOTICE-Z-ROX.md", "to": "local/villain-wear-licenses/"}
+      ]
+    },
+    {
+      "repo": "AntiDajjal/m0-mod-menu",
+      "category": "Trainer",
+      "asset": "^M0-Mod-Menu-v[0-9][0-9.]*-Manual-Windows-x64\\.zip$",
+      "checksums": "SHA256SUMS.txt",
+      "strip": 0,
+      "copy": [
+        {"from": "dxgi.dll", "to": "local/M0ModMenu.dll"},
+        {"from": "assets/trainer/", "to": "local/trainer/"}
+      ]
+    },
+    {
+      "repo": "letilav0/VISE",
+      "category": "Script extender",
+      "asset": "^VISE-Runner-Bundle-[0-9][0-9.]*-windows-x64\\.zip$",
+      "checksums": "SHA256SUMS.txt",
+      "strip": 1,
+      "copy": [
+        {"from": "xinput1_4.dll", "to": "bin/"},
+        {"from": "vise_core.dll", "to": "bin/"},
+        {"from": "ViceHook.dll", "to": "bin/"},
+        {"from": "vise.ini", "to": "bin/", "keep": true},
+        {"from": "profiles/", "to": "bin/profiles/"},
+        {"from": "plugins/", "to": "bin/plugins/"},
+        {"from": "scripts/", "to": "bin/scripts/"},
+        {"from": "licenses/", "to": "bin/vise-licenses/"}
+      ],
+      "exclusive": "loader"
+    },
+    {
+      "repo": "iMex6K/ExtendedShops",
+      "category": "Character",
+      "asset": "ExtendedShops-1.2.1.zip",
+      "strip": 1,
+      "package": {
+        "title": "ExtendedShops",
+        "tag": "v1.2.1",
+        "url": "https://github.com/iMex6K/ExtendedShops/releases/download/v1.2.1/ExtendedShops-1.2.1.zip",
+        "bytes": 14135494,
+        "sha256": "571da6c28f4f1e2d698103ffe37d6a003101527f6cec844c2b6cabad99b6cdc9",
+        "description": "Unlock hairstyles, tattoos and accessories at the original shops. Back up your save before playing.",
+        "german": "Schaltet Frisuren, Tattoos und Accessoires in den Läden frei. Sichere vor dem Spielen deinen Spielstand.",
+        "image": "https://raw.githubusercontent.com/iMex6K/ExtendedShops/v1.2.1/docs/images/readme/banner.jpg"
+      },
+      "requires": "letilav0/VISE",
+      "copy": [
+        {"from": "bin/plugins/", "to": "bin/plugins/"},
+        {"from": "bin/scripts/", "to": "bin/scripts/"}
+      ]
+    },
+    {
+      "repo": "seven/homestead",
+      "category": "Story",
+      "asset": "Homestead-0.2.0-rc.18.zip",
+      "strip": 0,
+      "package": {
+        "title": "Homestead",
+        "tag": "v0.2.0-rc.18",
+        "url": "https://git.gtahub.st/seven/homestead/releases/download/v0.2.0-rc.18/Homestead-0.2.0-rc.18.zip",
+        "bytes": 65949209,
+        "sha256": "6d6d92d82ed1a35d8d3c01b6a51cddf785282aadc47f1e878ea0442bc7b541b9",
+        "description": "Buy and furnish homes. Look for the H on the in-game phone in free roam. Back up your saves first.",
+        "german": "Kaufe und möbliere Häuser. Öffne im freien Spiel das H auf dem Handy. Sichere vorher deine Spielstände.",
+        "image": "https://git.gtahub.st/seven/homestead/raw/tag/v0.2.0-rc.18/assets/homestead-dark.png"
+      },
+      "copy": [
+        {"from": "homestead.dll", "to": "local/"},
+        {"from": "Homestead/", "to": "local/Homestead/"}
+      ]
+    },
+    {
+      "repo": "c4k3ss/GTA-VI-Spotify-Radio",
+      "category": "Audio",
+      "asset": "vi_radio.zip",
+      "strip": 0,
+      "package": {
+        "title": "GTA VI Spotify Radio",
+        "tag": "v0.3.2",
+        "url": "https://github.com/c4k3ss/GTA-VI-Spotify-Radio/releases/download/v0.3.2/vi_radio.zip",
+        "bytes": 491619,
+        "sha256": "584084a054447be11c2feeaf8acf4b81c7b57125a613427e28ec0c5fa742300a",
+        "description": "Select Spotify on the radio wheel. Requires the Windows Spotify desktop app. The mod updates itself by default.",
+        "german": "Wähle Spotify im Radio aus. Die Spotify-Desktop-App für Windows wird benötigt. Die Mod aktualisiert sich standardmäßig selbst.",
+        "image": "https://raw.githubusercontent.com/c4k3ss/GTA-VI-Spotify-Radio/v0.3.2/docs/images/screenshot-1.png"
+      },
+      "copy": [
+        {"from": "vi_radio.asi", "to": "local/"}
+      ]
+    },
+    {
+      "repo": "ACDevkit/Kerosene",
+      "category": "Trainer",
+      "asset": "Kerosene-0.13.5-alpha-larp.zip",
+      "strip": 0,
+      "package": {
+        "title": "Kerosene",
+        "tag": "v0.13.5-alpha",
+        "url": "https://github.com/ACDevkit/Kerosene/releases/download/v0.13.5-alpha/Kerosene-0.13.5-alpha-larp.zip",
+        "bytes": 9632150,
+        "sha256": "4b45ec4afcd5e666e7fafe6f1897ec344801c5c8ebd1540f3af5f7274aa3d30e",
+        "description": "Open the story mode menu with F4. Uses the shared ViceHook loader without a second XInput proxy.",
+        "german": "Öffne das Story-Menü mit F4. Verwendet den gemeinsamen ViceHook-Loader ohne zusätzlichen XInput-Proxy."
+      },
+      "requires": "0x000NULL/vicehook",
+      "copy": [
+        {"from": "mods/Kerosene.asi", "to": "local/"},
+        {"from": "mods/Kerosene/", "to": "local/Kerosene/"}
+      ]
+    },
+    {
+      "repo": "Cosatal/Mandy-love",
+      "category": "Character",
+      "asset": "Mandy-love-323a83d026.zip",
+      "strip": 1,
+      "package": {
+        "title": "Mandy Love",
+        "tag": "323a83d026",
+        "url": "https://codeload.github.com/Cosatal/Mandy-love/zip/323a83d0262cc0ab19e86b30103f1e7405a3ce05",
+        "bytes": 901687,
+        "sha256": "e4d0d6d94ba3f1716faa1ed0c076190c3a163fc58cbfa9987d8a5dfb8e12afc7",
+        "description": "Play as Mandy. Use only one protagonist swap at a time. Settings are in protagonist-swap.ini.",
+        "german": "Spiele als Mandy. Aktiviere nur einen Charaktertausch gleichzeitig. Die Einstellungen liegen in protagonist-swap.ini."
+      },
+      "requires": "letilav0/VISE",
+      "exclusive": "protagonist",
+      "copy": [
+        {"from": "mod/mandy-love.asi", "to": "bin/plugins/"}
+      ]
+    },
+    {
+      "repo": "Cosatal/Vicky-Love",
+      "category": "Character",
+      "asset": "Vicky-Love-3d1e95f72e.zip",
+      "strip": 1,
+      "package": {
+        "title": "Vicky Love",
+        "tag": "3d1e95f72e",
+        "url": "https://codeload.github.com/Cosatal/Vicky-Love/zip/3d1e95f72eb22fc110461c545ce6f67838c949cd",
+        "bytes": 3281436,
+        "sha256": "a4807780ed6908a26263d5220030fb8f3896c0697398c67798d0edfda87c5f42",
+        "description": "Play as Vicky. Use only one protagonist swap at a time. Settings are in protagonist-swap.ini.",
+        "german": "Spiele als Vicky. Aktiviere nur einen Charaktertausch gleichzeitig. Die Einstellungen liegen in protagonist-swap.ini.",
+        "image": "https://raw.githubusercontent.com/Cosatal/Vicky-Love/3d1e95f72eb22fc110461c545ce6f67838c949cd/docs/vicky-cutscene.png"
+      },
+      "requires": "letilav0/VISE",
+      "exclusive": "protagonist",
+      "copy": [
+        {"from": "mod/vicky-love.asi", "to": "bin/plugins/"}
+      ]
+    },
+    {
+      "repo": "Modmee/modmee-character-editor",
+      "category": "Character",
+      "asset": "ModmeeCharacterEditor-0.38.5-Universal.zip",
+      "strip": 0,
+      "package": {
+        "title": "Modmee Character Editor",
+        "tag": "v0.38.5",
+        "url": "https://github.com/Modmee/modmee-character-editor/releases/download/v0.38.5/ModmeeCharacterEditor-0.38.5-Universal.zip",
+        "bytes": 12658272,
+        "sha256": "ca569c679c77f5002896ae16a0dfd9e66a42f8e0f6866df79c3ac27e41d73ab0",
+        "description": "Edit outfits and appearance in free roam with F5. Includes the editor plugin and its data. Optional creation tools are separate.",
+        "german": "Passe Kleidung und Aussehen im freien Spiel mit F5 an. Enthält das Editor-Plugin und seine Daten. Zusatzwerkzeuge sind separat erhältlich.",
+        "image": "https://raw.githubusercontent.com/Modmee/modmee-character-editor/v0.38.5/assets/banner.png"
+      },
+      "requires": "letilav0/VISE",
+      "copy": [
+        {"from": "payload/editor/plugins/", "to": "bin/plugins/"}
+      ]
+    },
+    {
+      "repo": "Agnaren/agiis-euphoria",
+      "category": "Gameplay",
+      "asset": "Agiis-Euphoria-v7.5.2.zip",
+      "strip": 0,
+      "package": {
+        "title": "Agii's Euphoria",
+        "tag": "v7.5.2",
+        "url": "https://github.com/Agnaren/agiis-euphoria/releases/download/v7.5.2/Agiis-Euphoria-v7.5.2.zip",
+        "bytes": 84623,
+        "sha256": "0fdcc2ef8db70b5a06110940a72dceb557af63cdde4efc5cfbd26c246e539730",
+        "description": "Adjust reactions and ragdoll physics in the VISE script menu. F1 may also toggle the U6 overlay.",
+        "german": "Passe Reaktionen und Ragdoll-Physik im VISE-Skriptmenü an. F1 kann auch das U6-Overlay umschalten."
+      },
+      "requires": "letilav0/VISE",
+      "copy": [
+        {"from": "scripts/agiis_euphoria.luau", "to": "bin/scripts/"}
+      ]
+    },
+    {
+      "repo": "0x000NULL/vicehook",
+      "category": "Script hook",
+      "asset": "ViceHook-0.15.0-windows-x64.zip",
+      "strip": 0,
+      "package": {
+        "title": "ViceHook",
+        "tag": "v0.15.0",
+        "url": "https://github.com/0x000NULL/vicehook/releases/download/v0.15.0/ViceHook-0.15.0-windows-x64.zip",
+        "bytes": 8767407,
+        "sha256": "5f35da6a9e4788bd4fc4a3ece8a729143221390f12138390295e70a8fda650ca",
+        "description": "Standalone loader for ASI mods such as Kerosene. Installs the hook only, without ViceMenu. Use separately from VISE.",
+        "german": "Eigenständiger Loader für ASI-Mods wie Kerosene. Installiert den Hook ohne ViceMenu. Getrennt von VISE verwenden.",
+        "image": "https://raw.githubusercontent.com/0x000NULL/vicehook/v0.15.0/assets/social-preview.png"
+      },
+      "exclusive": "loader",
+      "copy": [
+        {"from": "bin/ViceHook.dll", "to": "local/"}
+      ]
+    },
+    {
+      "repo": "Matotoru/LootGoblinTracker",
+      "category": "Companion",
+      "asset": "LootGoblinTracker-Portable.zip",
+      "strip": 0,
+      "package": {
+        "title": "LootGoblin Tracker",
+        "tag": "v1.5.1",
+        "url": "https://github.com/Matotoru/LootGoblinTracker/releases/download/v1.5.1/LootGoblinTracker-Portable.zip",
+        "bytes": 115964364,
+        "sha256": "42b6256cd16bf36b7c7ad03910ae4fcca81334cdd04bc8c39e9929c0b2867271",
+        "description": "Portable map and checklist. Open the folder under Installed and run LootGoblinTracker.exe. Configure sync in Setup. The author lists VODKA and LARPCity. U6 live sync is unverified.",
+        "german": "Portable Karte und Checkliste. Öffne unter Installiert den Ordner und starte LootGoblinTracker.exe. Richte die Synchronisierung im Setup ein. Der Autor nennt VODKA und LARPCity. U6-Live-Sync ist ungeprüft.",
+        "image": "https://raw.githubusercontent.com/Matotoru/LootGoblinTracker/v1.5.1/media/map.jpg"
+      },
+      "copy": [
+        {"from": "LootGoblinTracker-Portable/", "to": "tools/LootGoblinTracker/"}
+      ]
+    },
+    {
+      "repo": "Derksniff/gta6-sprint-indoors-hotel-fast-travel",
+      "category": "Gameplay",
+      "asset": "SprintIndoorsHotelFastTravel-1.0.1.zip",
+      "strip": 0,
+      "package": {
+        "title": "Sprint Indoors & Hotel Fast Travel",
+        "tag": "v1.0.1",
+        "url": "https://gitlab.com/api/v4/projects/90250370/packages/generic/sprint-indoors-hotel-fast-travel/1.0.1/SprintIndoorsHotelFastTravel-1.0.1.zip",
+        "bytes": 348925,
+        "sha256": "279e28175d9ac1424323a23259890f8e656759dc32e15b399ca5f29d84285fb5",
+        "description": "Sprint inside buildings and use hotel fast travel with Ctrl + F. Existing INI files are kept.",
+        "german": "Sprinte in Gebäuden und nutze die Hotel-Schnellreise mit Strg + F. Vorhandene INI-Dateien bleiben erhalten.",
+        "image": "https://gitlab.com/Derksniff/gta6-sprint-indoors-hotel-fast-travel/-/raw/v1.0.1/docs/images/floor-menu.jpg"
+      },
+      "requires": "0x000NULL/vicehook",
+      "copy": [
+        {"from": "manual-install/mods/SprintIndoorsHotelFastTravel.asi", "to": "local/"},
+        {"from": "manual-install/mods/SprintIndoorsHotelFastTravel.ini", "to": "local/", "keep": true},
+        {"from": "manual-install/mods/SprintIndoorsHotelFastTravel-hotels.ini", "to": "local/", "keep": true}
+      ]
+    }
+  ]
+}

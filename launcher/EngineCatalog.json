@@ -1,0 +1,44 @@
+[
+  {
+    "id": "u6",
+    "name": "Ultimate 6",
+    "kind": "u6",
+    "folder": "Ultimate 6",
+    "summary": "Our own engine with the Ultimate 6 rendering work. Default for single player and the engine SixM multiplayer always uses.|Unsere eigene Engine mit den Ultimate-6-Umbauten. Standard für den Einzelspieler und die Engine, die der SixM-Multiplayer immer nutzt."
+  },
+  {
+    "id": "lmb",
+    "name": "LMB",
+    "kind": "lmb",
+    "folder": "lmb",
+    "repo": "larp-more-better/larp-more-better",
+    "asset": "^(larp-more-better-v[0-9][0-9.]*-universal|LarpMoreBetter-[0-9][0-9A-Za-z.-]*)\\.zip$",
+    "checksums": "^(larp-more-better-v[0-9][0-9.]*-SHA256SUMS|LarpMoreBetter-[0-9][0-9A-Za-z.-]*\\.SHA256SUMS)\\.txt$",
+    "strip": 1,
+    "keep": ["data", "cache-v06", "logs", "game-dir.txt", "options.ini", "bindings.ini", "env.ini", "lmb.toml", "settings-backup"],
+    "summary": "larp-more-better, the original package Ultimate 6 is built on. Starts with its own launch script and presets.|larp-more-better, das Originalpaket, auf dem Ultimate 6 aufbaut. Startet mit seinem eigenen Startskript und seinen Voreinstellungen."
+  },
+  {
+    "id": "vodka",
+    "name": "VODKA",
+    "kind": "vodka",
+    "folder": "vodka",
+    "repo": "skuza-oss/vodka",
+    "asset": "^vodka-win64\\.zip$",
+    "checksums": "^SHA256SUMS\\.txt$",
+    "strip": 0,
+    "keep": ["data", "cache", "mods", "dlss", "streamline", "fsr", "mfg", "xess", "sdl3", "vodka-portable.txt", "launcher-config.json", "profiles"],
+    "summary": "VODKA by skuza, a separate D3D12 compatibility layer with its own optimizations. Gets Microsoft's Direct3D 12 runtime it needs automatically.|VODKA von skuza, eine eigenständige D3D12-Kompatibilitätsschicht mit eigenen Optimierungen. Die benötigte Direct3D-12-Laufzeit von Microsoft wird automatisch mitinstalliert."
+  },
+  {
+    "id": "fidelity",
+    "name": "Fidelity",
+    "kind": "fidelity",
+    "folder": "fidelity",
+    "repo": "808squigg/Fidelity",
+    "asset": "^Fidelity-v1\\.2\\.0-UPDATE\\.zip$",
+    "strip": 1,
+    "keep": ["data", "cache", "logs", "options.ini", "controls.ini", "game-dir.txt", "fidelity.ini", "mods"],
+    "summary": "Fidelity by 808squigg. Includes the required LarpCity 1.3.0 base. F9 changes the overlay. F10 opens settings. The first runs can stutter as shaders compile.|Fidelity von 808squigg. Die benötigte LarpCity-Basis 1.3.0 wird mitinstalliert. F9 wechselt das Overlay. F10 öffnet die Einstellungen. Die ersten Starts können beim Shaderbau ruckeln."
+  }
+]

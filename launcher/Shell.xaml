@@ -1,0 +1,661 @@
+<Window x:Class="Coast.Shell" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="clr-namespace:Coast" Title="Ultimate 6 Launcher" Width="1280" Height="800" MinWidth="580" MinHeight="420"
+    WindowStartupLocation="CenterScreen" WindowStyle="None" Foreground="#FFFAFE" Background="#190E20"
+    FontFamily="{DynamicResource Body}" FontSize="18" TextOptions.TextFormattingMode="Ideal"
+    PreviewKeyDown="KeyPress" Closing="ClosingApp">
+  <WindowChrome.WindowChrome>
+    <WindowChrome CaptionHeight="32" ResizeBorderThickness="6" GlassFrameThickness="0" UseAeroCaptionButtons="False"/>
+  </WindowChrome.WindowChrome>
+  <Window.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="Theme.xaml"/></ResourceDictionary.MergedDictionaries>
+      <Geometry x:Key="BugIcon">M7.6 4.6 A2.9 2.9 0 0 1 13.4 4.6 M6 7 H15 V12.5 A4.5 4.5 0 0 1 6 12.5 Z M10.5 7 V17 M2.5 9 L6 10 M18.5 9 L15 10 M2.5 15 L6.3 13.6 M18.5 15 L14.7 13.6</Geometry>
+      <!-- An engine to pick: the same accent bar and selection fill as a settings row. -->
+      <Style x:Key="EngineCard" TargetType="Button">
+        <Setter Property="Foreground" Value="{DynamicResource White}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource KeyFocus}"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Grid Background="Transparent">
+                <Border x:Name="Fill" Background="{TemplateBinding Background}" BorderBrush="#30FFFFFF" BorderThickness="1"/>
+                <Border x:Name="Accent" Width="3" HorizontalAlignment="Left" Background="Transparent"/>
+                <ContentPresenter Margin="16,8,10,9" VerticalAlignment="Center"/>
+              </Grid>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Fill" Property="Background" Value="#16FFFFFF"/>
+                </Trigger>
+                <Trigger Property="Tag" Value="active">
+                  <Setter TargetName="Fill" Property="Background" Value="{DynamicResource Selection}"/>
+                  <Setter TargetName="Fill" Property="BorderBrush" Value="Transparent"/>
+                  <Setter TargetName="Accent" Property="Background" Value="{DynamicResource RowAccent}"/>
+                  <Setter Property="Foreground" Value="{DynamicResource SelectionInk}"/>
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+      <Style x:Key="EngineStep" TargetType="Button" BasedOn="{StaticResource Icon}">
+        <Setter Property="Width" Value="44"/>
+        <Setter Property="Height" Value="Auto"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <Setter Property="Background" Value="#13FF78AB"/>
+        <Setter Property="BorderBrush" Value="#52FF78AB"/>
+        <Setter Property="Foreground" Value="{DynamicResource Pink}"/>
+        <Style.Triggers>
+          <Trigger Property="IsMouseOver" Value="True">
+            <Setter Property="BorderBrush" Value="{DynamicResource Pink}"/>
+            <Setter Property="Background" Value="#2CFF78AB"/>
+          </Trigger>
+        </Style.Triggers>
+      </Style>
+      <!-- An on/off switch, as the advanced view's: used by the bug report. -->
+      <Style x:Key="Switch" TargetType="ToggleButton">
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Foreground" Value="{DynamicResource White}"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource KeyFocus}"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ToggleButton">
+              <StackPanel Orientation="Horizontal" Background="Transparent">
+                <Border x:Name="Track" Background="#55FFFFFF" Width="34" Height="18" CornerRadius="9" VerticalAlignment="Center">
+                  <Ellipse x:Name="Thumb" Width="12" Height="12" Fill="White" Margin="3,0" HorizontalAlignment="Left"/>
+                </Border>
+                <ContentPresenter VerticalAlignment="Center" Margin="11,0,0,0"/>
+              </StackPanel>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Track" Property="Background" Value="#77FFFFFF"/></Trigger>
+                <Trigger Property="IsChecked" Value="True">
+                  <Setter TargetName="Track" Property="Background" Value="{DynamicResource Pink}"/>
+                  <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right"/>
+                  <Setter TargetName="Thumb" Property="Fill" Value="#19101B"/>
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+    </ResourceDictionary>
+  </Window.Resources>
+  <Grid x:Name="Layout" Background="Transparent" ClipToBounds="True" PreviewMouseWheel="Wheel">
+    <ui:Cover IsHitTestVisible="False" RenderOptions.BitmapScalingMode="HighQuality"/>
+    <Border Background="{DynamicResource SkyTint}" IsHitTestVisible="False"/>
+    <Border Background="{DynamicResource Horizon}" IsHitTestVisible="False"/>
+    <Grid x:Name="Stage">
+        <Grid.LayoutTransform><ScaleTransform x:Name="UiScale"/></Grid.LayoutTransform>
+        <Grid.RowDefinitions>
+          <RowDefinition x:Name="HeaderHeight" Height="116"/>
+          <RowDefinition/>
+          <RowDefinition x:Name="FooterHeight" Height="124"/>
+        </Grid.RowDefinitions>
+        <Grid x:Name="Sidebar" Grid.RowSpan="3" HorizontalAlignment="Left" Width="166" SizeChanged="ClipSidebar"
+              Background="{DynamicResource RailSky}">
+          <Grid.LayoutTransform><ScaleTransform x:Name="SidebarScale"/></Grid.LayoutTransform>
+          <Grid.Resources>
+            <Geometry x:Key="CupOutline">M10,1 H156 V25 L146,35 H10 Z</Geometry>
+            <Style x:Key="SidebarTab" TargetType="Button" BasedOn="{StaticResource Tab}">
+              <Setter Property="Background" Value="Transparent"/>
+              <Setter Property="BorderThickness" Value="0"/>
+              <Setter Property="Padding" Value="16,0,0,0"/>
+              <Setter Property="Margin" Value="0,6,12,0"/>
+              <Setter Property="Height" Value="34"/>
+              <Setter Property="FontSize" Value="15"/>
+              <Setter Property="FontFamily" Value="{StaticResource Body}"/>
+              <Setter Property="FontWeight" Value="Medium"/>
+              <Setter Property="Template">
+                <Setter.Value>
+                  <ControlTemplate TargetType="Button">
+                    <Grid Background="Transparent">
+                      <Path Fill="{TemplateBinding Background}" Stretch="Fill" Data="M0 0 H154 L148 34 H0 Z"/>
+                      <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Left" Margin="{TemplateBinding Padding}"/>
+                    </Grid>
+                  </ControlTemplate>
+                </Setter.Value>
+              </Setter>
+            </Style>
+            <Style x:Key="SidebarIcon" TargetType="Path">
+              <Setter Property="Width" Value="20"/>
+              <Setter Property="Height" Value="20"/>
+              <Setter Property="Margin" Value="0,0,11,0"/>
+              <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+              <Setter Property="StrokeThickness" Value="1.45"/>
+              <Setter Property="StrokeLineJoin" Value="Round"/>
+              <Setter Property="StrokeStartLineCap" Value="Round"/>
+              <Setter Property="StrokeEndLineCap" Value="Round"/>
+              <Setter Property="VerticalAlignment" Value="Center"/>
+            </Style>
+          </Grid.Resources>
+          <Grid x:Name="ArtPanel" Margin="0,189,0,211" MaxHeight="176" VerticalAlignment="Bottom"
+                ClipToBounds="True" IsHitTestVisible="False" RenderOptions.BitmapScalingMode="HighQuality">
+            <Grid.OpacityMask>
+              <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                <!-- Ease in over the skyline, leaving the foreground at full contrast. -->
+                <GradientStop Color="#00FFFFFF"/>
+                <GradientStop Color="#09FFFFFF" Offset=".065"/>
+                <GradientStop Color="#25FFFFFF" Offset=".14"/>
+                <GradientStop Color="#65FFFFFF" Offset=".23"/>
+                <GradientStop Color="#B3FFFFFF" Offset=".32"/>
+                <GradientStop Color="#E9FFFFFF" Offset=".41"/>
+                <GradientStop Color="White" Offset=".51"/>
+              </LinearGradientBrush>
+            </Grid.OpacityMask>
+            <Border>
+              <Border.OpacityMask>
+                <LinearGradientBrush StartPoint="0,.68" EndPoint="0,.96">
+                  <GradientStop Color="White"/>
+                  <GradientStop Color="#00FFFFFF" Offset="1"/>
+                </LinearGradientBrush>
+              </Border.OpacityMask>
+              <Border.Style>
+                <Style TargetType="Border">
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding Source,ElementName=SidebarArt}" Value="{x:Null}">
+                      <Setter Property="Background">
+                        <Setter.Value>
+                          <ImageBrush ImageSource="{x:Static ui:Cover.BackgroundImage}" Stretch="UniformToFill"
+                                      Viewbox=".59,.45,.29,.48" ViewboxUnits="RelativeToBoundingBox"/>
+                        </Setter.Value>
+                      </Setter>
+                      <Setter Property="Opacity" Value=".38"/>
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Border.Style>
+            </Border>
+            <Image x:Name="SidebarArt" Stretch="UniformToFill" VerticalAlignment="Bottom">
+              <Image.OpacityMask>
+                <LinearGradientBrush StartPoint=".997,.377" EndPoint=".869,.441">
+                  <GradientStop Color="#00FFFFFF"/>
+                  <GradientStop Color="#30FFFFFF" Offset=".29"/>
+                  <GradientStop Color="#CEFFFFFF" Offset=".71"/>
+                  <GradientStop Color="White" Offset="1"/>
+                </LinearGradientBrush>
+              </Image.OpacityMask>
+            </Image>
+            <Border Background="{DynamicResource ArtVeil}"/>
+          </Grid>
+          <StackPanel VerticalAlignment="Top">
+            <ui:Wordmark x:Name="Brand" Height="60" Margin="14,0" IsHitTestVisible="False"/>
+            <Button x:Name="LauncherTab" Margin="0,12,12,0" Style="{StaticResource SidebarTab}" Click="OpenLauncher" Tag="active" AutomationProperties.Name="Launcher">
+              <StackPanel Orientation="Horizontal">
+                <Path Style="{StaticResource SidebarIcon}" Data="M6 4 H14 Q17 4 17.8 8 L19 14 C19.6 17 17 18 15 16 L12.8 13.5 H7.2 L5 16 C3 18 .4 17 1 14 L2.2 8 Q3 4 6 4 Z M4.7 8.8 H8.3 M6.5 7 V10.6 M12.1 9.6 H12.3 M14.3 7.5 H14.5"/>
+                <TextBlock Text="Launcher" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button x:Name="Multiplayer" Style="{StaticResource SidebarTab}" Click="OpenOnline" AutomationProperties.Name="Multiplayer">
+              <StackPanel Orientation="Horizontal">
+                <Path Style="{StaticResource SidebarIcon}" Data="M1.8 10 A8.2 8.2 0 1 1 18.2 10 A8.2 8.2 0 1 1 1.8 10 Z M10 1.8 C5 6 5 14 10 18.2 C15 14 15 6 10 1.8 Z M2.3 7.5 H17.7 M2.3 12.5 H17.7"/>
+                <TextBlock Text="Multiplayer" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button x:Name="ModsTab" Style="{StaticResource SidebarTab}" Click="OpenMods" AutomationProperties.Name="Mods">
+              <StackPanel Orientation="Horizontal">
+                <Path Style="{StaticResource SidebarIcon}" Data="M2.5 6.5 H7 C6.4 2.6 12.6 2.6 12 6.5 H16.5 V10.5 C20.4 9.9 20.4 16.1 16.5 15.5 V18.5 H2.5 Z"/>
+                <TextBlock Text="Mods" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+          </StackPanel>
+          <StackPanel VerticalAlignment="Bottom" Background="{DynamicResource RailFoot}">
+            <Button x:Name="ReportButton" Height="Auto" Padding="0" BorderThickness="0" FontWeight="Normal" Foreground="{DynamicResource White}"
+                    HorizontalContentAlignment="Stretch" Click="ReportClick" AutomationProperties.Name="Report a bug">
+              <Grid Height="38">
+                <Border x:Name="ReportDivider" Margin="14,0" Height="1" VerticalAlignment="Bottom" Background="{DynamicResource RailEdge}"/>
+                <Path Margin="14,0,0,0" Width="15" Height="15" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Center"
+                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.25" StrokeLineJoin="Round"
+                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                      Data="{StaticResource BugIcon}"/>
+                <TextBlock x:Name="ReportLabel" Margin="36,0,10,0" FontSize="13" FontWeight="Medium" VerticalAlignment="Center"/>
+              </Grid>
+            </Button>
+            <ToggleButton x:Name="NightSwitch" Height="38" PreviewKeyDown="ThemeKey"
+                          FocusVisualStyle="{StaticResource KeyFocus}" Cursor="Hand" Foreground="{DynamicResource White}">
+              <ToggleButton.Template>
+                <ControlTemplate TargetType="ToggleButton">
+                  <Grid x:Name="SwitchField" Background="Transparent">
+                    <Border Margin="14,0" BorderBrush="{DynamicResource RailEdge}" BorderThickness="0,0,0,1"/>
+                    <Path Margin="14,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
+                          Data="M 7,1 A 7,7 0 1 0 15,10 A 6.4,6.4 0 0 1 7,1 Z"
+                          Stroke="{TemplateBinding Foreground}" StrokeThickness="1.25" StrokeLineJoin="Round"/>
+                    <ContentPresenter VerticalAlignment="Center" Margin="36,0,45,0"/>
+                    <Border x:Name="Track" Background="#55FFFFFF" Width="26" Height="14" CornerRadius="7"
+                            HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0">
+                      <Ellipse x:Name="Thumb" Width="10" Height="10" Fill="White" Margin="2,0" HorizontalAlignment="Left"/>
+                    </Border>
+                  </Grid>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                      <Setter TargetName="SwitchField" Property="Background" Value="#16FFFFFF"/>
+                    </Trigger>
+                    <Trigger Property="IsChecked" Value="True">
+                      <Setter TargetName="Track" Property="Background" Value="{DynamicResource Pink}"/>
+                      <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right"/>
+                      <Setter TargetName="Thumb" Property="Fill" Value="#19101B"/>
+                    </Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </ToggleButton.Template>
+              <TextBlock x:Name="NightLabel" FontSize="13" FontWeight="Medium" VerticalAlignment="Center"/>
+            </ToggleButton>
+            <Button x:Name="UpdateButton" Height="43" Padding="14,0" BorderThickness="0" FontWeight="Normal"
+                    HorizontalContentAlignment="Stretch" Click="UpdateClick" ToolTipService.ShowOnDisabled="True">
+              <DockPanel>
+                <Path DockPanel.Dock="Right" Data="M13.5 5.5 A6.4 6.4 0 1 0 13.5 10 M13.5 1.5 V5.5 H9.5" Margin="8,0,1,0"
+                      Stroke="#F9C3DF" StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                      StrokeLineJoin="Round" Width="15" Height="16" VerticalAlignment="Center"/>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock x:Name="UpdateTitle" Foreground="White" FontSize="13" FontWeight="Medium"/>
+                  <TextBlock x:Name="UpdateStatus" FontSize="11" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
+                </StackPanel>
+              </DockPanel>
+            </Button>
+            <Button x:Name="FluxerButton" Height="36" Margin="0,0,0,6" Padding="0" BorderThickness="0"
+                    Click="JoinFluxer" FontWeight="Medium" FontSize="13" Foreground="#FAF7FF">
+              <Button.Template>
+                <ControlTemplate TargetType="Button">
+                  <Grid Background="Transparent">
+                    <Path Data="{StaticResource CupOutline}" Stroke="#D5ADA1FF" StrokeThickness="1" StrokeLineJoin="Round">
+                      <Path.Fill>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                          <GradientStop Color="#556C66F4"/>
+                          <GradientStop Color="#258F72F3" Offset="1"/>
+                        </LinearGradientBrush>
+                      </Path.Fill>
+                    </Path>
+                    <Path x:Name="Highlight" Data="{StaticResource CupOutline}" Fill="#24BEB7FF" Opacity="0"/>
+                    <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                  </Grid>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Highlight" Property="Opacity" Value="1"/></Trigger>
+                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Highlight" Property="Opacity" Value="1"/></Trigger>
+                    <Trigger Property="IsPressed" Value="True"><Setter TargetName="Highlight" Property="Fill" Value="#380D0823"/></Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </Button.Template>
+              <StackPanel x:Name="FluxerContent" Orientation="Horizontal">
+                <Canvas Width="18" Height="16" Margin="0,0,8,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                  <Path Fill="#F5F1FF" Data="M3 1 H15 Q18 1 18 4 V10 Q18 13 15 13 H8 L3 16 V13 Q0 13 0 10 V4 Q0 1 3 1 Z"/>
+                  <Path Stroke="#544499" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                        Data="M5 7 H5.1 M9 7 H9.1 M13 7 H13.1"/>
+                </Canvas>
+                <TextBlock x:Name="FluxerLabel" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Grid x:Name="Coffee" Height="50" Background="Transparent" Cursor="Hand" Focusable="True" FocusVisualStyle="{StaticResource KeyFocus}"
+                  AutomationProperties.Name="Buy me a Ko-fi" MouseLeftButtonUp="CoffeeClick" KeyDown="CoffeeKey">
+              <Path Data="{StaticResource CupOutline}" Stroke="#CCEF88BA" StrokeThickness="1" StrokeLineJoin="Round">
+                <Path.Fill>
+                  <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#44FF70AA"/>
+                    <GradientStop Color="#19FF70AA" Offset="1"/>
+                  </LinearGradientBrush>
+                </Path.Fill>
+              </Path>
+              <!-- One short light travels along the outline: a blurred bloom under a crisp core. -->
+              <Path x:Name="CoffeeHalo" Data="{StaticResource CupOutline}" StrokeThickness="6" StrokeLineJoin="Round" IsHitTestVisible="False">
+                <Path.Effect><BlurEffect Radius="7" KernelType="Gaussian"/></Path.Effect>
+              </Path>
+              <Path x:Name="CoffeeGlint" Data="{StaticResource CupOutline}" StrokeThickness="1.5" StrokeLineJoin="Round" IsHitTestVisible="False"/>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,14">
+                <Viewbox Width="19" Height="16" VerticalAlignment="Center" Margin="0,0,8,0">
+                  <Canvas Width="34" Height="27">
+                    <Path Stroke="White" StrokeThickness="3" Data="M22,4 L27,4 C35,4 35,16 25,16 L21,16"/>
+                    <Path Fill="White" Data="M1,2 H26 V15 Q26,24 16,24 H11 Q1,24 1,15Z"/>
+                    <Path Fill="#FC508E" Data="M13,19 L7,13 C3,8 9,4 13,9 C17,4 23,8 19,13Z"/>
+                  </Canvas>
+                </Viewbox>
+                <TextBlock Text="Buy me a Ko-fi" FontSize="13" FontWeight="Medium" VerticalAlignment="Center" Foreground="#FFF1FA"/>
+              </StackPanel>
+            </Grid>
+          </StackPanel>
+        </Grid>
+        <StackPanel x:Name="Modes" HorizontalAlignment="Left" VerticalAlignment="Top" WindowChrome.IsHitTestVisibleInChrome="True">
+          <Grid x:Name="TitleBand">
+            <TextBlock x:Name="SettingsTitle" Style="{StaticResource Heading}" FontSize="30"/>
+          </Grid>
+          <StackPanel Orientation="Horizontal" x:Name="CategoryStrip">
+            <Button x:Name="Simple" Style="{StaticResource Tab}" Click="ChooseSimple"/>
+            <StackPanel x:Name="Navigation" Orientation="Horizontal"/>
+          </StackPanel>
+        </StackPanel>
+        <StackPanel x:Name="WindowButtons" Panel.ZIndex="3" HorizontalAlignment="Right" VerticalAlignment="Top" Orientation="Horizontal" Margin="0,14,12,0" WindowChrome.IsHitTestVisibleInChrome="True">
+          <Button Style="{StaticResource Caption}" x:Name="MinButton" Content="&#xE921;" Click="Minimize"/>
+          <Button Style="{StaticResource Caption}" x:Name="Zoom" Content="&#xE922;" Click="Maximize" />
+          <Button Style="{StaticResource Caption}" x:Name="CloseButton" Content="&#xE8BB;" Click="Exit"/>
+        </StackPanel>
+        <Grid x:Name="MainPanel" Grid.Row="1" Width="734" HorizontalAlignment="Left" VerticalAlignment="Top">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition x:Name="HeadingHeight" Height="132"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition x:Name="HintHeight" Height="60"/>
+          </Grid.RowDefinitions>
+          <StackPanel x:Name="EnginePanel" Margin="0,0,22,0" Visibility="Collapsed">
+            <Grid x:Name="EngineHead" Height="58">
+              <TextBlock x:Name="EngineTitle" Style="{StaticResource Heading}" FontSize="30"/>
+            </Grid>
+            <Grid x:Name="EngineStrip" Height="74" Margin="0,0,0,18" PreviewMouseWheel="EngineWheel">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <Button x:Name="EnginePrevious" Style="{StaticResource EngineStep}" Margin="0,0,12,0"
+                      Visibility="Collapsed" Click="PageEngines">
+                <Path Data="M10,1 L2,10 L10,19" StrokeThickness="2.4" StrokeLineJoin="Round"
+                      Stroke="{Binding Foreground, ElementName=EnginePrevious}" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+              </Button>
+              <Canvas x:Name="EngineCards" Grid.Column="1" ClipToBounds="True" SizeChanged="ResizeEngineCards"/>
+              <Button x:Name="EngineNext" Grid.Column="2" Style="{StaticResource EngineStep}" Margin="12,0,0,0"
+                      Visibility="Collapsed" Click="PageEngines">
+                <Path Data="M2,1 L10,10 L2,19" StrokeThickness="2.4" StrokeLineJoin="Round"
+                      Stroke="{Binding Foreground, ElementName=EngineNext}" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+              </Button>
+            </Grid>
+          </StackPanel>
+          <Grid Grid.Row="1" Margin="0,0,22,0">
+            <TextBlock x:Name="TitleText" Style="{StaticResource Heading}" FontSize="30"/>
+            <Border x:Name="SearchBox" HorizontalAlignment="Left" Width="501" Height="57" Background="{DynamicResource SearchFill}" BorderBrush="#9AFFC8E0" BorderThickness="1" CornerRadius="0" Visibility="Collapsed">
+              <DockPanel Margin="16,0,5,0">
+                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE721;" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <Button DockPanel.Dock="Right" x:Name="SearchClose" Style="{StaticResource Icon}" Foreground="White" Content="&#xE711;" Click="Clear"/>
+                <Grid>
+                  <TextBlock x:Name="Placeholder" Foreground="#E8CEDE" VerticalAlignment="Center"/>
+                  <TextBox x:Name="Search" FontSize="20" Padding="0" Foreground="White" Background="Transparent" BorderThickness="0" CaretBrush="#FF98CA" VerticalContentAlignment="Center" TextChanged="SearchChanged"/>
+                </Grid>
+              </DockPanel>
+            </Border>
+          </Grid>
+          <ScrollViewer Grid.Row="2" x:Name="Scroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
+                        CanContentScroll="False" Focusable="False" PanningMode="VerticalOnly" ScrollChanged="ScrollChanged"
+                        Background="Transparent" BorderThickness="0" Padding="0" Height="354">
+            <ScrollViewer.Resources>
+              <Style TargetType="ScrollBar" BasedOn="{StaticResource Rail}"/>
+            </ScrollViewer.Resources>
+            <StackPanel x:Name="Rows" Width="712" HorizontalAlignment="Left" Focusable="True" KeyboardNavigation.IsTabStop="False" KeyboardNavigation.TabNavigation="Local"/>
+          </ScrollViewer>
+          <TextBlock x:Name="Position" Grid.Row="3" Margin="0,10,0,0" FontSize="21" VerticalAlignment="Center" Foreground="{DynamicResource Muted}"/>
+          <TextBlock x:Name="Hint" Grid.Row="3" Margin="92,4,26,0" TextWrapping="Wrap" Foreground="#FFF1FA" FontSize="16" FontWeight="Medium" VerticalAlignment="Center"/>
+        <Border x:Name="Notice" Grid.Row="3" Margin="0,2,22,0" HorizontalAlignment="Left" VerticalAlignment="Center" MaxWidth="700" Padding="12,3" CornerRadius="0" Background="{DynamicResource Popup}" Visibility="Collapsed" WindowChrome.IsHitTestVisibleInChrome="True">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" x:Name="DismissButton" Click="Dismiss" Style="{StaticResource Icon}" Content="&#xE711;" Height="32" Width="36"/>
+            <Button DockPanel.Dock="Right" Click="Reload" x:Name="ReloadButton" Height="34" Foreground="{DynamicResource Pink}" Visibility="Collapsed"/>
+            <TextBlock x:Name="Message" TextWrapping="Wrap" Foreground="#FFE2F0" FontSize="15" TextTrimming="CharacterEllipsis" MaxHeight="42" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+          </DockPanel>
+        </Border>
+        </Grid>
+        <Border x:Name="InfoPanel" Grid.Row="1" HorizontalAlignment="Left" VerticalAlignment="Top" Width="520" CornerRadius="0"
+                Padding="0" Visibility="Collapsed" IsHitTestVisible="False" ClipToBounds="True">
+          <StackPanel x:Name="InfoBody"/>
+        </Border>
+        <Viewbox x:Name="Tools" Grid.Row="2" StretchDirection="DownOnly" VerticalAlignment="Center" HorizontalAlignment="Left">
+        <StackPanel Orientation="Horizontal">
+          <ToggleButton x:Name="AdvancedSwitch" Cursor="Hand" FocusVisualStyle="{StaticResource KeyFocus}" Foreground="White"
+                        VerticalAlignment="Center" Checked="ToggleAdvanced" Unchecked="ToggleAdvanced">
+            <ToggleButton.Template>
+              <ControlTemplate TargetType="ToggleButton">
+                <StackPanel Orientation="Horizontal" Background="Transparent">
+                  <Border x:Name="Track" Background="#55FFFFFF" Width="34" Height="18" CornerRadius="9" VerticalAlignment="Center">
+                    <Ellipse x:Name="Thumb" Width="12" Height="12" Fill="White" Margin="3,0" HorizontalAlignment="Left"/>
+                  </Border>
+                  <ContentPresenter VerticalAlignment="Center" Margin="11,0,0,0"/>
+                </StackPanel>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Track" Property="Background" Value="#77FFFFFF"/>
+                  </Trigger>
+                  <Trigger Property="IsChecked" Value="True">
+                    <Setter TargetName="Track" Property="Background" Value="{DynamicResource Pink}"/>
+                    <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right"/>
+                    <Setter TargetName="Thumb" Property="Fill" Value="#19101B"/>
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </ToggleButton.Template>
+            <TextBlock x:Name="AdvancedLabel" FontFamily="{StaticResource Display}" FontSize="21"/>
+          </ToggleButton>
+          <Button x:Name="OverlayTool" Style="{StaticResource Command}" Margin="24,0,0,0" Click="Preview">
+            <StackPanel Orientation="Horizontal">
+              <Border CornerRadius="0" BorderThickness="1" BorderBrush="#B8FFF4FF" Padding="9,4" Margin="0,0,12,0">
+                <TextBlock FontFamily="Segoe UI" FontSize="15" Text="F1" FontWeight="SemiBold"/>
+              </Border>
+              <TextBlock x:Name="OverlayLabel" VerticalAlignment="Center" Text="Overlay"/>
+            </StackPanel>
+          </Button>
+          <Button x:Name="ResetTool" Style="{StaticResource Command}" Margin="24,0,0,0" Click="ResetPage">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE72C;" VerticalAlignment="Center" Margin="0,0,11,0"/>
+              <TextBlock x:Name="ResetLabel"/>
+            </StackPanel>
+          </Button>
+          <Button x:Name="HeapTool" Style="{StaticResource Command}" Margin="24,0,0,0" Click="HeapClick" Visibility="Collapsed" ToolTipService.ShowOnDisabled="True">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock x:Name="HeapGlyph" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE945;" VerticalAlignment="Center" Margin="0,0,10,0"/>
+              <TextBlock x:Name="HeapLabel" VerticalAlignment="Center"/>
+              <Grid x:Name="HeapSizeBadge" Visibility="Collapsed" VerticalAlignment="Center" Margin="10,0,3,0">
+                <Border Background="{DynamicResource Pink}" RenderTransformOrigin=".5,.5">
+                  <Border.RenderTransform><SkewTransform AngleX="-10"/></Border.RenderTransform>
+                </Border>
+                <TextBlock x:Name="HeapSize" Margin="9,2" FontFamily="Segoe UI" FontSize="15" FontWeight="SemiBold"
+                           Foreground="#19101B"/>
+              </Grid>
+            </StackPanel>
+          </Button>
+          <Button x:Name="PresetTool" Style="{StaticResource Command}" Margin="20,0,0,0" Click="OpenPresets" ToolTip="Ultimate 6 · Presets" AutomationProperties.Name="Presets">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8C8;" VerticalAlignment="Center" Foreground="{DynamicResource Pink}"/>
+              <TextBlock x:Name="PresetLabel" Margin="9,0,0,0" Text="Presets" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+          <Button Style="{StaticResource Command}" x:Name="Profiles" Margin="24,0,0,0" Click="ProfileMenu">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8B7;" Margin="0,0,11,0" VerticalAlignment="Center"/>
+              <TextBlock x:Name="ProfileLabel"/>
+            </StackPanel>
+          </Button>
+          <Button x:Name="FindTool" Style="{StaticResource Icon}" Foreground="White" Margin="25,0,10,0" Content="&#xE721;" Click="Find"/>
+        </StackPanel>
+        </Viewbox>
+        <StackPanel x:Name="Actions" Orientation="Horizontal" Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,68,0">
+            <Button x:Name="UndoButton" Style="{StaticResource Icon}" Foreground="White" Content="&#xE7A7;" Click="Undo"/>
+            <Button x:Name="SaveButton" FontWeight="Normal" FontFamily="{StaticResource Display}" FontSize="22" Height="53" Margin="8,0,22,0" Foreground="#231325" Background="#FFABDC" Click="Save" Width="170"/>
+            <Button x:Name="Play" Width="252" Height="65" Background="White" Foreground="#241529" Click="PlayNow">
+              <StackPanel Orientation="Horizontal">
+                <Path x:Name="PlayIcon" Fill="#241529" Data="M0,1 Q0,-1 2,0 L15,8 Q17,9 15,10 L2,18 Q0,19 0,17 Z" VerticalAlignment="Center"/>
+                <TextBlock x:Name="PlayText" FontWeight="Normal" Style="{StaticResource Heading}" Foreground="#211526" FontSize="27" Margin="18,0,0,0"/>
+              </StackPanel>
+            </Button>
+        </StackPanel>
+        <!-- Pipeline warm-up: prominent button directly above Play with upward Full/Fast chooser, replaced by progress card while running. -->
+        <Button x:Name="WarmupOffer" Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,44,10" Width="203" Height="47"
+                Background="{DynamicResource Popup}" BorderBrush="{DynamicResource PopupEdge}" BorderThickness="1" Foreground="{DynamicResource White}"
+                Padding="0" HorizontalContentAlignment="Stretch" Visibility="Collapsed" Click="WarmupOfferClick" Panel.ZIndex="1">
+          <Grid Margin="12,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition/><ColumnDefinition Width="12"/></Grid.ColumnDefinitions>
+            <Path Data="M0,4 L8,0 16,4 8,8Z M0,8 L8,12 16,8 M0,12 L8,16 16,12" Stroke="{DynamicResource Pink}" StrokeThickness="1.7" VerticalAlignment="Center"/>
+            <Viewbox Grid.Column="1" Stretch="Uniform" StretchDirection="DownOnly" Margin="7,0">
+              <TextBlock x:Name="WarmupOfferText" FontFamily="{StaticResource Display}" FontSize="20" FontWeight="Normal" Foreground="{DynamicResource White}"/>
+            </Viewbox>
+            <Path Grid.Column="2" Data="M1,6 L6,1 11,6" StrokeThickness="1.6" VerticalAlignment="Center" RenderTransformOrigin=".5,.5">
+              <Path.Style>
+                <Style TargetType="Path">
+                  <Setter Property="Stroke" Value="{DynamicResource Muted}"/>
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsOpen, ElementName=WarmupMenu}" Value="True">
+                      <Setter Property="Stroke" Value="{DynamicResource Pink}"/>
+                      <Setter Property="RenderTransform"><Setter.Value><RotateTransform Angle="180"/></Setter.Value></Setter>
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Path.Style>
+            </Path>
+          </Grid>
+        </Button>
+        <Popup x:Name="WarmupMenu" PlacementTarget="{Binding ElementName=WarmupOffer}" Placement="Top" VerticalOffset="-7"
+               AllowsTransparency="True" StaysOpen="False" PopupAnimation="Fade">
+          <Border x:Name="WarmupMenuSurface" Width="356" Background="{DynamicResource Popup}" BorderBrush="{DynamicResource PopupEdge}" BorderThickness="1"
+                  Padding="5" TextElement.FontFamily="{StaticResource Body}" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle">
+            <Border.Resources>
+              <Style x:Key="WarmChoice" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                <Setter Property="Height" Value="Auto"/>
+                <Setter Property="FontWeight" Value="Normal"/>
+                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                <Setter Property="Padding" Value="12,12,10,12"/>
+                <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="Template">
+                  <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                      <Grid Background="Transparent">
+                        <Border x:Name="Hover" Background="{DynamicResource Pink}" Opacity="0"/>
+                        <Grid Margin="{TemplateBinding Padding}">
+                          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="18"/></Grid.ColumnDefinitions>
+                          <ContentPresenter VerticalAlignment="Center"/>
+                          <Path x:Name="Arrow" Grid.Column="1" Data="M1 1 L6 6 1 11" Stroke="{DynamicResource Muted}" StrokeThickness="1.6" Opacity=".6" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                      </Grid>
+                      <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Hover" Property="Opacity" Value=".12"/><Setter TargetName="Arrow" Property="Opacity" Value="1"/><Setter TargetName="Arrow" Property="Stroke" Value="{DynamicResource Pink}"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Hover" Property="Opacity" Value=".16"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Hover" Property="Opacity" Value=".25"/></Trigger>
+                      </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                  </Setter.Value>
+                </Setter>
+              </Style>
+            </Border.Resources>
+            <StackPanel>
+              <Button x:Name="WarmupFullChoice" Click="WarmupFullClick" Style="{StaticResource WarmChoice}">
+                <DockPanel>
+                  <Grid DockPanel.Dock="Left" Width="34" Height="34" Margin="3,0,16,0">
+                    <Border Background="{DynamicResource Pink}" RenderTransformOrigin=".5,.5"><Border.RenderTransform><SkewTransform AngleX="-10"/></Border.RenderTransform></Border>
+                    <Path Data="M0,4 L8,0 16,4 8,8Z M0,8 L8,12 16,8 M0,12 L8,16 16,12" Stroke="#23182E" StrokeThickness="1.8" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Grid>
+                  <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock x:Name="WarmupFullTitle" Style="{StaticResource Heading}" FontSize="23" Foreground="{DynamicResource White}"/>
+                      <Border x:Name="WarmupFullBadge" Margin="12,0,0,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="WarmupFullBadgeText" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Pink}"/>
+                      </Border>
+                    </StackPanel>
+                    <TextBlock x:Name="WarmupFullDesc" FontSize="14" LineHeight="18" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,3,2,0"/>
+                  </StackPanel>
+                </DockPanel>
+              </Button>
+              <Border Height="1" Background="{DynamicResource Separator}" Margin="12,1"/>
+              <Button x:Name="WarmupFastChoice" Click="WarmupFastClick" Style="{StaticResource WarmChoice}">
+                <DockPanel>
+                  <Grid DockPanel.Dock="Left" Width="34" Height="34" Margin="3,0,16,0">
+                    <Border Background="#17FFFFFF" BorderBrush="#42FFFFFF" BorderThickness="1" RenderTransformOrigin=".5,.5"><Border.RenderTransform><SkewTransform AngleX="-10"/></Border.RenderTransform></Border>
+                    <Path Data="M8 0 H16 L10 8 H16 L3 21 6 12 H0Z" Fill="{DynamicResource White}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Grid>
+                  <StackPanel>
+                    <TextBlock x:Name="WarmupFastTitle" Style="{StaticResource Heading}" FontSize="23" Foreground="{DynamicResource White}"/>
+                    <TextBlock x:Name="WarmupFastDesc" FontSize="14" LineHeight="18" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,3,2,0"/>
+                    <DockPanel x:Name="WarmupFastHintBox" Margin="0,5,0,0">
+                      <Path Data="M6,0 L12,11 H0Z M6,3 V7 M6,8 V9" Stroke="#FFCA98" StrokeThickness="1.25" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                      <TextBlock x:Name="WarmupFastWarn" FontSize="13" Foreground="#FFCA98" TextWrapping="Wrap"/>
+                    </DockPanel>
+                  </StackPanel>
+                </DockPanel>
+              </Button>
+            </StackPanel>
+          </Border>
+        </Popup>
+        <Border x:Name="WarmupCard" Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Width="330" Margin="0,0,44,10"
+                Background="{DynamicResource Popup}" BorderBrush="{DynamicResource PopupEdge}" BorderThickness="1" Visibility="Collapsed" Panel.ZIndex="1"
+                AutomationProperties.LiveSetting="Polite">
+          <Grid>
+            <Border Width="3" HorizontalAlignment="Left" Background="{DynamicResource Pink}"/>
+            <StackPanel Margin="16,8,6,10">
+              <DockPanel>
+                <Button x:Name="WarmupClose" DockPanel.Dock="Right" Style="{StaticResource Icon}" Content="&#xE711;" FontSize="10" Width="28" Height="24"
+                        Foreground="{DynamicResource Muted}" Click="WarmupCloseClick"/>
+                <TextBlock x:Name="WarmupPercent" DockPanel.Dock="Right" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource White}"
+                           VerticalAlignment="Center" Margin="8,0,4,0"/>
+                <TextBlock x:Name="WarmupTitle" FontFamily="{StaticResource Display}" FontSize="19" Foreground="{DynamicResource White}"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+              </DockPanel>
+              <Grid x:Name="WarmupTrack" Height="3" Margin="0,5,10,7" Background="#30FFFFFF" ClipToBounds="True">
+                <Border x:Name="WarmupFill" Background="{DynamicResource Pink}" RenderTransformOrigin="0,.5">
+                  <Border.RenderTransform><ScaleTransform x:Name="WarmupScale" ScaleX="0"/></Border.RenderTransform>
+                </Border>
+                <Border x:Name="WarmupShimmer" HorizontalAlignment="Left" Width="90" Visibility="Collapsed">
+                  <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                      <GradientStop Color="#00FF78AB"/><GradientStop Color="#FFFF78AB" Offset=".5"/><GradientStop Color="#00FF78AB" Offset="1"/>
+                    </LinearGradientBrush>
+                  </Border.Background>
+                  <Border.RenderTransform><TranslateTransform x:Name="WarmupSweep" X="-90"/></Border.RenderTransform>
+                </Border>
+              </Grid>
+              <TextBlock x:Name="WarmupDetail" FontSize="13" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis" Margin="0,0,10,0"/>
+            </StackPanel>
+          </Grid>
+        </Border>
+        <Popup x:Name="Flyout" PlacementTarget="{Binding ElementName=Profiles}" Placement="Top" VerticalOffset="-6" AllowsTransparency="True" StaysOpen="False">
+          <Border CornerRadius="0" Background="{DynamicResource Popup}" BorderThickness="1" BorderBrush="{DynamicResource PopupEdge}" Padding="6">
+            <StackPanel>
+              <Button HorizontalContentAlignment="Left" x:Name="ImportButton" Click="Import" Foreground="White"/>
+              <Button HorizontalContentAlignment="Left" x:Name="ExportButton" Click="Export" Foreground="White"/>
+              <Border Height="1" Background="#695168" Margin="5"/>
+              <Button HorizontalContentAlignment="Left" x:Name="ResetAllButton" Click="ResetAll" Foreground="{DynamicResource Pink}"/>
+            </StackPanel>
+          </Border>
+        </Popup>
+        <Popup x:Name="Picker" Placement="Bottom" AllowsTransparency="True" StaysOpen="False" PopupAnimation="Fade">
+          <Border Background="{DynamicResource Popup}" BorderBrush="#42FFFFFF" BorderThickness="1" Padding="10">
+            <StackPanel>
+              <TextBlock x:Name="ChoiceTitle" Style="{StaticResource Heading}" FontSize="21" Foreground="#FFB6DA" Margin="12,4,12,8"/>
+              <ListBox x:Name="Choices" MaxHeight="264" Width="325" Background="Transparent" BorderThickness="0" Foreground="White" FontSize="18" FontFamily="{StaticResource Body}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" PreviewKeyDown="ChooseKey" PreviewMouseLeftButtonUp="ChooseClick">
+                <ListBox.Resources><Style TargetType="ScrollBar" BasedOn="{StaticResource Rail}"/></ListBox.Resources>
+                <ListBox.ItemContainerStyle>
+                  <Style TargetType="ListBoxItem">
+                    <Setter Property="Height" Value="43"/><Setter Property="Cursor" Value="Hand"/>
+                    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                    <Setter Property="Template">
+                      <Setter.Value><ControlTemplate TargetType="ListBoxItem">
+                        <Border Background="{TemplateBinding Background}" Padding="12,0">
+                          <DockPanel>
+                            <TextBlock x:Name="Check" DockPanel.Dock="Right" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE73E;" FontSize="17" VerticalAlignment="Center" Visibility="Hidden"/>
+                            <ContentPresenter VerticalAlignment="Center"/>
+                          </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                          <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#2DFFFFFF"/></Trigger>
+                          <Trigger Property="IsSelected" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource Selection}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource SelectionInk}"/>
+                            <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
+                          </Trigger>
+                        </ControlTemplate.Triggers>
+                      </ControlTemplate></Setter.Value>
+                    </Setter>
+                  </Style>
+                </ListBox.ItemContainerStyle>
+              </ListBox>
+            </StackPanel>
+          </Border>
+        </Popup>
+        <ContentControl x:Name="OnlinePage" Grid.RowSpan="3" Visibility="Collapsed"
+            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Focusable="False"/>
+        <ContentControl x:Name="ModsPage" Grid.RowSpan="3" Visibility="Collapsed"
+            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Focusable="False"/>
+        <Grid x:Name="ReportLayer" Grid.RowSpan="3" Panel.ZIndex="2" Visibility="Collapsed" Background="{DynamicResource Scrim}"
+              WindowChrome.IsHitTestVisibleInChrome="True" KeyboardNavigation.TabNavigation="Cycle"/>
+    </Grid>
+    <Grid x:Name="PreviewLayer" Background="#1E1C0B1C" Visibility="Collapsed" WindowChrome.IsHitTestVisibleInChrome="True">
+      <Border x:Name="PreviewPanel" Margin="17" CornerRadius="0" HorizontalAlignment="Left" VerticalAlignment="Top">
+        <Image x:Name="PreviewImage" RenderOptions.BitmapScalingMode="HighQuality"/>
+      </Border>
+      <Border x:Name="PreviewBar" HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="{DynamicResource Popup}" Padding="11,4" Margin="20" CornerRadius="0">
+        <StackPanel Orientation="Horizontal">
+          <TextBlock x:Name="PreviewNote" Foreground="#FFDAEC" FontSize="14" VerticalAlignment="Center" Margin="5,0,13,0"/>
+          <Button Style="{StaticResource Bare}" x:Name="PreviewNext" Click="Preview"/>
+          <Button x:Name="PreviewBack" Style="{StaticResource Bare}" Click="ClosePreview" Margin="13,0,0,0"/>
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Grid>
+</Window>

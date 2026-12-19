@@ -1,0 +1,63 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- The sky sits behind all controls. The original palms stay visible through the indigo horizon. -->
+  <LinearGradientBrush x:Key="SkyTint" StartPoint="0,.72" EndPoint=".97,.1">
+    <GradientStop Color="#F0050A14"/>
+    <GradientStop Color="#E4081021" Offset=".4"/>
+    <GradientStop Color="#C80C1128" Offset=".79"/>
+    <GradientStop Color="#D3191024" Offset="1"/>
+  </LinearGradientBrush>
+  <RadialGradientBrush x:Key="Horizon" Center=".8,.87" GradientOrigin=".8,.87" RadiusX=".62" RadiusY=".83">
+    <GradientStop Color="#242A50A7"/>
+    <GradientStop Color="#00172959" Offset="1"/>
+  </RadialGradientBrush>
+  <LinearGradientBrush x:Key="RailSky" StartPoint="0,0" EndPoint=".25,1">
+    <GradientStop Color="#1C1D31"/>
+    <GradientStop Color="#141626" Offset=".4"/>
+    <GradientStop Color="#34233F" Offset=".76"/>
+    <GradientStop Color="#10111F" Offset="1"/>
+  </LinearGradientBrush>
+  <SolidColorBrush x:Key="RailFoot" Color="#10111F"/>
+  <SolidColorBrush x:Key="RailEdge" Color="#1DDBCEFF"/>
+  <LinearGradientBrush x:Key="ArtVeil" StartPoint="0,0" EndPoint="0,1">
+    <GradientStop Color="#91141626"/>
+    <GradientStop Color="#411B183F" Offset=".29"/>
+    <GradientStop Color="#18150E27" Offset=".52"/>
+    <GradientStop Color="#18150E27" Offset=".76"/>
+    <GradientStop Color="#5210111F" Offset=".87"/>
+    <GradientStop Color="#CB10111F" Offset=".95"/>
+    <GradientStop Color="#10111F" Offset="1"/>
+  </LinearGradientBrush>
+  <SolidColorBrush x:Key="SearchFill" Color="#CB101327"/>
+  <SolidColorBrush x:Key="White" Color="#F4F4FC"/>
+  <SolidColorBrush x:Key="Muted" Color="#C7C8DF"/>
+  <SolidColorBrush x:Key="Pink" Color="#FF91BF"/>
+  <SolidColorBrush x:Key="Panel" Color="#AB171A2E"/>
+  <SolidColorBrush x:Key="Card" Color="#C821243C"/>
+  <SolidColorBrush x:Key="InputFill" Color="#800D1021"/>
+  <SolidColorBrush x:Key="InputEdge" Color="#54A1A7DD"/>
+  <SolidColorBrush x:Key="FocusFill" Color="#26253E"/>
+  <SolidColorBrush x:Key="Popup" Color="#191C30"/>
+  <SolidColorBrush x:Key="PopupEdge" Color="#545371"/>
+  <SolidColorBrush x:Key="Scrim" Color="#CE050610"/>
+  <SolidColorBrush x:Key="SelectionInk" Color="#FFF9FC"/>
+  <SolidColorBrush x:Key="RowAccent" Color="#FF8DBB"/>
+  <LinearGradientBrush x:Key="Selection" StartPoint="0,0" EndPoint="1,0">
+    <GradientStop Color="#58324E"/>
+    <GradientStop Color="#42304E" Offset=".44"/>
+    <GradientStop Color="#30304B" Offset="1"/>
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="Separator" StartPoint="0,0" EndPoint="1,0">
+    <GradientStop Color="#39C7CBFF"/>
+    <GradientStop Color="#23C7CBFF" Offset=".82"/>
+    <GradientStop Color="#00C7CBFF" Offset="1"/>
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="Rule" StartPoint="0,0" EndPoint="1,0">
+    <GradientStop Color="#FF8ABD"/>
+    <GradientStop Color="#00FF8ABD" Offset="1"/>
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="WelcomeShade" StartPoint="0,0" EndPoint="1,.12">
+    <GradientStop Color="#FF131529"/>
+    <GradientStop Color="#F2191A32" Offset=".44"/>
+    <GradientStop Color="#66212140" Offset="1"/>
+  </LinearGradientBrush>
+</ResourceDictionary>

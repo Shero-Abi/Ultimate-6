@@ -1,0 +1,9 @@
+{
+  "Name": "Local RP",
+  "Bind": "127.0.0.1",
+  "Port": 27160,
+  "Limit": 12,
+  "InviteFile": "invite.private",
+  "Folder": "u6-rp",
+  "Spawn": { "X": 0, "Y": 0, "Z": 0, "Yaw": 0, "Seated": false }
+}

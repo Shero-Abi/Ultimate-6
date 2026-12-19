@@ -1,0 +1,6 @@
+/catalog/*
+  Cache-Control: public, max-age=300
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  X-Robots-Tag: noindex
+  Content-Security-Policy: default-src 'none'; frame-ancestors 'none'

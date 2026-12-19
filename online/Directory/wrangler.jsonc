@@ -1,0 +1,21 @@
+{
+  "name": "u6-directory",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "upload_source_maps": false,
+  "d1_databases": [
+    { "binding": "DB", "database_name": "u6-directory", "database_id": "local-only" },
+    // Bug reports in their own database (reports.sql), so they can never fill the directory's.
+    { "binding": "REPORTS", "database_name": "u6-reports", "database_id": "local-only" }
+  ],
+  // Secret THROTTLE_KEY (random, at least 32 characters): `wrangler secret put THROTTLE_KEY`.
+  // Optional: bug reports also become issues in one private repository with the secret REPORT_GITHUB_TOKEN
+  // (fine-grained, that repository only, Issues: read and write) and the variable REPORT_GITHUB_REPO ("owner/repo").
+  "ratelimits": [
+    { "name": "REQUESTS", "namespace_id": "61721101", "simple": { "limit": 60, "period": 60 } },
+    { "name": "CREATES", "namespace_id": "61721102", "simple": { "limit": 5, "period": 60 } }
+  ]
+}

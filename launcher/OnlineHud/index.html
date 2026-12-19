@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>U6 Online</title>
+  <link rel="stylesheet" href="hud.css">
+  <script defer src="hud.js"></script>
+</head>
+<body>
+  <aside id="hud" hidden>
+    <header>
+      <svg class="mark" viewBox="0 -25 1465 250" role="img" aria-label="Ultimate 6"><defs><linearGradient id='u6blush' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#FFE7F5'/><stop offset='1' stop-color='#FF6FAE'/></linearGradient><mask id='u6palm' maskUnits='userSpaceOnUse' x='0' y='-25' width='1465' height='250'><rect x='0' y='-25' width='1465' height='250' fill='white'/><path transform='translate(1252 -25) scale(1.25)' d='M31 176 Q27 138 48 99 Q31 105 16 132 Q13 108 33 97 Q22 94 6 104 Q18 81 45 89 Q36 75 13 73 Q39 62 52 84 C52 61 67 43 92 42 Q66 59 61 83 C78 66 101 62 121 77 Q96 73 70 89 Q104 83 121 108 Q91 92 64 99 Q75 104 76 121 Q67 109 56 105 Q42 133 47 181 Z' fill='black'/></mask></defs><g fill='#FFFFFF' fill-rule='evenodd'><path transform='translate(0 0)' d='M0 0 H63 V122 Q63 144 79 144 Q95 144 95 122 V0 H158 V124 Q158 200 79 200 Q0 200 0 124 Z'/><path transform='translate(171 0)' d='M0 0 H64 V145 H125 V200 H0 Z'/><path transform='translate(267 0)' d='M0 0 H152 V55 H108 V200 H44 V55 H0 Z'/><path transform='translate(432 0)' d='M0 0 H68 V200 H0 Z'/><path transform='translate(513 0)' d='M0 200 V0 H66 L104 64 L142 0 H208 V200 H146 V105 L104 174 L62 105 V200 Z'/><path transform='translate(734 0)' d='M0 200 L63 0 H129 L192 200 H125 L118 171 H74 L67 200 Z M85 125 H107 L96 78 Z'/><path transform='translate(898 0)' d='M0 0 H152 V55 H108 V200 H44 V55 H0 Z'/><path transform='translate(1063 0)' d='M0 0 H134 V52 H62 V75 H124 V124 H62 V148 H134 V200 H0 Z'/></g><path transform='translate(1252 -25) scale(1.25)' fill='url(#u6blush)' fill-rule='evenodd' mask='url(#u6palm)' d='M76 0 H154 L99 69 C145 65 170 93 170 130 C170 174 135 200 84 200 C32 200 0 171 0 130 Q0 100 24 68 Z M63 131 C63 159 106 159 106 131 C106 103 63 103 63 131 Z'/></svg>
+      <span class="title">ONLINE</span>
+      <span class="key"><kbd>F3</kbd></span>
+    </header>
+    <div class="stats">
+      <div class="stat"><small>PLAYERS</small><p><i></i><b id="count"></b><span id="limit"></span></p></div>
+      <div class="stat"><small>PING</small><p><svg class="bars" viewBox="0 0 18 16" aria-hidden="true"><path d="M2 14v-2m5 2V9m5 5V6m4 8V2"/></svg><b id="ping"></b><span>ms</span></p></div>
+      <div class="stat"><small>ID</small><p><b id="player"></b></p></div>
+    </div>
+    <footer id="quality" hidden><small>JITTER</small><b id="jitter"></b><small>LOSS TX</small><b id="loss"></b></footer>
+  </aside>
+</body>
+</html>

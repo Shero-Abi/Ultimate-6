@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.patch text eol=lf -whitespace
+# Keep the final blank line in this checksum-pinned engine input.
+engine/src/crates/larp-gpu/src/overlay/coast.rs whitespace=-blank-at-eof

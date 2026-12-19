@@ -1,0 +1,52 @@
+/* Ultimate 6's online card (F3): the launcher's night palette, its cut corners and condensed heads. */
+* { box-sizing: border-box; pointer-events: none; user-select: none; margin: 0 }
+html, body { background: transparent; overflow: hidden }
+[hidden] { display: none !important }
+:root {
+  --cut: .95em; --white: #F4F4FC; --muted: #C7C8DF; --dim: #8E8FAE; --pink: #FF91BF;
+  --head: "Bahnschrift SemiBold Condensed", "Bahnschrift", "Arial Narrow", sans-serif;
+}
+#hud {
+  position: fixed; top: 4.5vh; right: 3.5vw; min-width: 19em;
+  color: var(--white); font: 600 clamp(13px, 1.5vh, 34px)/1 "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+  background:
+    linear-gradient(90deg, var(--pink), #BD91FF) var(--cut) 0 / 6.5em 3px no-repeat,
+    linear-gradient(160deg, #1C1D31f4 0%, #141626f2 42%, #34233Ff0 100%);
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+#hud::after {
+  /* The launcher's card edge, along the cut outline. */
+  content: ""; position: absolute; inset: 0; border: 1px solid #DBCEFF24;
+  clip-path: inherit;
+}
+header { display: flex; align-items: center; gap: .6em; padding: .8em 1em .65em 1.25em; position: relative }
+header::after {
+  content: ""; position: absolute; left: 1.25em; right: 1em; bottom: 0; height: 1px;
+  background: linear-gradient(90deg, #FF8ABD, #FF8ABD00);
+}
+.mark { height: 1.2em; width: auto; display: block; margin-top: -.08em }
+.title { font: 400 1.2em/1 var(--head); letter-spacing: .07em; color: var(--pink); padding-top: .08em }
+.key { margin-left: auto }
+kbd {
+  display: inline-block; font: 400 .8em/1 var(--head); letter-spacing: .04em; color: var(--white);
+  border: 1.5px solid #F4F4FCd9; background: #F4F4FC14; padding: .22em .45em .18em;
+}
+.stats { display: flex; padding: .75em .35em .85em }
+.stat { display: flex; flex-direction: column; gap: .32em; padding: 0 .9em }
+.stat + .stat { border-left: 1px solid #C7CBFF2e }
+.stat p { display: flex; align-items: baseline; gap: .25em }
+small { font: 400 .78em/1 var(--head); letter-spacing: .1em; color: var(--muted) }
+b { font: 400 1.75em/1 var(--head); color: var(--white); letter-spacing: .01em }
+span { font-size: .84em; color: var(--muted) }
+i { width: .48em; height: .48em; background: #81EFCE; margin-right: .15em; align-self: center;
+    clip-path: polygon(30% 0, 100% 0, 100% 70%, 70% 100%, 0 100%, 0 30%) }
+.waiting i { background: var(--dim) }
+.bars { width: 1em; align-self: center; margin-right: .1em; stroke: var(--pink); stroke-width: 2.2; stroke-linecap: round; fill: none }
+footer { display: flex; align-items: baseline; gap: .45em; padding: .55em 1.25em .75em; border-top: 1px solid #C7CBFF24 }
+footer b { font-size: 1.15em }
+footer small + b + small { margin-left: .8em }
+@media (max-width: 760px) {
+  #hud { max-width: 93vw; min-width: 0 }
+  .stats { flex-wrap: wrap; row-gap: .7em }
+}

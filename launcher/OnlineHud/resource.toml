@@ -1,0 +1,6 @@
+description = "U6 Online | F3 session HUD"
+version = "1.0"
+server_scripts = ["server.luau"]
+client_scripts = ["client.luau"]
+ui_page = "index.html"
+files = ["index.html", "hud.css", "hud.js"]

@@ -1,0 +1,76 @@
+<Window x:Class="Coast.PresetWindow" x:ClassModifier="internal" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Ultimate 6 · Presets" Width="470" SizeToContent="Height"
+    WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" WindowStartupLocation="CenterOwner" FocusManager.FocusedElement="{Binding ElementName=Code}"
+    FontFamily="{DynamicResource Body}" Background="#1C192D" Foreground="White">
+  <Window.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="Theme.xaml"/></ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Window.Resources>
+  <Border x:Name="Page" BorderBrush="{StaticResource RailEdge}" BorderThickness="1" Background="{StaticResource RailSky}" Padding="26,20,26,26">
+    <StackPanel>
+      <Grid>
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Text="Presets" Style="{StaticResource Heading}" FontSize="36"/>
+          <Grid Margin="18,0,0,0" VerticalAlignment="Center">
+            <Border Background="{StaticResource Pink}"><Border.RenderTransform><SkewTransform AngleX="-10"/></Border.RenderTransform></Border>
+            <TextBlock x:Name="Brand" Text="Ultimate 6" Margin="9,2,12,2" Style="{StaticResource Heading}" FontSize="17" Foreground="{StaticResource SelectionInk}"/>
+          </Grid>
+        </StackPanel>
+        <Button x:Name="CloseButton" IsCancel="True" HorizontalAlignment="Right" Style="{StaticResource Icon}" Content="&#xE711;" Height="38" Margin="0,0,-8,0" FontSize="15"/>
+      </Grid>
+      <Rectangle Height="1" Fill="{StaticResource Rule}" Margin="0,11,0,8"/>
+      <Grid Margin="0,0,0,5">
+        <TextBlock x:Name="CodeLabel" VerticalAlignment="Center" FontSize="16" FontWeight="SemiBold"/>
+        <Button x:Name="PasteButton" Click="PasteClick" HorizontalAlignment="Right" Margin="0,0,-8,0"
+                Height="34" Padding="8,0" FontSize="15" Foreground="{StaticResource Pink}">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE77F;" Margin="0,0,7,0" VerticalAlignment="Center"/>
+            <TextBlock x:Name="PasteText"/>
+          </StackPanel>
+        </Button>
+      </Grid>
+      <Border Background="#92131022" BorderThickness="1" Padding="10,8" Margin="0,0,0,12">
+        <Border.Style>
+          <Style TargetType="Border">
+            <Setter Property="BorderBrush" Value="{StaticResource InputEdge}"/>
+            <Style.Triggers>
+              <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                <Setter Property="BorderBrush" Value="{StaticResource Pink}"/>
+              </Trigger>
+            </Style.Triggers>
+          </Style>
+        </Border.Style>
+        <Grid>
+          <TextBox x:Name="Code" AutomationProperties.LabeledBy="{Binding ElementName=CodeLabel}"
+                   Background="Transparent" BorderThickness="0" Foreground="White" CaretBrush="{StaticResource Pink}"
+                   SelectionBrush="{StaticResource Pink}" SelectionOpacity=".45" FontFamily="Consolas" FontSize="15"
+                   TextWrapping="Wrap" Height="56" VerticalScrollBarVisibility="Auto" AcceptsReturn="True"
+                   SpellCheck.IsEnabled="False" TextChanged="CodeChanged">
+            <TextBox.Resources>
+              <Style TargetType="ScrollBar" BasedOn="{StaticResource Rail}"/>
+            </TextBox.Resources>
+          </TextBox>
+          <TextBlock x:Name="Placeholder" IsHitTestVisible="False" Foreground="#CDE8DBEA"
+                     FontSize="15" Margin="3,0,0,0"/>
+        </Grid>
+      </Border>
+      <TextBlock x:Name="Hint" FontSize="16" LineHeight="22" MinHeight="48" Foreground="{StaticResource Muted}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+      <Grid Margin="0,12,0,0">
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <Button x:Name="Copy" Click="CopyClick" Background="{StaticResource InputFill}" BorderBrush="{StaticResource InputEdge}" HorizontalContentAlignment="Center">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8C8;" VerticalAlignment="Center" Margin="0,0,10,0"/>
+            <TextBlock x:Name="CopyText" Style="{StaticResource Heading}" FontSize="22"/>
+          </StackPanel>
+        </Button>
+        <Button x:Name="Inject" Grid.Column="2" Click="InjectClick" Background="{StaticResource Pink}" Foreground="{StaticResource SelectionInk}" HorizontalContentAlignment="Center">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock x:Name="InjectIcon" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8CB;" VerticalAlignment="Center" Margin="0,0,10,0"/>
+            <TextBlock x:Name="InjectText" Style="{StaticResource Heading}" FontSize="22" Foreground="{StaticResource SelectionInk}"/>
+          </StackPanel>
+        </Button>
+      </Grid>
+    </StackPanel>
+  </Border>
+</Window>
