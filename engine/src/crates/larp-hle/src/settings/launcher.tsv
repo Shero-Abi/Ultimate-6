@@ -1,0 +1,832 @@
+display_mode	@	Display mode	Anzeigemodus
+display_mode	borderless	Borderless	Randlos
+display_mode	windowed	Windowed	Fenster
+resolution	@	Resolution	Auflösung
+resolution	default	Console default	Konsolenvorgabe
+resolution	1280x720	1280 × 720	1280 × 720
+resolution	1664x936	1664 × 936	1664 × 936
+resolution	1920x1080	1920 × 1080	1920 × 1080
+resolution	2560x1440	2560 × 1440	2560 × 1440
+resolution	3440x1440	3440 × 1440	3440 × 1440
+resolution	3840x2160	3840 × 2160	3840 × 2160
+resolution	5120x1440	5120 × 1440	5120 × 1440
+frame_rate	@	Frame rate	Bildrate
+frame_rate	30	30 FPS	30 FPS
+frame_rate	40	40 FPS	40 FPS
+frame_rate	60	60 FPS	60 FPS
+frame_rate	unlimited	Unlimited	Unbegrenzt
+console	@	Console profile	Konsolenprofil
+console	series-x	Series X	Series X
+console	series-s	Series S	Series S
+upscaler	@	Upscaling	Upscaling
+upscaler	default	Automatic	Automatisch
+upscaler	off	Off	Aus
+upscaler	dlss	DLSS	DLSS
+upscaler	fsr	FSR	FSR
+upscaler	dlss-rr	DLSS RR	DLSS RR
+texture_detail	@	Texture detail	Texturdetails
+texture_detail	full	Full	Voll
+texture_detail	1 level down	−1 level	−1 Stufe
+texture_detail	2 levels down	−2 levels	−2 Stufen
+stream_budget	@	Texture budget	Texturbudget
+stream_budget	default	Game	Spiel
+stream_budget	2000	2000 MB	2000 MB
+stream_budget	2500	2500 MB	2500 MB
+stream_budget	3000	3000 MB	3000 MB
+stream_budget	4000	4000 MB	4000 MB
+stream_budget	5000	5000 MB	5000 MB
+stream_budget	6000	6000 MB	6000 MB
+hdr_tonemap	@	HDR tone mapper	HDR-Tonemapping
+hdr_tonemap	renodx	RenoDX	RenoDX
+hdr_tonemap	psychov	PsychoV	PsychoV
+hdr_tonemap	renodrt	RenoDRT	RenoDRT
+hdr_tonemap	aces	ACES	ACES
+hdr_tonemap	dice	DICE	DICE
+hdr_tonemap	reinhard	Reinhard	Reinhard
+hdr_tonemap	game	Game	Spiel
+hdr_tonemap	off	Off	Aus
+hdr_dither	@	HDR 10-bit dithering	HDR 10-Bit-Dithering
+hdr_dither	1.00	On	Ein
+hdr_dither	0.00	Off	Aus
+exposure	@	Exposure	Belichtung
+exposure	default	Default	Standard
+exposure	-2.0	-2.0	-2.0
+exposure	-1.5	-1.5	-1.5
+exposure	-1.0	-1.0	-1.0
+exposure	-0.75	-0.75	-0.75
+exposure	-0.5	-0.5	-0.5
+exposure	-0.25	-0.25	-0.25
+exposure	0.0	0.0	0.0
+exposure	+0.25	+0.25	+0.25
+exposure	+0.5	+0.5	+0.5
+exposure	+0.75	+0.75	+0.75
+exposure	+1.0	+1.0	+1.0
+exposure	+1.5	+1.5	+1.5
+exposure	+2.0	+2.0	+2.0
+gamma	@	Gamma	Gamma
+gamma	default	Default	Standard
+gamma	0	0	0
+gamma	1	1	1
+gamma	2	2	2
+gamma	3	3	3
+gamma	4	4	4
+gamma	5	5	5
+gamma	6	6	6
+gamma	7	7	7
+gamma	8	8	8
+gamma	9	9	9
+gamma	10	10	10
+gamma	11	11	11
+gamma	12	12	12
+gamma	13	13	13
+gamma	14	14	14
+gamma	15	15	15
+gamma	16	16	16
+gamma	17	17	17
+gamma	18	18	18
+gamma	19	19	19
+gamma	20	20	20
+gamma	21	21	21
+gamma	22	22	22
+gamma	23	23	23
+gamma	24	24	24
+gamma	25	25	25
+gamma	26	26	26
+gamma	27	27	27
+gamma	28	28	28
+gamma	29	29	29
+gamma	30	30	30
+stretch	@	Stretch picture	Bild strecken
+stretch	0	Off	Aus
+stretch	1	On	Ein
+sync_interval	@	Sync interval	Sync-Intervall
+sync_interval	default	Default	Standard
+sync_interval	1	1	1
+sync_interval	2	2	2
+sync_interval	3	3	3
+sync_interval	4	4	4
+upscaler_mode	@	Render quality	Renderqualität
+upscaler_mode	default	Default	Standard
+upscaler_mode	native	Native	Nativ
+upscaler_mode	ultra quality	Ultra quality	Ultra-Qualität
+upscaler_mode	quality	Quality	Qualität
+upscaler_mode	balanced	Balanced	Ausgewogen
+upscaler_mode	performance	Performance	Leistung
+upscaler_mode	ultra performance	Ultra performance	Ultra-Leistung
+rr_mode	@	Ray Reconstruction quality	Ray-Reconstruction-Qualität
+rr_mode	default	Default	Standard
+rr_mode	native	Native	Nativ
+rr_mode	quality	Quality	Qualität
+rr_mode	balanced	Balanced	Ausgewogen
+rr_mode	performance	Performance	Leistung
+rr_mode	ultra performance	Ultra performance	Ultra-Leistung
+rr_preset	@	Ray Reconstruction model	Ray-Reconstruction-Modell
+rr_preset	default	Default	Standard
+rr_preset	auto	Auto	Auto
+rr_preset	d	D	D
+rr_preset	e	E	E
+rr_preset	f	F	F
+upscaler_sharpening	@	Sharpening	Nachschärfen
+upscaler_sharpening	off	Off	Aus
+upscaler_sharpening	0.1	10 %	10 %
+upscaler_sharpening	0.2	20 %	20 %
+upscaler_sharpening	0.3	30 %	30 %
+upscaler_sharpening	0.4	40 %	40 %
+upscaler_sharpening	0.5	50 %	50 %
+upscaler_sharpening	0.6	60 %	60 %
+upscaler_sharpening	0.7	70 %	70 %
+upscaler_sharpening	0.8	80 %	80 %
+upscaler_sharpening	0.9	90 %	90 %
+upscaler_sharpening	1	100 %	100 %
+texture_bias	@	Texture sharpness bias	Textur-Schärfe-Bias
+texture_bias	auto	Auto	Auto
+texture_bias	0	0	0
+texture_bias	0.25	0.25	0.25
+texture_bias	0.5	0.5	0.5
+texture_bias	0.75	0.75	0.75
+texture_bias	1	1	1
+texture_bias	1.25	1.25	1.25
+texture_bias	1.5	1.5	1.5
+texture_bias	2	2	2
+manual_mip_bias	@	Manual mip bias	Manueller Mip-Bias
+manual_mip_bias	default	Default	Standard
+manual_mip_bias	-2	-2	-2
+manual_mip_bias	-1	-1	-1
+manual_mip_bias	-0.5	-0.5	-0.5
+manual_mip_bias	0	0	0
+manual_mip_bias	0.5	0.5	0.5
+manual_mip_bias	1	1	1
+scaling_mode	@	Internal game scaling	Interne Spielskalierung
+scaling_mode	default	Default	Standard
+scaling_mode	1/1	1/1	1/1
+scaling_mode	1/2	1/2	1/2
+scaling_mode	2/3	2/3	2/3
+scaling_mode	3/4	3/4	3/4
+scaling_mode	4/5	4/5	4/5
+scaling_mode	5/6	5/6	5/6
+scaling_mode	7/8	7/8	7/8
+scaling_mode	9/10	9/10	9/10
+scaling_mode	11/12	11/12	11/12
+scaling_mode	14/15	14/15	14/15
+scaling_mode	29/30	29/30	29/30
+frame_generation	@	Generated frames	Zwischenbilder
+frame_generation	off	Off	Aus
+frame_generation	2x	2x	2x
+frame_generation	3x	3x	3x
+frame_generation	4x	4x	4x
+frame_generation	5x	5x	5x
+frame_generation	6x	6x	6x
+frame_generator	@	Frame generation method	Verfahren für Zwischenbilder
+frame_generator	default	Automatic	Automatisch
+frame_generator	dlss	DLSS	DLSS
+frame_generator	fsr	FSR	FSR
+frame_generator	mvfg	MVFG	MVFG
+frame_generator	skodar	Skodar	Skodar
+frame_generator	u6-hybrid	U6 Skodar	U6 Skodar
+reflex	@	NVIDIA Reflex	NVIDIA Reflex
+reflex	off	Off	Aus
+reflex	on	On	Ein
+reflex	boost	Boost	Boost
+depth_of_field	@	Depth of field	Tiefenschärfe
+depth_of_field	on	On	Ein
+depth_of_field	off	Off	Aus
+motion_blur	@	Motion blur	Bewegungsunschärfe
+motion_blur	default	Default	Standard
+motion_blur	on	On	Ein
+motion_blur	off	Off	Aus
+motion_blur_scale	@	Strength	Stärke
+motion_blur_scale	default	Default	Standard
+motion_blur_scale	0.25	0.25	0.25
+motion_blur_scale	0.5	0.5	0.5
+motion_blur_scale	0.75	0.75	0.75
+motion_blur_scale	1	1	1
+motion_blur_scale	1.5	1.5	1.5
+motion_blur_scale	2	2	2
+motion_blur_limit	@	Limit	Grenzwert
+motion_blur_limit	default	Default	Standard
+motion_blur_limit	4	4	4
+motion_blur_limit	8	8	8
+motion_blur_limit	12	12	12
+motion_blur_limit	16	16	16
+motion_blur_limit	24	24	24
+motion_blur_limit	32	32	32
+taa	@	Temporal anti-aliasing	Zeitliche Kantenglättung
+taa	default	Default	Standard
+taa	0	0	0
+taa	1	1	1
+taa	2	2	2
+lighting_quality	@	Lighting	Beleuchtung
+lighting_quality	default	Default	Standard
+lighting_quality	low	Low	Niedrig
+lighting_quality	medium	Medium	Mittel
+lighting_quality	high	High	Hoch
+lighting_quality	ultra	Ultra	Ultra
+ambient_lighting_quality	@	Ambient lighting	Umgebungsbeleuchtung
+ambient_lighting_quality	default	Default	Standard
+ambient_lighting_quality	low	Low	Niedrig
+ambient_lighting_quality	medium	Medium	Mittel
+ambient_lighting_quality	high	High	Hoch
+ambient_lighting_quality	ultra	Ultra	Ultra
+global_illumination_quality	@	Global illumination	Globale Beleuchtung
+global_illumination_quality	default	Default	Standard
+global_illumination_quality	low	Low	Niedrig
+global_illumination_quality	medium	Medium	Mittel
+global_illumination_quality	high	High	Hoch
+global_illumination_quality	ultra	Ultra	Ultra
+reflection_quality	@	Reflections	Reflexionen
+reflection_quality	default	Default	Standard
+reflection_quality	low	Low	Niedrig
+reflection_quality	medium	Medium	Mittel
+reflection_quality	high	High	Hoch
+reflection_quality	ultra	Ultra	Ultra
+mirror_quality	@	Mirrors	Spiegel
+mirror_quality	default	Default	Standard
+mirror_quality	low	Low	Niedrig
+mirror_quality	medium	Medium	Mittel
+mirror_quality	high	High	Hoch
+mirror_quality	ultra	Ultra	Ultra
+volumetrics_quality	@	Fog and light shafts	Nebel und Lichtstrahlen
+volumetrics_quality	default	Default	Standard
+volumetrics_quality	low	Low	Niedrig
+volumetrics_quality	medium	Medium	Mittel
+volumetrics_quality	high	High	Hoch
+volumetrics_quality	ultra	Ultra	Ultra
+volumetrics_lighting_quality	@	Volumetric lighting	Volumetrisches Licht
+volumetrics_lighting_quality	default	Default	Standard
+volumetrics_lighting_quality	low	Low	Niedrig
+volumetrics_lighting_quality	medium	Medium	Mittel
+volumetrics_lighting_quality	high	High	Hoch
+volumetrics_lighting_quality	ultra	Ultra	Ultra
+volumetrics_raymarch_quality	@	Volumetric ray marching	Volumetrisches Raymarching
+volumetrics_raymarch_quality	default	Default	Standard
+volumetrics_raymarch_quality	low	Low	Niedrig
+volumetrics_raymarch_quality	medium	Medium	Mittel
+volumetrics_raymarch_quality	high	High	Hoch
+volumetrics_raymarch_quality	ultra	Ultra	Ultra
+particle_quality	@	Particles	Partikel
+particle_quality	default	Default	Standard
+particle_quality	low	Low	Niedrig
+particle_quality	medium	Medium	Mittel
+particle_quality	high	High	Hoch
+particle_quality	ultra	Ultra	Ultra
+particle_lighting_quality	@	Particle lighting	Partikelbeleuchtung
+particle_lighting_quality	default	Default	Standard
+particle_lighting_quality	low	Low	Niedrig
+particle_lighting_quality	medium	Medium	Mittel
+particle_lighting_quality	high	High	Hoch
+particle_lighting_quality	ultra	Ultra	Ultra
+volumetrics_raymarch_resolution_unclamped	@	Full resolution fog	Nebel in voller Auflösung
+volumetrics_raymarch_resolution_unclamped	default	Default	Standard
+volumetrics_raymarch_resolution_unclamped	off	Off	Aus
+volumetrics_raymarch_resolution_unclamped	on	On	Ein
+lens_flares_screen_res_div_exponent	@	Lens flare resolution shift	Lens-Flare-Auflösungsstufe
+lens_flares_screen_res_div_exponent	default	Default	Standard
+lens_flares_screen_res_div_exponent	0	Full (0)	Voll (0)
+lens_flares_screen_res_div_exponent	1	−1	−1
+lens_flares_screen_res_div_exponent	2	−2	−2
+lens_flares_screen_res_div_exponent	3	−3	−3
+lens_flares_screen_res_div_exponent	4	−4	−4
+alpha_transmission	@	Light through leaves and fabric	Licht durch Laub und Stoff
+alpha_transmission	default	Default	Standard
+alpha_transmission	low	Low	Niedrig
+alpha_transmission	medium	Medium	Mittel
+alpha_transmission	high	High	Hoch
+alpha_transmission	ultra	Ultra	Ultra
+subsurface_scatter_quality	@	Subsurface scattering	Lichtstreuung
+subsurface_scatter_quality	default	Default	Standard
+subsurface_scatter_quality	low	Low	Niedrig
+subsurface_scatter_quality	medium	Medium	Mittel
+subsurface_scatter_quality	high	High	Hoch
+subsurface_scatter_quality	ultra	Ultra	Ultra
+timecycle_quality	@	Time-of-day atmosphere	Tageszeit-Atmosphäre
+timecycle_quality	default	Default	Standard
+timecycle_quality	low	Low	Niedrig
+timecycle_quality	medium	Medium	Mittel
+timecycle_quality	high	High	Hoch
+timecycle_quality	ultra	Ultra	Ultra
+water_quality	@	Water	Wasser
+water_quality	default	Default	Standard
+water_quality	low	Low	Niedrig
+water_quality	medium	Medium	Mittel
+water_quality	high	High	Hoch
+water_quality	ultra	Ultra	Ultra
+water_reflection_ssr	@	Water reflections	Wasserreflexionen
+water_reflection_ssr	default	Default	Standard
+water_reflection_ssr	off	Off	Aus
+water_reflection_ssr	on	On	Ein
+water_lighting_quality	@	Water lighting	Wasserbeleuchtung
+water_lighting_quality	default	Default	Standard
+water_lighting_quality	low	Low	Niedrig
+water_lighting_quality	medium	Medium	Mittel
+water_lighting_quality	high	High	Hoch
+water_lighting_quality	ultra	Ultra	Ultra
+water_reflection_res_x	@	Reflection width	Reflexionsbreite
+water_reflection_res_x	default	Default	Standard
+water_reflection_res_x	256	256	256
+water_reflection_res_x	512	512	512
+water_reflection_res_x	1024	1024	1024
+water_reflection_res_x	2048	2048	2048
+water_reflection_res_y	@	Reflection height	Reflexionshöhe
+water_reflection_res_y	default	Default	Standard
+water_reflection_res_y	128	128	128
+water_reflection_res_y	256	256	256
+water_reflection_res_y	512	512	512
+water_reflection_res_y	1024	1024	1024
+water_simulation_quality	@	Water simulation	Wassersimulation
+water_simulation_quality	default	Default	Standard
+water_simulation_quality	low	Low	Niedrig
+water_simulation_quality	medium	Medium	Mittel
+water_simulation_quality	high	High	Hoch
+water_simulation_quality	ultra	Ultra	Ultra
+water_surface_wave_sim_quality	@	Water waves	Wasserwellen
+water_surface_wave_sim_quality	default	Default	Standard
+water_surface_wave_sim_quality	low	Low	Niedrig
+water_surface_wave_sim_quality	medium	Medium	Mittel
+water_surface_wave_sim_quality	high	High	Hoch
+water_surface_wave_sim_quality	ultra	Ultra	Ultra
+water_tessellation_quality	@	Water tessellation	Wasser-Tessellierung
+water_tessellation_quality	default	Default	Standard
+water_tessellation_quality	low	Low	Niedrig
+water_tessellation_quality	medium	Medium	Mittel
+water_tessellation_quality	high	High	Hoch
+water_tessellation_quality	ultra	Ultra	Ultra
+tessellation	@	Tessellation	Tessellierung
+tessellation	default	Default	Standard
+tessellation	low	Low	Niedrig
+tessellation	medium	Medium	Mittel
+tessellation	high	High	Hoch
+tessellation	ultra	Ultra	Ultra
+pom_quality	@	Parallax occlusion	Parallax-Occlusion (POM)
+pom_quality	default	Default	Standard
+pom_quality	low	Low	Niedrig
+pom_quality	medium	Medium	Mittel
+pom_quality	high	High	Hoch
+pom_quality	ultra	Ultra	Ultra
+deepsurface_quality	@	Deformable surfaces	Verformbare Böden
+deepsurface_quality	default	Default	Standard
+deepsurface_quality	low	Low	Niedrig
+deepsurface_quality	medium	Medium	Mittel
+deepsurface_quality	high	High	Hoch
+deepsurface_quality	ultra	Ultra	Ultra
+fur_display_quality	@	Fur quality	Fellqualität
+fur_display_quality	default	Default	Standard
+fur_display_quality	low	Low	Niedrig
+fur_display_quality	medium	Medium	Mittel
+fur_display_quality	high	High	Hoch
+fur_display_quality	ultra	Ultra	Ultra
+decal_quality	@	Decals	Oberflächenabdrücke
+decal_quality	default	Default	Standard
+decal_quality	low	Low	Niedrig
+decal_quality	medium	Medium	Mittel
+decal_quality	high	High	Hoch
+decal_quality	ultra	Ultra	Ultra
+decoration_resolution_shift	@	Decoration texture shift	Dekorations-Texturstufe
+decoration_resolution_shift	default	Default	Standard
+decoration_resolution_shift	0	Full (0)	Voll (0)
+decoration_resolution_shift	1	−1	−1
+decoration_resolution_shift	2	−2	−2
+decoration_resolution_shift	3	−3	−3
+max_tex_upgrades_per_frame	@	Texture upgrades per frame	Texturwechsel pro Bild
+max_tex_upgrades_per_frame	default	Default	Standard
+max_tex_upgrades_per_frame	1	1	1
+max_tex_upgrades_per_frame	2	2	2
+max_tex_upgrades_per_frame	5	5	5
+max_tex_upgrades_per_frame	10	10	10
+max_tex_upgrades_per_frame	20	20	20
+max_tex_upgrades_per_frame	40	40	40
+texture_streaming_quality	@	Texture streaming	Texturstreaming
+texture_streaming_quality	default	Default	Standard
+texture_streaming_quality	low	Low	Niedrig
+texture_streaming_quality	medium	Medium	Mittel
+texture_streaming_quality	high	High	Hoch
+texture_streaming_quality	ultra	Ultra	Ultra
+map_msaa	@	Map anti-aliasing	Karten-Kantenglättung
+map_msaa	default	Default	Standard
+map_msaa	off	Off	Aus
+map_msaa	on	On	Ein
+vrs_enabled	@	Variable rate shading	Variable Rate Shading
+vrs_enabled	default	Default	Standard
+vrs_enabled	off	Off	Aus
+vrs_enabled	on	On	Ein
+bvh_quality	@	Structure quality	Qualität der Strukturen
+bvh_quality	default	Default	Standard
+bvh_quality	low	Low	Niedrig
+bvh_quality	medium	Medium	Mittel
+bvh_quality	high	High	Hoch
+bvh_quality	ultra	Ultra	Ultra
+bvh_quality	ultra+	Ultra+	Ultra+
+rt_directional_shadows	@	Sunlight	Sonnenlicht
+rt_directional_shadows	default	Default	Standard
+rt_directional_shadows	low	Low	Niedrig
+rt_directional_shadows	medium	Medium	Mittel
+rt_directional_shadows	high	High	Hoch
+rt_directional_shadows	ultra	Ultra	Ultra
+rt_local_shadows	@	Local lights	Lokale Lichtquellen
+rt_local_shadows	default	Default	Standard
+rt_local_shadows	low	Low	Niedrig
+rt_local_shadows	medium	Medium	Mittel
+rt_local_shadows	high	High	Hoch
+rt_local_shadows	ultra	Ultra	Ultra
+rt_dynamic_shadows	@	Moving objects	Bewegliche Objekte
+rt_dynamic_shadows	default	Default	Standard
+rt_dynamic_shadows	off	Off	Aus
+rt_dynamic_shadows	on	On	Ein
+rt_lod_light_shadows	@	Distant lights	Entfernte Lichtquellen
+rt_lod_light_shadows	default	Default	Standard
+rt_lod_light_shadows	off	Off	Aus
+rt_lod_light_shadows	on	On	Ein
+directional_shadow_quality	@	Directional shadows	Gerichtete Schatten
+directional_shadow_quality	default	Default	Standard
+directional_shadow_quality	low	Low	Niedrig
+directional_shadow_quality	medium	Medium	Mittel
+directional_shadow_quality	high	High	Hoch
+directional_shadow_quality	ultra	Ultra	Ultra
+local_shadow_quality	@	Local shadows	Lokale Schatten
+local_shadow_quality	default	Default	Standard
+local_shadow_quality	low	Low	Niedrig
+local_shadow_quality	medium	Medium	Mittel
+local_shadow_quality	high	High	Hoch
+local_shadow_quality	ultra	Ultra	Ultra
+shadow_soft_shadows	@	Soft shadows	Weiche Schatten
+shadow_soft_shadows	default	Default	Standard
+shadow_soft_shadows	low	Low	Niedrig
+shadow_soft_shadows	medium	Medium	Mittel
+shadow_soft_shadows	high	High	Hoch
+shadow_soft_shadows	ultra	Ultra	Ultra
+shadow_long_shadows	@	Long shadows	Lange Schatten
+shadow_long_shadows	default	Default	Standard
+shadow_long_shadows	off	Off	Aus
+shadow_long_shadows	on	On	Ein
+directional_screen_space_shadow_quality	@	Sun shadows in screen space	Sonnenschatten im Bildraum
+directional_screen_space_shadow_quality	default	Default	Standard
+directional_screen_space_shadow_quality	0	0	0
+directional_screen_space_shadow_quality	1	1	1
+directional_screen_space_shadow_quality	2	2	2
+directional_screen_space_shadow_quality	3	3	3
+world_height_shadow_quality	@	Terrain shadows	Geländeschatten
+world_height_shadow_quality	default	Default	Standard
+world_height_shadow_quality	0	0	0
+world_height_shadow_quality	1	1	1
+world_height_shadow_quality	2	2	2
+world_height_shadow_quality	3	3	3
+shadow_alpha_shadow_quality	@	Translucent shadows	Halbtransparente Schatten
+shadow_alpha_shadow_quality	default	Default	Standard
+shadow_alpha_shadow_quality	low	Low	Niedrig
+shadow_alpha_shadow_quality	medium	Medium	Mittel
+shadow_alpha_shadow_quality	high	High	Hoch
+shadow_alpha_shadow_quality	ultra	Ultra	Ultra
+shadow_alpha_tinted_shadows	@	Tinted shadows	Farbige Schatten
+shadow_alpha_tinted_shadows	default	Default	Standard
+shadow_alpha_tinted_shadows	off	Off	Aus
+shadow_alpha_tinted_shadows	on	On	Ein
+shadow_grass_shadows	@	Grass	Gräser
+shadow_grass_shadows	default	Default	Standard
+shadow_grass_shadows	low	Low	Niedrig
+shadow_grass_shadows	medium	Medium	Mittel
+shadow_grass_shadows	high	High	Hoch
+shadow_grass_shadows	ultra	Ultra	Ultra
+shadow_particle_shadows	@	Particle shadows	Partikelschatten
+shadow_particle_shadows	default	Default	Standard
+shadow_particle_shadows	off	Off	Aus
+shadow_particle_shadows	on	On	Ein
+ssro_sample_count	@	Screen-space reflections	Bildschirmreflexionen
+ssro_sample_count	default	Default	Standard
+ssro_sample_count	1	1	1
+ssro_sample_count	2	2	2
+ssro_sample_count	4	4	4
+ssro_sample_count	8	8	8
+lod_scale	@	Object detail	Objektdetails
+lod_scale	default	Default	Standard
+lod_scale	0.25	25 %	25 %
+lod_scale	0.5	50 %	50 %
+lod_scale	0.75	75 %	75 %
+lod_scale	1	100 %	100 %
+lod_scale	1.5	150 %	150 %
+lod_scale	2	200 %	200 %
+lod_scale	4	400 %	400 %
+tex_lod_scale_global	@	Textures · global	Texturen · gesamt
+tex_lod_scale_global	default	Default	Standard
+tex_lod_scale_global	0.25	25 %	25 %
+tex_lod_scale_global	0.5	50 %	50 %
+tex_lod_scale_global	0.75	75 %	75 %
+tex_lod_scale_global	1	100 %	100 %
+tex_lod_scale_global	1.5	150 %	150 %
+tex_lod_scale_global	2	200 %	200 %
+tex_lod_scale_global	4	400 %	400 %
+tex_lod_scale_mat_high	@	Textures · high materials	Texturen · High-Materialien
+tex_lod_scale_mat_high	default	Default	Standard
+tex_lod_scale_mat_high	0.0625	0.0625×	0.0625×
+tex_lod_scale_mat_high	0.125	0.125×	0.125×
+tex_lod_scale_mat_high	0.1875	0.1875×	0.1875×
+tex_lod_scale_mat_high	0.25	0.25×	0.25×
+tex_lod_scale_mat_high	0.375	0.375×	0.375×
+tex_lod_scale_mat_high	0.5	0.5×	0.5×
+tex_lod_scale_mat_high	1	1×	1×
+tex_lod_scale_mat_med	@	Textures · medium materials	Texturen · Medium-Materialien
+tex_lod_scale_mat_med	default	Default	Standard
+tex_lod_scale_mat_med	0.125	0.125×	0.125×
+tex_lod_scale_mat_med	0.25	0.25×	0.25×
+tex_lod_scale_mat_med	0.375	0.375×	0.375×
+tex_lod_scale_mat_med	0.5	0.5×	0.5×
+tex_lod_scale_mat_med	0.75	0.75×	0.75×
+tex_lod_scale_mat_med	1	1×	1×
+tex_lod_scale_mat_med	2	2×	2×
+tex_lod_scale_mat_low	@	Textures · low materials	Texturen · Low-Materialien
+tex_lod_scale_mat_low	default	Default	Standard
+tex_lod_scale_mat_low	0.25	0.25×	0.25×
+tex_lod_scale_mat_low	0.5	0.5×	0.5×
+tex_lod_scale_mat_low	0.75	0.75×	0.75×
+tex_lod_scale_mat_low	1	1×	1×
+tex_lod_scale_mat_low	1.5	1.5×	1.5×
+tex_lod_scale_mat_low	2	2×	2×
+tex_lod_scale_mat_low	4	4×	4×
+tex_lod_scale_buildings	@	Textures · buildings	Texturen · Gebäude
+tex_lod_scale_buildings	default	Default	Standard
+tex_lod_scale_buildings	0.25	25 %	25 %
+tex_lod_scale_buildings	0.5	50 %	50 %
+tex_lod_scale_buildings	0.75	75 %	75 %
+tex_lod_scale_buildings	1	100 %	100 %
+tex_lod_scale_buildings	1.5	150 %	150 %
+tex_lod_scale_buildings	2	200 %	200 %
+tex_lod_scale_buildings	4	400 %	400 %
+tex_lod_scale_objects	@	Textures · objects	Texturen · Objekte
+tex_lod_scale_objects	default	Default	Standard
+tex_lod_scale_objects	0.25	25 %	25 %
+tex_lod_scale_objects	0.5	50 %	50 %
+tex_lod_scale_objects	0.75	75 %	75 %
+tex_lod_scale_objects	1	100 %	100 %
+tex_lod_scale_objects	1.5	150 %	150 %
+tex_lod_scale_objects	2	200 %	200 %
+tex_lod_scale_objects	4	400 %	400 %
+tex_lod_scale_hd	@	Textures · HD models	Texturen · HD-Modelle
+tex_lod_scale_hd	default	Default	Standard
+tex_lod_scale_hd	0.25	25 %	25 %
+tex_lod_scale_hd	0.5	50 %	50 %
+tex_lod_scale_hd	0.75	75 %	75 %
+tex_lod_scale_hd	1	100 %	100 %
+tex_lod_scale_hd	1.5	150 %	150 %
+tex_lod_scale_hd	2	200 %	200 %
+tex_lod_scale_hd	4	400 %	400 %
+tex_lod_scale_orphan_hd	@	Textures · standalone HD	Texturen · Einzelne HD-Modelle
+tex_lod_scale_orphan_hd	default	Default	Standard
+tex_lod_scale_orphan_hd	0.25	0.25×	0.25×
+tex_lod_scale_orphan_hd	0.5	0.5×	0.5×
+tex_lod_scale_orphan_hd	0.75	0.75×	0.75×
+tex_lod_scale_orphan_hd	1	1×	1×
+tex_lod_scale_orphan_hd	1.5	1.5×	1.5×
+tex_lod_scale_orphan_hd	2	2×	2×
+tex_lod_scale_orphan_hd	4	4×	4×
+tex_lod_scale_lod	@	Textures · distant models	Texturen · Ferne Modelle
+tex_lod_scale_lod	default	Default	Standard
+tex_lod_scale_lod	0.5	0.5×	0.5×
+tex_lod_scale_lod	1	1×	1×
+tex_lod_scale_lod	1.5	1.5×	1.5×
+tex_lod_scale_lod	2	2×	2×
+tex_lod_scale_lod	3	3×	3×
+tex_lod_scale_lod	4	4×	4×
+tex_lod_scale_lod	8	8×	8×
+tex_lod_scale_slod1	@	Textures · far 1	Texturen · Ferne 1
+tex_lod_scale_slod1	default	Default	Standard
+tex_lod_scale_slod1	1	1×	1×
+tex_lod_scale_slod1	2	2×	2×
+tex_lod_scale_slod1	3	3×	3×
+tex_lod_scale_slod1	4	4×	4×
+tex_lod_scale_slod1	6	6×	6×
+tex_lod_scale_slod1	8	8×	8×
+tex_lod_scale_slod1	16	16×	16×
+tex_lod_scale_slod2	@	Textures · far 2	Texturen · Ferne 2
+tex_lod_scale_slod2	default	Default	Standard
+tex_lod_scale_slod2	2	2×	2×
+tex_lod_scale_slod2	4	4×	4×
+tex_lod_scale_slod2	6	6×	6×
+tex_lod_scale_slod2	8	8×	8×
+tex_lod_scale_slod2	12	12×	12×
+tex_lod_scale_slod2	16	16×	16×
+tex_lod_scale_slod2	32	32×	32×
+tex_lod_scale_slod3	@	Textures · far 3	Texturen · Ferne 3
+tex_lod_scale_slod3	default	Default	Standard
+tex_lod_scale_slod3	4	4×	4×
+tex_lod_scale_slod3	8	8×	8×
+tex_lod_scale_slod3	12	12×	12×
+tex_lod_scale_slod3	16	16×	16×
+tex_lod_scale_slod3	24	24×	24×
+tex_lod_scale_slod3	32	32×	32×
+tex_lod_scale_slod3	64	64×	64×
+tex_lod_scale_slod4	@	Textures · far 4 (skyline)	Texturen · Ferne 4 (Skyline)
+tex_lod_scale_slod4	default	Default	Standard
+tex_lod_scale_slod4	8	8×	8×
+tex_lod_scale_slod4	16	16×	16×
+tex_lod_scale_slod4	24	24×	24×
+tex_lod_scale_slod4	32	32×	32×
+tex_lod_scale_slod4	48	48×	48×
+tex_lod_scale_slod4	64	64×	64×
+tex_lod_scale_slod4	128	128×	128×
+small_cull_threshold	@	Small detail distance	Kleinteil-Sichtweite
+small_cull_threshold	default	Default	Standard
+small_cull_threshold	0	0	0
+small_cull_threshold	0.5	0.5	0.5
+small_cull_threshold	1	1	1
+small_cull_threshold	2	2	2
+small_cull_threshold	4	4	4
+grass_lod	@	Grass	Gras
+grass_lod	default	Default	Standard
+grass_lod	0.25	25 %	25 %
+grass_lod	0.5	50 %	50 %
+grass_lod	0.75	75 %	75 %
+grass_lod	1	100 %	100 %
+grass_lod	1.5	150 %	150 %
+grass_lod	2	200 %	200 %
+grass_lod	4	400 %	400 %
+tree_quality	@	Trees	Bäume
+tree_quality	default	Default	Standard
+tree_quality	low	Low	Niedrig
+tree_quality	medium	Medium	Mittel
+tree_quality	high	High	Hoch
+tree_quality	ultra	Ultra	Ultra
+imposter_quality	@	Distant objects	Entfernte Objekte
+imposter_quality	default	Default	Standard
+imposter_quality	low	Low	Niedrig
+imposter_quality	medium	Medium	Mittel
+imposter_quality	high	High	Hoch
+imposter_quality	ultra	Ultra	Ultra
+ped_max_texture_quality	@	Textures · pedestrians	Texturen · Passanten
+ped_max_texture_quality	default	Default	Standard
+ped_max_texture_quality	low	Low	Niedrig
+ped_max_texture_quality	medium	Medium	Mittel
+ped_max_texture_quality	high	High	Hoch
+ped_max_texture_quality	ultra	Ultra	Ultra
+ped_prop_max_texture_quality	@	Textures · accessories	Texturen · Accessoires
+ped_prop_max_texture_quality	default	Default	Standard
+ped_prop_max_texture_quality	low	Low	Niedrig
+ped_prop_max_texture_quality	medium	Medium	Mittel
+ped_prop_max_texture_quality	high	High	Hoch
+ped_prop_max_texture_quality	ultra	Ultra	Ultra
+weapon_max_texture_quality	@	Textures · weapons	Texturen · Waffen
+weapon_max_texture_quality	default	Default	Standard
+weapon_max_texture_quality	low	Low	Niedrig
+weapon_max_texture_quality	medium	Medium	Mittel
+weapon_max_texture_quality	high	High	Hoch
+weapon_max_texture_quality	ultra	Ultra	Ultra
+vehicle_hd_count	@	High-quality vehicles	Fahrzeuge in hoher Qualität
+vehicle_hd_count	default	Default	Standard
+vehicle_hd_count	0	0	0
+vehicle_hd_count	1	1	1
+vehicle_hd_count	2	2	2
+vehicle_hd_count	3	3	3
+vehicle_hd_count	4	4	4
+vehicle_hd_count	6	6	6
+vehicle_hd_count	8	8	8
+vehicle_lod_bias	@	Vehicle detail	Fahrzeugdetails
+vehicle_lod_bias	default	Default	Standard
+vehicle_lod_bias	-1	-1	-1
+vehicle_lod_bias	-0.5	-0.5	-0.5
+vehicle_lod_bias	0	0	0
+vehicle_lod_bias	0.5	0.5	0.5
+vehicle_lod_bias	1	1	1
+vehicle_max_texture_quality	@	Vehicle textures	Fahrzeugtexturen
+vehicle_max_texture_quality	default	Default	Standard
+vehicle_max_texture_quality	low	Low	Niedrig
+vehicle_max_texture_quality	medium	Medium	Mittel
+vehicle_max_texture_quality	high	High	Hoch
+vehicle_max_texture_quality	ultra	Ultra	Ultra
+hair_simulation_quality	@	Hair simulation	Haarsimulation
+hair_simulation_quality	default	Default	Standard
+hair_simulation_quality	low	Low	Niedrig
+hair_simulation_quality	medium	Medium	Mittel
+hair_simulation_quality	high	High	Hoch
+hair_simulation_quality	ultra	Ultra	Ultra
+crowd_density	@	Crowd density	Passantendichte
+crowd_density	default	Default	Standard
+crowd_density	0%	0%	0%
+crowd_density	10%	10%	10%
+crowd_density	25%	25%	25%
+crowd_density	40%	40%	40%
+crowd_density	50%	50%	50%
+crowd_density	65%	65%	65%
+crowd_density	75%	75%	75%
+crowd_density	85%	85%	85%
+crowd_density	100%	100%	100%
+crowd_density	125%	125%	125%
+crowd_density	150%	150%	150%
+traffic_density	@	Traffic density	Verkehrsdichte
+traffic_density	default	Default	Standard
+traffic_density	0%	0%	0%
+traffic_density	10%	10%	10%
+traffic_density	25%	25%	25%
+traffic_density	40%	40%	40%
+traffic_density	50%	50%	50%
+traffic_density	65%	65%	65%
+traffic_density	75%	75%	75%
+traffic_density	85%	85%	85%
+traffic_density	100%	100%	100%
+traffic_density	125%	125%	125%
+traffic_density	150%	150%	150%
+perf_overlay	@	At start	Beim Start
+perf_overlay	0	Off	Aus
+perf_overlay	mini	Compact	Kompakt
+perf_overlay	1	Detailed	Details
+panel_corner	@	Position	Position
+panel_corner	top-left	Top left	Oben links
+panel_corner	top-right	Top right	Oben rechts
+panel_corner	bottom-left	Bottom left	Unten links
+panel_corner	bottom-right	Bottom right	Unten rechts
+panel_scale	@	Size	Größe
+panel_scale	50	50 %	50 %
+panel_scale	60	60 %	60 %
+panel_scale	70	70 %	70 %
+panel_scale	80	80 %	80 %
+panel_scale	90	90 %	90 %
+panel_scale	100	100 %	100 %
+panel_scale	110	110 %	110 %
+panel_scale	120	120 %	120 %
+panel_scale	130	130 %	130 %
+panel_scale	140	140 %	140 %
+panel_scale	150	150 %	150 %
+panel_opacity	@	Opacity	Deckkraft
+panel_opacity	0	0 %	0 %
+panel_opacity	25	25 %	25 %
+panel_opacity	50	50 %	50 %
+panel_opacity	75	75 %	75 %
+panel_opacity	100	100 %	100 %
+panel_color	@	Background	Hintergrund
+panel_color	ultimate	Ultimate 6	Ultimate 6
+panel_color	midnight	Midnight	Mitternacht
+panel_color	violet	Violet	Violett
+panel_color	plum	Plum	Pflaume
+panel_color	wine	Wine	Bordeaux
+panel_color	graphite	Graphite	Graphit
+panel_color	navy	Navy	Nachtblau
+panel_color	black	Black	Schwarz
+panel_color	forest	Forest	Wald
+panel_color	brown	Brown	Braun
+panel_color	petrol	Petrol	Petrol
+panel_small_detail	@	Compact details	Kompakte Details
+panel_small_detail	0	Off	Aus
+panel_small_detail	1	On	Ein
+hud_placement	@	Radar position	Position des Radars
+hud_placement	centered	Centered	Zentriert
+hud_placement	screen edges	Screen edges	Bildrand
+hud_scale	@	Radar size	Größe des Radars
+hud_scale	50%	50%	50%
+hud_scale	75%	75%	75%
+hud_scale	100%	100%	100%
+hud_scale	125%	125%	125%
+hud_scale	150%	150%	150%
+controls	@	Input device	Eingabegerät
+controls	auto	Auto	Auto
+controls	mnk	Mouse & keyboard	Maus & Tastatur
+controls	pad	Controller	Controller
+prompts	@	Button prompts	Tastensymbole
+prompts	auto	Auto	Auto
+prompts	xbox	Xbox	Xbox
+prompts	playstation	PlayStation	PlayStation
+prompts	keys	Keyboard	Tastatur
+first_person	@	First-person view	Ego-Perspektive
+first_person	off	Off	Aus
+first_person	on	On	Ein
+sensitivity	@	Sensitivity	Empfindlichkeit
+sensitivity	0.25	0.25	0.25
+sensitivity	0.5	0.5	0.5
+sensitivity	0.75	0.75	0.75
+sensitivity	1	1	1
+sensitivity	1.25	1.25	1.25
+sensitivity	1.5	1.5	1.5
+sensitivity	2	2	2
+sensitivity	3	3	3
+invert_y	@	Invert Y axis	Y-Achse umkehren
+invert_y	0	Off	Aus
+invert_y	1	On	Ein
+wheel_invert	@	Invert mouse wheel	Mausrad umkehren
+wheel_invert	0	Off	Aus
+wheel_invert	1	On	Ein
+vehicle_auto_center	@	Center vehicle camera	Fahrzeugkamera zentrieren
+vehicle_auto_center	0	Off	Aus
+vehicle_auto_center	1	On	Ein
+ds_triggers	@	Adaptive triggers	Adaptive Trigger
+ds_triggers	auto	Auto	Auto
+ds_triggers	0	Off	Aus
+ds_triggers	1	On	Ein
+language	@	Game menu language	Menüsprache im Spiel
+language	en	English	English
+language	de	Deutsch	Deutsch
+language	fr	Français	Français
+language	pl	Polski	Polski
+language	tr	Türkçe	Türkçe
+language	es	Español	Español
+language	pt-BR	Português	Português
+language	ru	Русский	Русский
+language	zh-CN	简体中文	简体中文
+language	zh-TW	繁體中文	繁體中文
+advisor	@	Hints at start	Hinweise beim Start
+advisor	0	Off	Aus
+advisor	1	On	Ein
+card_budget	@	VRAM budget	VRAM-Budget
+card_budget	default	Default	Standard
+card_budget	4096	4096 MB	4096 MB
+card_budget	6144	6144 MB	6144 MB
+card_budget	8192	8192 MB	8192 MB
+card_budget	10240	10240 MB	10240 MB
+card_budget	12288	12288 MB	12288 MB
+nvapi_cvv	@	CPU access to VRAM	CPU-Zugriff auf VRAM
+nvapi_cvv	off	Off	Aus
+nvapi_cvv	on	On	Ein

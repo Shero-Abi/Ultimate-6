@@ -67,6 +67,8 @@ for key in [
     b"LARP_RR_RAW_REFLECTIONS", b"LARP_QUAD_BRANCHES", b"LARP_RR_GBUFFER_PAIR",
     b"LARP_RR_MIN_PHASES", b"LARP_RR_SKY_HIT", b"LARP_RR_SPECULAR",
     b"LARP_RR_GUIDE_JITTER", b"LARP_WATER_FULL_RECORD", b"LARP_TREE_QUALITY_V10",
+    b"LARP_RR_FIDELITY", b"LARP_RR_MIXED", b"DLSSD.ResponsivityMask",
+    b"DLSSD.ScreenSpaceSubsurfaceScatteringGuide",
     b"LARP_DS_PS5_REPORT", b"ambient_lighting_quality",
     b"particle_lighting_quality", b"volumetrics_raymarch_quality",
     b"structure quality 4 gets level 3",
@@ -181,7 +183,8 @@ replace("# Intel XeSS frame generation:", """# U6: apply options in memory, with
 if (!$tool) { throw 'Start this engine from Ultimate 6.' }
 $opt['stream_budget'] = $env:U6_STREAM_BUDGET
 $opt['card_budget'] = $env:U6_CARD_BUDGET
-if ($Profile -and !$env:U6_PROFILE_MONITOR) { $opt['resolution'] = 'default' }
+# A legacy options.ini must never override an explicit U6/F2 output.
+$opt['resolution'] = if ($env:U6_PROFILE_MONITOR -eq '1' -and $Profile -eq 'Default') { 'monitor' } else { 'default' }
 if ($Intro) { $opt['movies'] = 'off' }
 # Intel XeSS frame generation:""")
 replace("if ($resolution -in $listed) {", "if ($resolution -in $listed -and !$CheckU6) {")
@@ -209,6 +212,12 @@ if (-not $env:LARP_SHADER_REPLACE) {
     }
 }""")
 replace("if ($ToolEnv) {", """# Recover the launcher values after upstream has filtered LARP_*.
+# The bundled options always export 32, even with no probe override.
+# Let the engine select its stock Q3 row. Explicit plan and tool values win below.
+if ($env:U6_PLAN_LARP_RT_GI_ULTRA -eq '1' -and $env:U6_PLAN_LARP_RT_ULTRA -eq 'off' -and
+    $env:LARP_RT_Q3_PROBES -eq '32') {
+    $env:LARP_RT_Q3_PROBES = $null
+}
 foreach ($entry in Get-ChildItem env:U6_PLAN_*) {
     $key = $entry.Name.Substring(8)
     if ($key -cnotmatch '^LARP_[A-Z_0-9]+$') { throw 'Invalid U6 setting' }
