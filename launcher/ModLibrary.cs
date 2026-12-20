@@ -106,33 +106,33 @@ internal class ModSource
         timeout.CancelAfter(TimeSpan.FromMinutes(5));
         cancel=timeout.Token;
         for(int hop=0;hop<6;hop++){
-            if(!(Allowed(start)?Allowed(uri):PackageAddress(start) && PackageHop(start,uri)))throw new ModException("Blocked address: "+uri.Host);
+            if(!(Allowed(start)?Allowed(uri):PackageAddress(start) && PackageHop(start,uri)))throw new ModException(Loc.Translate("Blocked address: ")+uri.Host);
             using var request=new HttpRequestMessage(HttpMethod.Get,uri);
             request.Headers.Accept.ParseAdd(accept);
             if(uri.Host=="api.github.com")request.Headers.Add("X-GitHub-Api-Version","2022-11-28");
             if(cacheEntry!=null && cacheEntry.TryGetValue("etag",out var etag))request.Headers.TryAddWithoutValidation("If-None-Match",etag);
             using var response=await Http.SendAsync(request,HttpCompletionOption.ResponseHeadersRead,cancel);
             if((int)response.StatusCode is >=300 and <400 && response.StatusCode!=HttpStatusCode.NotModified){
-                uri=response.Headers.Location is {} next?(next.IsAbsoluteUri?next:new Uri(uri,next)):throw new ModException("Redirect without target");
+                uri=response.Headers.Location is {} next?(next.IsAbsoluteUri?next:new Uri(uri,next)):throw new ModException(Loc.Translate("Redirect without target"));
                 continue;
             }
             if(response.StatusCode==HttpStatusCode.NotModified && cacheEntry!=null)return [];
             if(response.StatusCode==HttpStatusCode.NotFound)throw new FileNotFoundException(uri.AbsolutePath);
-            if(response.StatusCode==HttpStatusCode.Forbidden)throw new ModException("GitHub rate limit reached, try again later");
+            if(response.StatusCode==HttpStatusCode.Forbidden)throw new ModException(Loc.Translate("GitHub rate limit reached, try again later"));
             response.EnsureSuccessStatusCode();
-            if(response.Content.Headers.ContentLength>limit)throw new ModException("Download too large");
+            if(response.Content.Headers.ContentLength>limit)throw new ModException(Loc.Translate("Download too large"));
             await using var stream=await response.Content.ReadAsStreamAsync(cancel);
             using var buffer=new MemoryStream();
             var chunk=new byte[81920];
             int read;
             while((read=await stream.ReadAsync(chunk,cancel))>0){
                 buffer.Write(chunk,0,read);
-                if(buffer.Length>limit)throw new ModException("Download too large");
+                if(buffer.Length>limit)throw new ModException(Loc.Translate("Download too large"));
             }
             if(cacheEntry!=null && response.Headers.ETag is {} tag)cacheEntry["etag"]=tag.ToString();
             return buffer.ToArray();
         }
-        throw new ModException("Too many redirects");
+        throw new ModException(Loc.Translate("Too many redirects"));
     }
 
     // Returns a GitHub API document, from the network or, when unchanged or offline, from the cache.
@@ -230,24 +230,24 @@ internal class ModSource
         var origin=uri;
         for(int hop=0;hop<6;hop++){
             bool allow=FidelityRelease.IsArchive(origin)?FidelityRelease.AllowedHop(origin,uri):Allowed(uri) || runtime && AllowedRuntime(uri);
-            if(!allow)throw new ModException("Blocked address: "+uri.Host);
+            if(!allow)throw new ModException(Loc.Translate("Blocked address: ")+uri.Host);
             using var request=new HttpRequestMessage(HttpMethod.Get,uri);
             request.Headers.Accept.ParseAdd("application/octet-stream");
             using var stall=CancellationTokenSource.CreateLinkedTokenSource(cancel);
             stall.CancelAfter(TimeSpan.FromSeconds(60));
             HttpResponseMessage response;
             try{ response=await Bulk.SendAsync(request,HttpCompletionOption.ResponseHeadersRead,stall.Token); }
-            catch(OperationCanceledException) when(!cancel.IsCancellationRequested){ throw new ModException("The server did not answer"); }
+            catch(OperationCanceledException) when(!cancel.IsCancellationRequested){ throw new ModException(Loc.Translate("The server did not answer")); }
             using(response){
                 if((int)response.StatusCode is >=300 and <400){
-                    uri=response.Headers.Location is {} next?(next.IsAbsoluteUri?next:new Uri(uri,next)):throw new ModException("Redirect without target");
+                    uri=response.Headers.Location is {} next?(next.IsAbsoluteUri?next:new Uri(uri,next)):throw new ModException(Loc.Translate("Redirect without target"));
                     continue;
                 }
                 if(response.StatusCode==HttpStatusCode.NotFound)throw new FileNotFoundException(uri.AbsolutePath);
-                if(response.StatusCode==HttpStatusCode.Forbidden)throw new ModException("GitHub rate limit reached, try again later");
+                if(response.StatusCode==HttpStatusCode.Forbidden)throw new ModException(Loc.Translate("GitHub rate limit reached, try again later"));
                 response.EnsureSuccessStatusCode();
                 long total=response.Content.Headers.ContentLength??-1;
-                if(total>limit)throw new ModException("Download too large");
+                if(total>limit)throw new ModException(Loc.Translate("Download too large"));
                 await using var stream=await response.Content.ReadAsStreamAsync(cancel);
                 await using var file=new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.None,1<<20,FileOptions.Asynchronous);
                 var chunk=new byte[1<<20];
@@ -256,18 +256,18 @@ internal class ModSource
                     stall.CancelAfter(TimeSpan.FromSeconds(60));
                     int read;
                     try{ read=await stream.ReadAsync(chunk,stall.Token); }
-                    catch(OperationCanceledException) when(!cancel.IsCancellationRequested){ throw new ModException("The download stalled"); }
+                    catch(OperationCanceledException) when(!cancel.IsCancellationRequested){ throw new ModException(Loc.Translate("The download stalled")); }
                     if(read==0)break;
                     await file.WriteAsync(chunk.AsMemory(0,read),cancel);
                     done+=read;
-                    if(done>limit)throw new ModException("Download too large");
+                    if(done>limit)throw new ModException(Loc.Translate("Download too large"));
                     if(progress!=null && (total<=0 || done*100/total!=shown)){ shown=total>0?done*100/total:done; progress.Report((done,total)); }
                 }
-                if(total>=0 && done!=total)throw new ModException("The download is incomplete");
+                if(total>=0 && done!=total)throw new ModException(Loc.Translate("The download is incomplete"));
                 return;
             }
         }
-        throw new ModException("Too many redirects");
+        throw new ModException(Loc.Translate("Too many redirects"));
     }
     internal virtual Task<byte[]> Image(Uri uri,CancellationToken cancel)=>Fetch(uri,"image/*",8L<<20,cancel);
 
@@ -291,12 +291,12 @@ internal sealed class ModInstaller(string engineRoot,string records,string local
     string BackupPath(ModEntry mod,string copy) {
         if(Path.IsPathFullyQualified(copy)){
             int start=copy.LastIndexOf(@"\backup\",StringComparison.OrdinalIgnoreCase);
-            if(start<0)throw new ModException("Unknown backup");
+            if(start<0)throw new ModException(Loc.Translate("Unknown backup"));
             copy=copy[(start+1)..];
         }
         string folder=Path.GetFullPath(Path.Combine(records,"backup",mod.Key))+Path.DirectorySeparatorChar;
         string path=Path.GetFullPath(copy,Path.GetFullPath(records));
-        if(!path.StartsWith(folder,StringComparison.OrdinalIgnoreCase))throw new ModException("Invalid backup");
+        if(!path.StartsWith(folder,StringComparison.OrdinalIgnoreCase))throw new ModException(Loc.Translate("Invalid backup"));
         return path;
     }
     internal string Base(string key)=>key switch{
@@ -304,14 +304,14 @@ internal sealed class ModInstaller(string engineRoot,string records,string local
         "mods"=>Path.Combine(Path.GetFullPath(engineRoot),"mods"),
         "local"=>LocalMods,
         "tools"=>Path.Combine(records,"tools",Path.GetFileNameWithoutExtension(RecordFile)),
-        _=>throw new ModException("Unknown install target: "+key)};
+        _=>throw new ModException(Loc.Translate("Unknown install target: ")+key)};
     // Recorded paths are "<target>/<relative path>".
     internal string Resolve(string rel) {
         int cut=rel.IndexOf('/');
-        if(cut<=0)throw new ModException("Invalid record path: "+rel);
+        if(cut<=0)throw new ModException(Loc.Translate("Invalid record path: ")+rel);
         string root=Base(rel[..cut]);
         string full=Path.GetFullPath(Path.Combine(root,rel[(cut+1)..].Replace('/',Path.DirectorySeparatorChar)));
-        if(!full.StartsWith(root+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))throw new ModException("Target outside its folder: "+rel);
+        if(!full.StartsWith(root+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))throw new ModException(Loc.Translate("Target outside its folder: ")+rel);
         return full;
     }
     string RecordFile=>Path.Combine(records,Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
@@ -352,9 +352,9 @@ internal sealed class ModInstaller(string engineRoot,string records,string local
         foreach(var e in zip.Entries){
             if(e.FullName.EndsWith('/') || e.FullName.EndsWith('\\'))continue;
             var parts=e.FullName.Replace('\\','/').Split('/');
-            if(parts.Any(p=>p.Length==0 || p.EndsWith('.') || p.EndsWith(' ') || p.IndexOfAny(Path.GetInvalidFileNameChars())>=0 || EngineEntry.Device(p)))throw new ModException("Unsafe path in archive: "+e.FullName);
+            if(parts.Any(p=>p.Length==0 || p.EndsWith('.') || p.EndsWith(' ') || p.IndexOfAny(Path.GetInvalidFileNameChars())>=0 || EngineEntry.Device(p)))throw new ModException(Loc.Translate("Unsafe path in archive: ")+e.FullName);
             if(parts.Length<=strip)continue;
-            if(!map.TryAdd(string.Join('/',parts[strip..]),e))throw new ModException("Duplicate archive path: "+e.FullName);
+            if(!map.TryAdd(string.Join('/',parts[strip..]),e))throw new ModException(Loc.Translate("Duplicate archive path: ")+e.FullName);
         }
         return map;
     }
@@ -368,9 +368,9 @@ internal sealed class ModInstaller(string engineRoot,string records,string local
                 ?files.Keys.Where(k=>k.StartsWith(rule.From,StringComparison.OrdinalIgnoreCase)).Select(k=>(k,rule.To.TrimEnd('/')+"/"+k[rule.From.Length..]))
                 :files.Keys.Where(k=>k.Equals(rule.From,StringComparison.OrdinalIgnoreCase)).Select(k=>(k,rule.To.EndsWith('/')?rule.To+Path.GetFileName(k):rule.To));
             var list=matches.ToList();
-            if(list.Count==0)throw new ModException("Release no longer contains "+rule.From);
+            if(list.Count==0)throw new ModException(Loc.Translate("Release no longer contains ")+rule.From);
             foreach(var (source,to) in list){
-                if(!targets.Add(Resolve(to)))throw new ModException("Duplicate target: "+to);
+                if(!targets.Add(Resolve(to)))throw new ModException(Loc.Translate("Duplicate target: ")+to);
                 plan.Add((source,to,rule.Keep));
             }
         }
@@ -409,7 +409,7 @@ internal sealed class ModInstaller(string engineRoot,string records,string local
         ModSource source,IProgress<string>? progress,CancellationToken cancel) {
         if(dependency==null)return await Install(mod,info,source,progress,cancel);
         if(dependency.Repo!=mod.Requires || depInfo==null || Load().ContainsKey(dependency.Repo))
-            throw new ModException("Dependency changed. Refresh the library.");
+            throw new ModException(Loc.Translate("Dependency changed. Refresh the library."));
         await Install(dependency,depInfo,source,progress,cancel);
         try{return await Install(mod,info,source,progress,cancel);}
         catch{
@@ -427,22 +427,22 @@ internal sealed class ModInstaller(string engineRoot,string records,string local
             if(loader.Files.Any(f=>Code.Contains(Path.GetExtension(f.Path).ToLowerInvariant()) && Hash(Resolve(f.Path))!=f.Sha256))
                 throw new ModException(Loc.T("Loader files changed. Reinstall ","Loader-Dateien geändert. Bitte neu installieren: ")+id.Split('/').Last());
         }
-        var asset=Pick(mod,info)??throw new ModException("No matching Windows download in release "+info.Tag);
+        var asset=Pick(mod,info)??throw new ModException(Loc.Translate("No matching Windows download in release ")+info.Tag);
         progress?.Report("checksums");
         Dictionary<string,string> sums;
         if(mod.Package is {} pin)sums=new(){[asset.Name]=pin.Sha256};
         else {
             var sumAsset=info.Assets.FirstOrDefault(a=>a.Name.Equals(mod.Checksums??"SHA256SUMS.txt",StringComparison.OrdinalIgnoreCase))
-                ??throw new ModException("The release has no "+(mod.Checksums??"SHA256SUMS.txt"));
+                ??throw new ModException(Loc.Translate("The release has no ")+(mod.Checksums??"SHA256SUMS.txt"));
             sums=Sums(Encoding.UTF8.GetString(await source.Download(sumAsset.Url,cancel)));
         }
         progress?.Report("download");
         var archive=await source.Download(asset.Url,cancel);
-        if(mod.Package is {} package && package.Bytes!=archive.LongLength)throw new ModException("Size mismatch for "+asset.Name);
+        if(mod.Package is {} package && package.Bytes!=archive.LongLength)throw new ModException(Loc.Translate("Size mismatch for ")+asset.Name);
         string archiveSha=Hash(archive);
         bool archiveChecked=false;
         if(sums.TryGetValue(asset.Name,out var expected)){
-            if(expected!=archiveSha)throw new ModException("Checksum mismatch for "+asset.Name);
+            if(expected!=archiveSha)throw new ModException(Loc.Translate("Checksum mismatch for ")+asset.Name);
             archiveChecked=true;
         }
         progress?.Report("install");
@@ -452,25 +452,25 @@ internal sealed class ModInstaller(string engineRoot,string records,string local
         // Unpack and verify everything before the first file in the engine changes.
         var staged=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);
         // Everything is held in memory until it is verified: at most 1 GB, and no entry past its declared size.
-        if(plan.Sum(p=>files[p.Item1].Length)>1L<<30)throw new ModException("The mod unpacks to more than 1 GB");
+        if(plan.Sum(p=>files[p.Item1].Length)>1L<<30)throw new ModException(Loc.Translate("The mod unpacks to more than 1 GB"));
         foreach(var (src,_,_) in plan){
             using var stream=files[src].Open();
             using var copy=new MemoryStream();
             var buffer=new byte[1<<16];
             long left=files[src].Length;
             for(int n;(n=await stream.ReadAsync(buffer,cancel))>0;){
-                if((left-=n)<0)throw new ModException("Archive entry larger than declared: "+src);
+                if((left-=n)<0)throw new ModException(Loc.Translate("Archive entry larger than declared: ")+src);
                 copy.Write(buffer,0,n);
             }
-            if(left!=0)throw new ModException("Incomplete archive entry: "+src);
+            if(left!=0)throw new ModException(Loc.Translate("Incomplete archive entry: ")+src);
             var data=copy.ToArray();
             string sha=Hash(data);
-            if(sums.TryGetValue(src,out var fileSum) && fileSum!=sha)throw new ModException("Checksum mismatch for "+src);
+            if(sums.TryGetValue(src,out var fileSum) && fileSum!=sha)throw new ModException(Loc.Translate("Checksum mismatch for ")+src);
             if(!archiveChecked && !sums.ContainsKey(src) && Code.Contains(Path.GetExtension(src).ToLowerInvariant()))
-                throw new ModException("No published checksum for "+src);
+                throw new ModException(Loc.Translate("No published checksum for ")+src);
             staged[src]=data;
         }
-        if(!archiveChecked && !plan.Any(p=>sums.ContainsKey(p.Source)))throw new ModException("No published checksum covers this download");
+        if(!archiveChecked && !plan.Any(p=>sums.ContainsKey(p.Source)))throw new ModException(Loc.Translate("No published checksum covers this download"));
 
         var all=Load();
         Ready();
@@ -482,7 +482,7 @@ internal sealed class ModInstaller(string engineRoot,string records,string local
         var installed=new List<ModFile>();
         var other=new HashSet<string>(all.Values.Where(r=>r.Repo!=mod.Repo).SelectMany(r=>r.Files).Select(f=>f.Path),StringComparer.OrdinalIgnoreCase);
         foreach(var (_,rel,_) in plan)
-            if(other.Contains(rel))throw new ModException("Another mod owns "+rel);
+            if(other.Contains(rel))throw new ModException(Loc.Translate("Another mod owns ")+rel);
         string stamp=Guid.NewGuid().ToString("N");
         // Preserve the pre-install state until both files and record are committed.
         var undo=new Stack<Action>();

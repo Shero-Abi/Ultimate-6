@@ -16,7 +16,7 @@ public partial class Shell
     static readonly Color PinkC=Color.FromRgb(255,198,229), VioletC=Color.FromRgb(189,145,255),
         InkC=Color.FromRgb(26,13,34), SoftC=Color.FromRgb(214,202,232);
     static SolidColorBrush B(Color c,byte a=255)=>new(Color.FromArgb(a,c.R,c.G,c.B));
-    static readonly BitmapImage Art=new(new Uri("pack://application:,,,/Art/Boulevard.png"));
+    static BitmapSource Art => Cover.BackgroundImage;
 
     static TextBlock Text(string text,double size,Color color,FontWeight? weight=null,byte alpha=255)=>new(){
         Text=text,FontSize=size,Foreground=B(color,alpha),FontWeight=weight??FontWeights.Normal,TextWrapping=TextWrapping.Wrap};
@@ -33,6 +33,9 @@ public partial class Shell
         if(rows.Count==0)return;
         var row=rows[selected];
         var s=row.Setting;
+        InfoPanel.IsHitTestVisible=DlssBeta.Owns(s.Key) || s.Page==DlssBeta.Page && !cfg.External;
+        InfoScroll.ScrollToTop();
+        if(InfoPanel.IsHitTestVisible){ShowBetaInfo(s);return;}
         var title=new TextBlock{Text=s.Name,Style=(Style)FindResource("Heading"),FontSize=30,TextWrapping=TextWrapping.Wrap};
         InfoBody.Children.Add(title);
         InfoBody.Children.Add(new Border{Height=2,Background=ColorOf("Rule"),Margin=new Thickness(0,7,0,0)});
@@ -51,8 +54,7 @@ public partial class Shell
     // and HUD on screen, brightness calibration, motion blur and texture detail.
     FrameworkElement? Picture(Setting s,Row row)=>s.Key switch {
         "frame_rate" or "frame_generation" when cfg["frame_rate"]!="unlimited"=>Timeline(),
-        "upscaler" or "upscaler_mode"=>RenderScale(),
-        "resolution" when cfg["resolution"]!="default"=>RenderScale(),
+        "upscaler" or "upscaler_mode" or "rr_mode" or "resolution" or "internal_resolution"=>RenderScale(),
         "perf_overlay" or "panel_corner" or "panel_scale" or "panel_opacity" or "panel_color" or "panel_small_detail" or "hud_placement" or "hud_scale"=>Screen(s.Key),
         "exposure" or "gamma" or "paper_white" or "hdr"=>Calibration(s.Key),
         "motion_blur" or "motion_blur_scale"=>MotionBlur(),
@@ -85,38 +87,33 @@ public partial class Shell
             }
         }
         Put(c,new Rectangle{Width=w,Height=1,Fill=B(Colors.White,36)},0,baseY+6);
-        Put(c,Quiet(times>1?T($"{fps} real fps  ·  {fps*times} on screen",$"{fps} echte fps  ·  {fps*times} auf dem Bildschirm"):T($"{fps} fps  ·  one frame every {step:0.0} ms",$"{fps} fps  ·  ein Bild alle {step:0.0} ms")),0,baseY+14);
+        Put(c,Quiet(times>1?F("{0} real fps  ·  {1} on screen","{0} echte fps  ·  {1} auf dem Bildschirm",fps,fps*times):F("{0} fps  ·  one frame every {1:0.0} ms","{0} fps  ·  ein Bild alle {1:0.0} ms",fps,step)),0,baseY+14);
         return c;
     }
 
     // The output as the scene, dimmed; the share the game renders before upscaling bright, framed.
     FrameworkElement RenderScale() {
         var c=Surface(out var w,out var h,InfoWidth);
-        string res=cfg["resolution"];
-        bool fixedSize=res!="default";
-        (int ow,int oh)=fixedSize?(int.Parse(res.Split('x')[0]),int.Parse(res.Split('x')[1])):(16,9);
+        var (ow,oh)=cfg.OutputSize;
+        var (rw,rh)=cfg.RenderSize();
         double bw=w,bh=h-30;
-        // (The game's own upscaler renders at two thirds; ours at the mode's share, performance by default.)
-        double scale=cfg["upscaler"]=="off"?2.0/3:cfg["upscaler_mode"] switch {
-            "native"=>1.0,"ultra quality"=>.77,"quality"=>2.0/3,"balanced"=>.58,"ultra performance"=>1.0/3,_=>.5 };
+        double scale=rh/(double)oh;
         var frame=new Canvas{Width=bw,Height=bh,Clip=new RectangleGeometry(new Rect(0,0,bw,bh),8,8)};
         Put(frame,new Rectangle{Width=bw,Height=bh,Fill=Scene(.35,.65)},0,0);
         // Everything outside the rendered share dimmed; the share framed in pink.
-        double iw=bw*scale,ih=bh*scale;
+        double iw=bw*rw/ow,ih=bh*scale;
         var inside=new Rect(0,bh-ih,iw,ih);
         Put(frame,new System.Windows.Shapes.Path{Fill=B(InkC,165),Data=new CombinedGeometry(GeometryCombineMode.Exclude,new RectangleGeometry(new Rect(0,0,bw,bh)),new RectangleGeometry(inside))},0,0);
         Put(frame,new Rectangle{Width=iw,Height=ih,Stroke=B(PinkC),StrokeThickness=2},0,bh-ih);
         var tag=new Border{Background=B(PinkC),CornerRadius=new CornerRadius(0,0,5,0),Padding=new Thickness(8,3,8,4),
-            Child=new TextBlock{Text=T($"RENDER  {scale*100:0} %",$"RENDER  {scale*100:0} %"),FontSize=11,FontWeight=FontWeights.Bold,Foreground=B(InkC)}};
+            Child=new TextBlock{Text=F("RENDER  {0:0} %","RENDER  {0:0} %",scale*100),FontSize=11,FontWeight=FontWeights.Bold,Foreground=B(InkC)}};
         Put(frame,tag,0,bh-ih);
         var outTag=new TextBlock{Text=T("OUTPUT","AUSGABE"),FontSize=11,FontWeight=FontWeights.Bold,Foreground=B(Colors.White,200)};
         Put(frame,outTag,bw-70,10);
         Put(c,frame,0,0);
         Put(c,new Rectangle{Width=bw,Height=bh,RadiusX=8,RadiusY=8,Stroke=B(Colors.White,70),StrokeThickness=1},0,0);
         var method=cfg["upscaler"] switch { "off"=>T("game's own upscaler","spieleigenes Upscaling"), "dlss"=>"DLSS", "dlss-rr"=>"DLSS RR", "fsr"=>"FSR", _=>T("DLSS or FSR","DLSS oder FSR") };
-        string text=fixedSize
-            ?$"{T("Renders","Rendert")} {Math.Round(ow*scale/16)*16:0} × {Math.Round(oh*scale/16)*16:0}  →  {ow} × {oh}  ·  {method}"
-            :T($"Renders {scale*100:0} % of the output  ·  {method}",$"Rendert {scale*100:0} % der Ausgabe  ·  {method}");
+        string text=$"{T("Render","Intern")}  {rw} × {rh}  →  {ow} × {oh}  ·  {method}";
         Put(c,Quiet(text),0,bh+10);
         return c;
     }
@@ -187,7 +184,7 @@ public partial class Shell
             }
         }
         Put(c,clip,0,0);
-        Put(c,Quiet(off?T("Off  ·  every frame sharp","Aus  ·  jedes Bild scharf"):T($"On  ·  strength {strength*100:0} %",$"Ein  ·  Stärke {strength*100:0} %")),0,bh+10);
+        Put(c,Quiet(off?T("Off  ·  every frame sharp","Aus  ·  jedes Bild scharf"):F("On  ·  strength {0:0} %","Ein  ·  Stärke {0:0} %",strength*100)),0,bh+10);
         return c;
     }
 
@@ -203,7 +200,7 @@ public partial class Shell
         var img=new Image{Source=src,Width=bw,Height=bh,Stretch=Stretch.UniformToFill};
         RenderOptions.SetBitmapScalingMode(img,drop==0?BitmapScalingMode.HighQuality:BitmapScalingMode.NearestNeighbor);
         Put(c,new Border{Width=bw,Height=bh,CornerRadius=new CornerRadius(8),ClipToBounds=true,Child=img,Clip=new RectangleGeometry(new Rect(0,0,bw,bh),8,8)},0,0);
-        Put(c,Quiet(drop==0?T("Full detail at every distance","Volle Details in jeder Entfernung"):T($"{drop} level{(drop>1?"s":"")} coarser  ·  less video memory",$"{drop} Stufe{(drop>1?"n":"")} gröber  ·  weniger Grafikspeicher")),0,bh+10);
+        Put(c,Quiet(drop==0?T("Full detail at every distance","Volle Details in jeder Entfernung"):(drop==1?T("1 level coarser  ·  less video memory","1 Stufe gröber  ·  weniger Grafikspeicher"):F("{0} levels coarser  ·  less video memory","{0} Stufen gröber  ·  weniger Grafikspeicher",drop))),0,bh+10);
         return c;
     }
 }

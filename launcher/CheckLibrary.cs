@@ -49,7 +49,8 @@ public partial class Shell
         Put(At("old","Ultimate6","Mods","owned.json"),"fixture");
 
         void CheckDefaults(Configuration config) {
-            Check(config.CopyPreset()==GameLibrary.Hd8Plus && Configuration.SharedSettings.Length==135 &&
+            Check(Configuration.ReadPreset(GameLibrary.Hd8Plus).Values.Count==135 &&
+                Configuration.ReadPreset(config.CopyPreset()).Values.All(pair=>pair.Value==config[pair.Key]) &&
                 config["stream_budget"]=="6000" && config["vehicle_hd_count"]=="8" &&
                 config["object_detail_distance"]=="2" && config["texture_distance_all"]=="2" &&
                 config["tex_lod_scale_lod"]=="4" && config["texture_streaming_quality"]=="ultra" &&
@@ -120,9 +121,12 @@ public partial class Shell
         Directory.CreateDirectory(Path.Combine(extra,"pack"));
         Put(Path.Combine(home,GameLibrary.SetupFile),"launcher");
         Put(Path.Combine(home,"BUILD.txt"),"build");
+        Loc.SetLocale("fr");
         var installed=GameLibrary.Prepare(home,extra,legacy,setup:true);
         installed.Load();
         CheckDefaults(installed);
+        Check(installed["launcher_language"]=="fr" && installed["language"]=="en","Setup stores launcher locale separately");
+        Loc.SetLocale("en");
         Check(installed.InstallRoot==installed.Root && installed.Root==Path.Combine(extra,"Ultimate 6") &&
             File.ReadAllText(installed.At("Ultimate6.exe"))=="launcher" && File.ReadAllText(installed.At("BUILD.txt"))=="build" &&
             GameLibrary.Current(installed.Root).Game==installed.Game && File.Exists(installed.Engine) &&
@@ -167,17 +171,21 @@ public partial class Shell
         GameLibrary.Prepare(old,oldGame,legacy);
         Check(File.ReadAllText(identity)=="new" && File.ReadAllText(At("old","Ultimate6","Online","identity"))=="original",
             "No repeat import or deletion");
-        foreach(bool de in new[]{true,false}){
-            Loc.German=de;
-            var setup=new LibrarySetup(home,null);
-            var view=setup.Page;
-            view.Measure(new Size(620,double.PositiveInfinity));
-            var size=new Size(620,Math.Ceiling(view.DesiredSize.Height));
-            view.Arrange(new Rect(size));
-            view.UpdateLayout();
-            File.WriteAllBytes(At(de?"setup-de.png":"setup-en.png"),Png(view,620,(int)size.Height));
-            setup.Close();
-        }
+        var setup=new LibrarySetup(home,null);
+        setup.LanguageChoice.Visibility=Visibility.Visible;
+        try {
+            foreach(var (locale,choose) in new[]{("es","Elegir carpeta"),("fr","Choisir un dossier"),("de","Ordner auswählen"),("en","Choose folder")}){
+                setup.LanguageChoice.SelectedIndex=Array.IndexOf(Loc.Choices.Split('|'),locale);
+                Check(Loc.ActiveLocale==locale && (string)setup.Choose.Content==choose,"Setup language "+locale);
+                var view=setup.Page;
+                view.Measure(new Size(620,double.PositiveInfinity));
+                var size=new Size(620,Math.Ceiling(view.DesiredSize.Height));
+                view.Arrange(new Rect(size));
+                view.UpdateLayout();
+                File.WriteAllBytes(At("setup-"+locale+".png"),Png(view,620,(int)size.Height));
+            }
+            CheckSetupHitArea(setup,Check);
+        }finally{setup.Close();}
         File.WriteAllText(At("verification.txt"),"OK | invalid, missing, corrupt, unsafe, HD8 Plus (new, setup, portable), partial profile, persisted, conflict, legacy, isolation, cache, real engine check");
         return 0;
     }

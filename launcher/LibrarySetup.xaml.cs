@@ -17,6 +17,18 @@ internal partial class LibrarySetup : Window
         install=home;
         InitializeComponent();
         MaxWidth=SystemParameters.WorkArea.Width;
+        // A repair dialog for an existing library uses its saved selection.
+        LanguageChoice.Visibility=GameLibrary.IsSetup?Visibility.Visible:Visibility.Collapsed;
+        LanguageChoice.ItemsSource=Choices.Split('|').Select(LanguageName).ToArray();
+        LanguageChoice.SelectedIndex=Array.IndexOf(Choices.Split('|'),ActiveLocale);
+        if(known!=null && !GameLibrary.IsSetup)Loaded+=async (_,_)=>await Setup(known);
+    }
+
+    void ChooseLanguage(object sender,System.Windows.Controls.SelectionChangedEventArgs args){
+        if(busy || Result!=null || LanguageChoice.SelectedIndex<0)return;
+        SetLocale(Choices.Split('|')[LanguageChoice.SelectedIndex]);
+        Language=System.Windows.Markup.XmlLanguage.GetLanguage(LocaleTag);
+        System.Windows.Automation.AutomationProperties.SetName(LanguageChoice,T("Launcher language","Sprache des Launchers"));
         Heading.Text=T("Choose your game folder","Spielordner auswählen");
         Summary.Text=T("Select the folder containing game_scarlett_master.exe, data and pack. We'll remember it for future launches.",
             "Wähle den Ordner mit game_scarlett_master.exe, data und pack. Ultimate 6 merkt sich die Auswahl.");
@@ -29,7 +41,6 @@ internal partial class LibrarySetup : Window
 #endif
         Choose.Content=T("Choose folder","Ordner auswählen");
         Cancel.Content=T("Cancel","Abbrechen");
-        if(known!=null && !GameLibrary.IsSetup)Loaded+=async (_,_)=>await Setup(known);
     }
 
     void OnClosing(object? sender,CancelEventArgs e){e.Cancel=busy;if(busy)setupCancel?.Cancel();}
@@ -58,6 +69,7 @@ internal partial class LibrarySetup : Window
 #endif
     async Task Setup(string game) {
         busy=true;
+        LanguageChoice.IsEnabled=false;
         Actions.Visibility=Visibility.Hidden;
         Progress.Visibility=Visibility.Visible;
         Heading.Text=T("Preparing Ultimate 6","Ultimate 6 wird eingerichtet");
@@ -75,6 +87,7 @@ internal partial class LibrarySetup : Window
 #endif
                 Result=await Task.Run(()=>GameLibrary.Prepare(install,game,legacy,GameLibrary.IsSetup));
         }catch(Exception e){
+            LanguageChoice.IsEnabled=true;
             Heading.Text=T("Setup incomplete","Einrichtung unvollständig");
             Summary.Text=T("Check your folder and available space, then try again.",
                 "Prüfe den Ordner und den freien Speicherplatz und versuche es erneut.");

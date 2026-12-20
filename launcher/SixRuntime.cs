@@ -491,6 +491,7 @@ internal sealed partial class SixRuntime : IDisposable
             ("frame_generator","LARP_FRAME_GENERATOR")
         }){
             string value=configuration[key];
+            if(key=="frame_generator" && configuration["frame_generation"]=="off")continue;
             if(key=="upscaler" && value=="dlss-rr")value="dlss";
             if(key=="frame_generator" && value is "skodar" or "u6-hybrid")value=configuration.CompatibleGenerator;
             if(value!="default" && Catalog.Keys[key].Values.Contains(value))

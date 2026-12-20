@@ -45,13 +45,7 @@ internal partial class OnlineWindow
 
     static Visibility ShowIf(bool value)=>value?Visibility.Visible:Visibility.Collapsed;
 
-    void SetupNetwork()
-    {
-        SetupRunner();
-        try{
-            if(DirectoryClient.Service is {Length:>0} origin)directory=new(folder,origin);
-        }catch(Exception){directory=null;}
-        CloudSettings.Visibility=ShowIf(directory!=null);
+    void NetworkTexts() {
         AccountTitle.Text=T("Online profile","Online-Profil");
         CloudNotice.Text=T("Optional. Use a nickname. Your name, friend ID and connections are stored on Cloudflare. The sign-in key stays with this Windows user. No email or account recovery. Hosted lobbies are public.",
             "Optional. Verwende einen Spitznamen. Name, Freundes-ID und Kontakte werden bei Cloudflare gespeichert. Der Anmeldeschlüssel bleibt bei diesem Windows-Benutzer. Keine E-Mail oder Kontowiederherstellung. Gehostete Lobbys sind öffentlich.");
@@ -63,12 +57,23 @@ internal partial class OnlineWindow
         PeopleNote.Text=T("Use a friend ID to exchange requests. Shared sessions appear here.",
             "Sende eine Anfrage per Freundes-ID. Freigegebene Sitzungen erscheinen hier.");
         OnlineFriendsTitle.Text=T("Online friends","Online-Freunde");
-        FriendCode.Tag=new FieldState(T("Friend ID","Freundes-ID"),true,"","");
-        FriendCode.TextChanged+=(_,_)=>FriendCode.Tag=new FieldState(T("Friend ID","Freundes-ID"),FriendCode.Text.Length==0,"","");
-        FriendCode.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter){e.Handled=true;RequestClick(this,e);}};
         RequestFriend.Content=T("Send request","Anfrage senden");
         Redeem.Content=T("Resolve code","Code auflösen");
         RemoteLabel.Content=T("U6 code, invitation or SixM join command","U6-Code, Einladung oder SixM-Join-Befehl");
+        AutomationProperties.SetName(FriendCode,T("Friend ID","Freundes-ID"));
+    }
+
+    void SetupNetwork()
+    {
+        SetupRunner();
+        try{
+            if(DirectoryClient.Service is {Length:>0} origin)directory=new(folder,origin);
+        }catch(Exception){directory=null;}
+        CloudSettings.Visibility=ShowIf(directory!=null);
+        NetworkTexts();
+        FriendCode.Tag=new FieldState(T("Friend ID","Freundes-ID"),true,"","");
+        FriendCode.TextChanged+=(_,_)=>FriendCode.Tag=new FieldState(T("Friend ID","Freundes-ID"),FriendCode.Text.Length==0,"","");
+        FriendCode.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter){e.Handled=true;RequestClick(this,e);}};
         expiryTimer.Tick+=(_,_)=>LeaseFresh();
         networkTimer.Tick+=(_,_)=>{
             if(!Connected || closing || networkBusy)return;
@@ -311,10 +316,10 @@ internal partial class OnlineWindow
             T("Friends","Freunde")+"  ·  "+snapshot.Contacts.Count(c=>c.State=="friends")+
             (lastSync==null?"":"\n"+T("Updated","Aktualisiert")+"  ·  "+lastSync.Value.ToString("T")):
             networkBusy?T("Connecting …","Verbinde …"):T("Sign in to host a public lobby.","Zum Hosten einer öffentlichen Lobby anmelden.");
-        ComponentSummary.Text="Ultimate 6  ·  "+LauncherRelease.Installed.ToString(3)+"\nSixM by Ultimate 6 ("+SixRuntime.Release+")  ·  "+
+        ComponentSummary.Text="Ultimate 6  ·  "+LauncherRelease.Display+"\nSixM by Ultimate 6 ("+SixRuntime.Release+")  ·  "+
             (verified?T("Verified","Geprüft"):Directory.Exists(SixRuntime.ImportPath(folder))?T("Imported","Importiert"):T("No import","Kein Import"));
 
-        StartEyebrow.Text="ULTIMATE 6   /   ONLINE";
+        StartEyebrow.Text="ULTIMATE 6   /   "+Translate("ONLINE");
         StartAction.IsEnabled=!networkBusy;
         if(ready && staleSnapshot)LiveState.Text+=" · "+T("Last known data","Letzter bekannter Stand");
         if(ready && (serverAfter!=null || snapshot!.NextServer!=null))

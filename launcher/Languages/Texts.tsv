@@ -1,0 +1,1212 @@
+0 keeps full decoration texture resolution	0 mantiene la resolución completa de las texturas decorativas	0 conserve la pleine résolution des textures de décor
+0 keeps full lens flare resolution	0 mantiene la resolución completa de los destellos	0 conserve la pleine résolution des halos
+0.50 (Strong)	0,50 (Fuerte)	0,50 (Fort)
+0.75 (Crisp)	0,75 (Nítido)	0,75 (Net)
+1 level coarser  ·  less video memory	1 nivel menos  ·  menos memoria de vídeo	1 niveau de moins  ·  moins de mémoire vidéo
+1-ray alpha (foliage)	Alfa de 1 rayo (vegetación)	Alpha à 1 rayon (feuillage)
+16× anisotropic filtering	Filtrado anisotrópico 16×	Filtrage anisotrope 16×
+4-ray supersampled (Ultra)	Supermuestreo de 4 rayos (Ultra)	Suréchantillonnage à 4 rayons (Ultra)
+A previous session was preserved. Open the beta folder to inspect it.	Se conservó una sesión anterior. Abre la carpeta de la beta para revisarla.	Une session précédente a été conservée. Ouvrez le dossier bêta pour l’examiner.
+A separate NVIDIA application profile would also be changed. Check it in the NVIDIA settings.	También se modificaría un perfil de aplicación NVIDIA independiente. Revísalo en los ajustes de NVIDIA.	Un autre profil d’application NVIDIA serait également modifié. Vérifiez-le dans les paramètres NVIDIA.
+About	Acerca de	À propos
+Above 2× is unverified on Turing. Start at 2×.	No se ha verificado más de 2× en Turing. Empieza con 2×.	Les valeurs au-delà de 2× restent à vérifier sur Turing. Commencez à 2×.
+Active	Activa	Actif
+Ada supports NVIDIA frame generation at 2×. SR and RR use the original NVIDIA libraries.	Ada admite generación de fotogramas NVIDIA a 2×. SR y RR usan las bibliotecas originales de NVIDIA.	Ada prend en charge la génération d’images NVIDIA à 2×. SR et RR utilisent les bibliothèques d’origine de NVIDIA.
+Adaptive triggers	Gatillos adaptativos	Gâchettes adaptatives
+Add-ons	Complementos	Extensions
+Adjust how quickly the camera turns when you move the mouse.	Ajusta la velocidad de giro de la cámara al mover el ratón.	Réglez la vitesse de rotation de la caméra en déplaçant la souris.
+Adjust until the left mark is just visible	Ajusta hasta que la marca izquierda apenas se vea	Réglez jusqu’à ce que le repère gauche soit à peine visible
+Advanced	Avanzado	Avancé
+Advanced settings	Ajustes avanzados	Paramètres avancés
+Advisor	Consejos	Conseils
+Aim and speed vignette	Viñeteado al apuntar y acelerar	Vignettage de visée et de vitesse
+Allow automatic FSR generation	Permitir generación automática con FSR	Autoriser la génération automatique FSR
+Allow tearing	Permitir desgarro de imagen	Autoriser le déchirement d’image
+Also F7 in game	También con F7 en el juego	F7 fonctionne aussi en jeu
+Also lowers view distance and further detail.	También reduce la distancia de visión y otros detalles.	Réduit également la distance d’affichage et d’autres détails.
+Also: Microsoft Direct3D 12 runtime from nuget.org, as pinned by VODKA (SHA-256 checked)	También se instalará el entorno de ejecución de Microsoft Direct3D 12 desde nuget.org, en la versión fijada por VODKA (SHA-256 verificado)	Également installé : l’environnement d’exécution Microsoft Direct3D 12 de nuget.org, dans la version fixée par VODKA (SHA-256 vérifié)
+Always	Siempre	Toujours
+Amber	Ámbar	Ambre
+Ambient lighting	Luz ambiental	Lumière ambiante
+Ambient lighting quality	Calidad de la luz ambiental	Qualité de la lumière ambiante
+Analysis unavailable.	Análisis no disponible.	Analyse indisponible.
+Aniso 16	Anisotrópico 16×	Anisotrope 16×
+Apply	Aplicar	Appliquer
+Apply changes before closing?	¿Aplicar los cambios antes de cerrar?	Appliquer les modifications avant de fermer ?
+Apply preset	Aplicar preajuste	Appliquer le préréglage
+Archive entry larger than declared:	El archivo supera el tamaño declarado.	La taille du fichier dépasse la taille déclarée.
+Async compute	Cálculo asíncrono	Calcul asynchrone
+Asynchronous compute	Cálculo asíncrono	Calcul asynchrone
+At start	Al iniciar	Au démarrage
+Atmospheric heat distortion on hot roads and exhausts	Distorsión del aire por calor sobre carreteras y tubos de escape	Déformation de l’air au-dessus des routes chaudes et des échappements
+Audio	Audio	Audio
+Auto	Auto	Auto
+Auto keeps your U6 settings until you enable a module. It then recommends a generator and model size for your GPU. Frame generation stays off if disabled. Turn Auto off to choose the method and size.	El modo automático mantiene tus ajustes de U6 hasta que actives un módulo. Luego elige un generador y una resolución de modelo para tu GPU. Respeta la generación desactivada. Desactiva el modo automático para elegirlos tú.	Le mode automatique conserve vos réglages U6 jusqu’à l’activation d’un module. Il adapte alors le générateur et la résolution du modèle à votre GPU. Si la génération est désactivée, elle le reste. Désactivez ce mode pour choisir vous-même.
+Auto lets the engine choose based on your CPU.	Auto deja que el motor elija según tu CPU.	Auto laisse le moteur choisir selon votre processeur.
+Auto minimize	Minimizar automáticamente	Réduction automatique
+Auto picks the preset that suits the graphics card (M is DLSS 4.5 Gen-2 Transformer)	Auto elige el preajuste adecuado para la GPU (M es el Transformer de 2.ª generación de DLSS 4.5)	Auto choisit le préréglage adapté au GPU (M est le Transformer de 2e génération de DLSS 4.5)
+Auto uses 2048 MB for Ultra+ ray-tracing geometry and the engine default otherwise.	Auto asigna 2048 MB a la geometría con trazado de rayos en Ultra+. En otros modos usa el valor del motor.	Auto réserve 2048 Mo à la géométrie du lancer de rayons en Ultra+. Sinon, le réglage du moteur s’applique.
+Auto uses the active mode. Changing output keeps the previous target. The output, lighting limit and render grid can reduce the size. Restart to apply.	Auto usa el modo activo. Cambiar la salida conserva el objetivo anterior. La salida, el límite de iluminación y la cuadrícula pueden reducir el tamaño. Reinicia para aplicarlo.	Auto utilise le mode actif. Changer la sortie conserve la cible précédente. La sortie, la limite d’éclairage et la grille de rendu peuvent réduire la taille. Redémarrez pour appliquer.
+Auto vrr	VRR automático	VRR auto
+Auto ·	Auto ·	Auto ·
+Auto-center camera	Centrar cámara automáticamente	Recentrage automatique de la caméra
+Auto-performance	Auto · Rendimiento	Auto · Performance
+Auto-precision	Auto · Precisión	Auto · Précision
+Automatic	Automático	Automatique
+Automatic picks DLSS or FSR	El modo automático elige DLSS o FSR	Le mode automatique choisit DLSS ou FSR
+Available levels depend on GPU and driver	Los niveles disponibles dependen de la GPU y del controlador	Les niveaux disponibles dépendent du GPU et du pilote
+Background	Fondo	Arrière-plan
+Background FPS	FPS en segundo plano	IPS en arrière-plan
+Balanced	Equilibrado	Équilibré
+Barely visible	Apenas visible	À peine visible
+Beta modules require the verified U6 1.0.8 package. Select Compatibility mode.	Los módulos beta requieren el paquete verificado de U6 1.0.8. Elige el modo de compatibilidad.	Les modules bêta nécessitent la version vérifiée de U6 1.0.8. Choisissez le mode de compatibilité.
+Beta off. Apply to save.	Beta desactivada. Pulsa «Aplicar» para guardar.	Bêta désactivée. Cliquez sur « Appliquer » pour enregistrer.
+Black	Negro	Noir
+Blackwell supports native multi frame generation, SR and RR without SM86. Optional Neural Rendering requests the NVIDIA model through the unsigned F5 module.	Blackwell admite generación múltiple nativa, SR y RR sin SM86. El renderizado neuronal opcional solicita el modelo NVIDIA mediante el módulo F5 sin firmar.	Blackwell prend en charge la génération native de plusieurs images, SR et RR sans SM86. Le rendu neuronal facultatif demande le modèle NVIDIA via le module F5 non signé.
+Blue	Azul	Bleu
+Boost	Boost	Boost
+Borderless	Sin bordes	Sans bordure
+Both archives are verified against SHA-256 hashes pinned in this launcher.	El lanzador verifica ambos archivos con los valores SHA-256 que lleva incorporados.	Le lanceur vérifie les deux archives à l’aide des empreintes SHA-256 qu’il intègre.
+Bottom left	Abajo a la izquierda	En bas à gauche
+Bottom right	Abajo a la derecha	En bas à droite
+Bottom-left	Abajo a la izquierda	En bas à gauche
+Bottom-right	Abajo a la derecha	En bas à droite
+Brief stutters may occur in game.	Puede haber breves tirones durante el juego.	De brèves saccades sont possibles en jeu.
+Bright	Brillante	Lumineux
+Brightness of the interface in nits	Brillo de la interfaz en nits	Luminosité de l’interface en nits
+Brown	Marrón	Brun
+Button prompts	Indicaciones de botones	Indications des touches
+Buy me a Ko-fi	Invítame a un café	Offrir un café
+CPU access to VRAM	Acceso de CPU a VRAM	Accès du CPU à la VRAM
+Camera	Cámara	Caméra
+Cancel	Cancelar	Annuler
+Cancel warm-up	Cancelar preparación	Annuler la préparation
+Cancelled. Nothing was changed.	Cancelado. No se hicieron cambios.	Opération annulée. Aucune modification.
+Cannot save warmup mode.	No se puede guardar el modo de preparación.	Impossible d’enregistrer le mode de préparation.
+Caps texture and geometry streaming in MB. Lower values may reduce texture detail.	Limita la memoria para cargar texturas y geometría en MB. Un valor bajo puede reducir el detalle.	Limite la mémoire de chargement des textures et de la géométrie en Mo. Une valeur faible peut réduire les détails.
+Card budget	Memoria de la tarjeta	Mémoire de la carte
+Center vehicle camera	Centrar cámara del vehículo	Centrer la caméra du véhicule
+Centered	Centrado	Centré
+Check files	Comprobar archivos	Vérifier les fichiers
+Check for launcher and U6 engine updates. Downloads require confirmation.	Busca actualizaciones del lanzador y del motor U6. Las descargas requieren confirmación.	Recherchez des mises à jour du lanceur et du moteur U6. Les téléchargements nécessitent une confirmation.
+Check the game folder · game-dir.txt	Revisa la carpeta del juego · game-dir.txt	Vérifiez le dossier du jeu · game-dir.txt
+Check the game folder. For an existing installation open Ultimate6.exe.	Comprueba la carpeta del juego. Si ya está instalado, abre Ultimate6.exe.	Vérifiez le dossier du jeu. Si le jeu est déjà installé, ouvrez Ultimate6.exe.
+Check updates	Buscar actualizaciones	Mises à jour
+Check versions	Buscar versiones	Rechercher des versions
+Check your folder and available space, then try again.	Comprueba la carpeta y el espacio disponible e inténtalo de nuevo.	Vérifiez le dossier et l’espace disponible, puis réessayez.
+Check: SHA-256 from the release's checksum file	Verificación: SHA-256 indicado en el archivo de sumas de verificación de la versión	Vérification : empreinte SHA-256 indiquée dans le fichier de sommes de contrôle de la version
+Checking beta files …	Comprobando archivos de la beta…	Vérification des fichiers de la bêta…
+Checking the NVIDIA profile …	Comprobando el perfil NVIDIA…	Vérification du profil NVIDIA…
+Checking the selected files …	Comprobando los archivos seleccionados…	Vérification des fichiers sélectionnés…
+Checking versions only.	Solo se comprueban las versiones.	Vérification des versions uniquement.
+Checking …	Verificando…	Vérification…
+Checking…	Comprobando…	Vérification…
+Checksum mismatch	La suma de comprobación no coincide	Somme de contrôle incorrecte
+Checksum mismatch for	Error de suma de comprobación de	Somme de contrôle incorrecte pour
+Checksum mismatch for the Direct3D 12 runtime	No coincide la suma de comprobación de Direct3D 12	Somme de contrôle du composant Direct3D 12 incorrecte
+Checksums …	Sumas de verificación…	Sommes de contrôle…
+Choose DLSS or DLSS RR in this tab first.	Primero elige DLSS o DLSS RR en esta pestaña.	Choisissez d’abord DLSS ou DLSS RR dans cet onglet.
+Choose a DXIL container up to 8 MiB.	Elige un contenedor DXIL de hasta 8 MiB.	Choisissez un conteneur DXIL de 8 Mio maximum.
+Choose a graphics preset, then adjust individual settings. Apply or Play saves the selection.	Elige un preajuste gráfico y personaliza los ajustes. «Aplicar» o «Jugar» guarda la selección.	Choisissez un préréglage graphique, puis ajustez les paramètres. « Appliquer » ou « Jouer » enregistre votre choix.
+Choose a local folder.	Elige una carpeta local.	Choisissez un dossier local.
+Choose folder	Elegir carpeta	Choisir un dossier
+Choose how many pipelines to prepare.	Elige cuántas canalizaciones preparar.	Choisissez le nombre de pipelines à préparer.
+Choose the console profile used at startup. F10 can change it for the next launch.	Elige el perfil de consola para el inicio. Con F10 puedes cambiarlo para el siguiente inicio.	Choisissez le profil de console au démarrage. F10 permet de le modifier pour le prochain lancement.
+Choose the size of the scene before upscaling. Output changes keep this target. Restart the game to apply.	Elige el tamaño de la escena antes del reescalado. Cambiar la salida conserva este objetivo. Reinicia el juego para aplicarlo.	Choisissez la taille de la scène avant la mise à l’échelle. Changer la sortie conserve cette cible. Relancez le jeu pour l’appliquer.
+Choose your game folder	Elige la carpeta del juego	Choisissez le dossier du jeu
+City	Ciudad	Ville
+Classic	Clásico	Classique
+Classic PC	PC clásico	PC classique
+Click Install & restart afterwards to apply it.	Después pulsa «Instalar y reiniciar» para aplicar la actualización.	Cliquez ensuite sur « Installer et relancer » pour appliquer la mise à jour.
+Click Install afterwards to close the launcher and update the engine.	Después pulsa «Instalar» para cerrar el lanzador y actualizar el motor.	Cliquez ensuite sur « Installer » pour fermer le lanceur et mettre à jour le moteur.
+Click to check the NVIDIA profile again.	Pulsa para volver a comprobar el perfil NVIDIA.	Cliquez pour revérifier le profil NVIDIA.
+Clipboard unavailable. Try again.	Portapapeles no disponible. Inténtalo de nuevo.	Presse-papiers indisponible. Réessayez.
+Close	Cerrar	Fermer
+Close notice	Cerrar aviso	Fermer le message
+Close search	Cerrar búsqueda	Fermer la recherche
+Close the running Ultimate 6 launcher before setting up another edition.	Cierra el lanzador de Ultimate 6 antes de instalar otra edición.	Fermez le lanceur d’Ultimate 6 avant d’installer une autre édition.
+Closing cancels the download.	Cerrar cancela la descarga.	La fermeture annule le téléchargement.
+Closing pauses it. Finished pipelines are kept; the rest is built at the next game start.	Al cerrar se pausa la preparación. Se conserva lo ya preparado y el resto se completará al volver a iniciar el juego.	La fermeture met la préparation en pause. Les pipelines terminés sont conservés. Les autres seront préparés au prochain démarrage.
+Color & picture	Color e imagen	Couleur et image
+Community profile based on Series X with 47 graphics settings from VODKA 0.8.1. You can adjust individual settings before Play.	Perfil de la comunidad basado en Series X con 47 ajustes gráficos de VODKA 0.8.1. Puedes modificarlos antes de jugar.	Profil communautaire basé sur Series X avec 47 réglages graphiques de VODKA 0.8.1. Vous pouvez les modifier avant de jouer.
+Compact	Compacto	Compact
+Compact details	Detalles compactos	Détails compacts
+Compatibility mode	Compatibilidad	Compatibilité
+Compatibility mode is active.	El modo de compatibilidad está activo.	Le mode de compatibilité est actif.
+Confirm removal of the shared NVIDIA profile for U6, Larp and VODKA in Windows …	Confirma en Windows la eliminación del perfil NVIDIA compartido de U6, Larp y VODKA…	Confirmez dans Windows la suppression du profil NVIDIA partagé par U6, Larp et VODKA…
+Confirm the NVIDIA profile change in Windows …	Confirma en Windows el cambio del perfil NVIDIA…	Confirmez la modification du profil NVIDIA dans Windows…
+Conflicting engine releases.	Versiones del motor en conflicto.	Versions du moteur en conflit.
+Console default	Según consola	Selon la console
+Console profile	Perfil de consola	Profil de console
+Controller	Mando	Manette
+Controls	Controles	Commandes
+Copy preset	Copiar preajuste	Copier le préréglage
+Corner of the U6 overlay	Esquina del panel U6	Coin du panneau U6
+Correction in EV	Corrección en EV	Correction en EV
+Could not check the engine.	No se pudo comprobar el motor.	Impossible de vérifier le moteur.
+Could not confirm the NVIDIA profile change.	No se pudo confirmar el cambio del perfil NVIDIA.	Impossible de confirmer la modification du profil NVIDIA.
+Could not finish the update operation.	No se pudo completar la actualización.	Impossible de terminer la mise à jour.
+Could not verify the NVIDIA profile. Nothing changed.	No se pudo verificar el perfil NVIDIA. No se hicieron cambios.	Impossible de vérifier le profil NVIDIA. Aucune modification.
+Crisp	Nítido	Net
+Crowd density	Densidad de peatones	Densité de la foule
+Custom	Personalizado	Personnalisé
+D3D12 runtime …	Entorno de ejecución de D3D12…	Environnement d’exécution D3D12…
+DLSS 5 Beta selects the method for single-player. Change it in the beta tab. Your usual U6 choice is saved.	DLSS 5 Beta elige el método para un jugador. Cámbialo en la pestaña beta. Se conserva tu elección habitual de U6.	DLSS 5 Beta choisit la méthode en solo. Modifiez-la dans l’onglet bêta. Votre choix habituel dans U6 reste enregistré.
+DLSS 5 Beta session is busy or its ownership could not be verified. No files replaced.	La sesión DLSS 5 Beta está ocupada o no se pudo verificar su propietario. No se reemplazó ningún archivo.	La session DLSS 5 Beta est occupée ou son propriétaire n’a pas pu être vérifié. Aucun fichier remplacé.
+DLSS INT8	DLSS INT8	DLSS INT8
+DLSS NR	DLSS NR	DLSS NR
+DLSS NR build	Versión de DLSS NR	Version de DLSS NR
+DLSS NR intensity	Intensidad de DLSS NR	Intensité de DLSS NR
+DLSS NR skin	Piel en DLSS NR	Peau dans DLSS NR
+DLSS NR structure	Estructura de DLSS NR	Structure DLSS NR
+DLSS NR tone	Tono de DLSS NR	Tonalité DLSS NR
+DLSS Ray Reconstruction	DLSS Ray Reconstruction	DLSS Ray Reconstruction
+DLSS model	Modelo DLSS	Modèle DLSS
+DLSS or FSR	DLSS o FSR	DLSS ou FSR
+DLSS preset	Preajuste DLSS	Préréglage DLSS
+DLSS sharpener	Filtro de nitidez DLSS	Filtre de netteté DLSS
+DS haptics	Respuesta háptica DS	Retour haptique DS
+DS haptics gain	Intensidad háptica DS	Intensité du retour haptique DS
+DS lightbar	Barra de luz DS	Barre lumineuse DS
+DS police radio	Radio policial DS	Radio de police DS
+DS speaker	Altavoz DS	Haut-parleur DS
+DS speaker gain	Volumen del altavoz DS	Volume du haut-parleur DS
+DS touchpad map	Mapa en el panel táctil DS	Carte sur le pavé tactile DS
+DS trigger rumble	Vibración de gatillos DS	Vibration des gâchettes DS
+DS trigger strength	Resistencia de gatillos DS	Résistance des gâchettes DS
+DS triggers	Gatillos DS	Gâchettes DS
+Damage models	Modelos de daños	Modèles de dégâts
+Dark mode	Modo oscuro	Mode sombre
+Dark screen edges	Bordes oscuros de pantalla	Bords d’écran assombris
+Darkened screen corners	Esquinas oscuras	Coins de l’écran assombris
+De	Deutsch	Deutsch
+De-DE	Deutsch	Deutsch
+Decal quality	Calidad de calcomanías	Qualité des décalques
+Decals	Calcomanías	Décalques
+Decompression	Descompresión	Décompression
+Decoration texture shift	Reducción de texturas decorativas	Réduction des textures de décor
+Deep surface quality	Calidad de superficies profundas	Qualité des surfaces profondes
+Default	Predeterminado	Par défaut
+Default follows the console profile. Available levels are limited to avoid missing trees and noise.	El valor predeterminado sigue el perfil de consola. Los niveles se limitan para evitar árboles ausentes y ruido.	Par défaut, le profil de console s’applique. Les niveaux sont limités pour éviter les arbres manquants et le bruit.
+Default leaves the output size to VODKA, as its launcher does.	Predeterminado deja la resolución de salida en manos de VODKA, igual que su lanzador.	Par défaut, VODKA choisit la résolution de sortie, comme dans son lanceur.
+Default · Multiplayer	Predeterminado · Multijugador	Par défaut · Multijoueur
+Defaults selected. Save with “Apply” or discard with the arrow.	Valores predeterminados seleccionados. Pulsa «Aplicar» para guardarlos o la flecha para descartarlos.	Réglages par défaut sélectionnés. Cliquez sur « Appliquer » pour enregistrer ou sur la flèche pour annuler.
+Deferred command lists	Listas de comandos diferidas	Listes de commandes différées
+Deformable surfaces	Superficies deformables	Surfaces déformables
+Depth of field	Profundidad de campo	Profondeur de champ
+Desired frame rate	FPS deseados	Fréquence d’images cible
+Detailed	Detallado	Détaillé
+Details: logs\warmup.log	Detalles en logs\warmup.log	Détails dans logs\warmup.log
+Different U6 settings version.	Versión distinta de los ajustes de U6.	Version différente des paramètres U6.
+Directional shadows	Sombras direccionales	Ombres directionnelles
+Disable native mods	Desactivar mods nativos	Désactiver les mods natifs
+Disabled	Desactivado	Désactivé
+Disabling removes background blur in the distance	Desactívalo para eliminar el desenfoque del fondo a distancia	Désactivez cette option pour supprimer le flou d’arrière-plan au loin
+Discard changes	Descartar cambios	Annuler les modifications
+Discard local changes and read the files again?	¿Descartar los cambios locales y volver a leer los archivos?	Annuler les modifications locales et relire les fichiers ?
+Display	Pantalla	Affichage
+Display mode	Modo de pantalla	Mode d’affichage
+Distant lights	Luces lejanas	Lumières lointaines
+Distant objects	Objetos lejanos	Objets lointains
+Download	Descarga	Téléchargement
+Download and install the Ultimate 6 engine from GitHub or GTAHub? The launcher verifies the signed manifest and file hashes before installing.	¿Descargar e instalar el motor de Ultimate 6 desde GitHub o GTAHub? El lanzador verifica el manifiesto firmado y las sumas de los archivos antes de instalar.	Télécharger et installer le moteur d’Ultimate 6 depuis GitHub ou GTAHub ? Le lanceur vérifie le manifeste signé et les empreintes des fichiers avant l’installation.
+Download now?	¿Descargar ahora?	Télécharger maintenant ?
+Downloading	Descargando	Téléchargement de
+Downloading…	Descargando…	Téléchargement…
+Draw distance scale	Escala de distancia de dibujado	Échelle de distance d’affichage
+Driver	Controlador	Pilote
+Dstorage cache gb	Caché de DirectStorage (GB)	Cache DirectStorage (Go)
+DualSense	DualSense	DualSense
+DualSense haptics	Respuesta háptica del DualSense	Retour haptique DualSense
+DualSense light	Luz del DualSense	Lumière DualSense
+Dynamic	Dinámico	Dynamique
+Dynamic prioritizes longer tasks. Off keeps the original order.	Dinámico prioriza las tareas más largas. Desactivado conserva el orden original.	Dynamique donne la priorité aux tâches longues. Désactivé conserve l’ordre d’origine.
+Eliminates banding in HDR sky, fog and dark gradients	Elimina las bandas de color en cielo HDR, niebla y degradados oscuros	Élimine les bandes de couleur du ciel HDR, du brouillard et des dégradés sombres
+Empty profile.	Perfil vacío.	Profil vide.
+En	English	English
+En-US	English (US)	English (US)
+Enable NVIDIA heap	Activar memoria de sombreadores NVIDIA	Activer la mémoire de shaders NVIDIA
+Enable Neural Rendering first.	Primero activa el renderizado neuronal.	Activez d’abord le rendu neuronal.
+Enable ray tracing for DLSS RR.	Activa el trazado de rayos para DLSS RR.	Activez le lancer de rayons pour DLSS RR.
+Enabled	Activado	Activé
+Engine	Motor	Moteur
+Engine checksum mismatch	La suma de comprobación del motor no coincide	Somme de contrôle du moteur incorrecte
+Engine not ready.	El motor aún no está listo.	Le moteur n’est pas encore prêt.
+Engine ·	Motor ·	Moteur ·
+Enter a compatible Ultimate 6 preset code.	Introduce un código de preajuste de Ultimate 6 compatible.	Saisissez un code de préréglage Ultimate 6 compatible.
+Es	Español	Español
+Es-ES	Español (España)	Español (España)
+Es-MX	Español (México)	Español (México)
+Esc  ·  Back	Esc  ·  Volver	Échap  ·  Retour
+Exit fullscreen · F11	Salir de pantalla completa · F11	Quitter le plein écran · F11
+Expected 16 hex digits	Se esperaban 16 dígitos hexadecimales	16 chiffres hexadécimaux attendus
+Experimental	Experimental	Expérimental
+Experimental NGX path. If your GPU reports no support, select U6 MVFG.	Ruta NGX experimental. Si tu GPU indica que no es compatible, elige U6 MVFG.	Mode NGX expérimental. Si votre GPU ne le prend pas en charge, choisissez U6 MVFG.
+Export original	Exportar original	Exporter l’original
+Export original first	Exporta primero el original	Exportez d’abord l’original
+Exposure	Exposición	Exposition
+Exposure (EV)	Exposición (EV)	Exposition (EV)
+Extra mip level offset (below 0 sharper, above 0 softer)	Ajuste adicional de mipmap (por debajo de 0 aumenta la nitidez y por encima la suaviza)	Décalage supplémentaire de mipmap (plus net sous 0, plus doux au-dessus)
+Extract the complete build with its engine folder.	Extrae la compilación completa con la carpeta del motor.	Extrayez la version complète avec son dossier moteur.
+F1    EXPAND	F1    AMPLIAR	F1    AGRANDIR
+F1    HIDE	F1    OCULTAR	F1    MASQUER
+F1  ·  Switch	F1  ·  Cambiar	F1  ·  Changer
+F1 cycles the U6 overlay (compact, detailed, off).	F1 alterna entre las vistas del panel U6 (compacto, detallado y desactivado).	F1 change le mode du panneau U6 (compact, détaillé, désactivé).
+F1 · U6 overlay     F2 · Graphics     F10 · Quick panel	F1 · Panel U6     F2 · Gráficos     F10 · Menú rápido	F1 · Panneau U6     F2 · Graphismes     F10 · Menu rapide
+F10 menu	Menú F10	Menu F10
+F10 menu, overlay and in-game hints	Menú F10, panel y consejos del juego	Menu F10, superposition et conseils en jeu
+F10 style	Estilo de F10	Style de F10
+F10 text size	Tamaño del texto de F10	Taille du texte de F10
+F10 transparency	Transparencia de F10	Transparence de F10
+F5 adjusts light and materials after DLSS or RR. It costs GPU time and can change faces or fine details. On uses the standard model. INT8 tests lower precision for this step alone. Import the listed files below.	F5 ajusta luz y materiales tras DLSS o RR. Consume tiempo de GPU y puede alterar caras o detalles finos. «Activado» usa el modelo estándar. INT8 reduce la precisión solo en esta fase. Importa los archivos indicados al final de la lista.	F5 ajuste la lumière et les matériaux après DLSS ou RR. Ce traitement sollicite le GPU et peut modifier les visages ou les détails fins. « Activé » utilise le modèle standard. INT8 réduit la précision de cette seule étape. Importez les fichiers indiqués en bas de la liste.
+F5 and SM86 together are untested in game. Try MVFG first.	La combinación de F5 y SM86 no se ha probado en el juego. Prueba primero MVFG.	L’association de F5 et SM86 reste à tester en jeu. Essayez d’abord MVFG.
+F5 needs the original SR/RR input. Choose Follow U6 for RR and INT8 Auto. SM86 can still provide NVIDIA FG.	F5 necesita la entrada original de SR/RR. Elige «Según U6» en RR y Auto en INT8. SM86 aún puede generar fotogramas NVIDIA.	F5 nécessite l’entrée SR/RR d’origine. Choisissez « Selon U6 » pour RR et Auto pour INT8. SM86 peut toujours assurer la génération d’images NVIDIA.
+F5 requires driver 616.56 or newer.	F5 requiere el controlador 616.56 o posterior.	F5 nécessite le pilote 616.56 ou une version plus récente.
+FG backend	Motor de generación de fotogramas	Moteur de génération d’images
+FPS including generated frames, 1% low and CPU time. Shift+F9 opens the classic counter.	FPS con fotogramas generados, mínimo del 1 % y tiempo de CPU. Mayús+F9 abre el contador clásico.	IPS incluant les images générées, centile inférieur à 1 % et temps CPU. Maj+F9 ouvre le compteur classique.
+FPS overlay	Indicador de FPS	Compteur d’images par seconde
+FPS stats · F9	Estadísticas de FPS · F9	Statistiques IPS · F9
+Failed · retry	Error · reintentar	Échec · réessayer
+Far skyline texture detail	Detalle de texturas del horizonte lejano	Détail des textures de l’horizon lointain
+Far texture streaming ring 1	Anillo 1 de carga de texturas lejanas	Zone 1 de chargement des textures lointaines
+Far texture streaming ring 2	Anillo 2 de carga de texturas lejanas	Zone 2 de chargement des textures lointaines
+Far texture streaming ring 3	Anillo 3 de carga de texturas lejanas	Zone 3 de chargement des textures lointaines
+Fast	Rápido	Rapide
+Fast build	Preparación rápida	Préparation rapide
+Faster audio effects on processors with AVX	Efectos de audio más rápidos en procesadores con AVX	Effets audio plus rapides sur les processeurs compatibles AVX
+Fidelity folder already in use.	La carpeta de Fidelity ya está en uso.	Le dossier Fidelity est déjà utilisé.
+Fidelity targets this many frames per second before frame generation.	FPS que Fidelity intenta alcanzar antes de generar fotogramas adicionales.	Nombre d’images par seconde visé par Fidelity avant la génération d’images.
+Fidelity · unknown release	Fidelity · versión desconocida	Fidelity · version inconnue
+Fidelity’s own performance panel. F9 changes it during play. F10 opens settings.	Panel de rendimiento de Fidelity. F9 cambia la vista en el juego. F10 abre los ajustes.	Panneau de performances de Fidelity. F9 change la vue en jeu. F10 ouvre les paramètres.
+Fidelity’s texture detail correction. Enabled by default.	Corrección de detalle de texturas de Fidelity. Se activa de forma predeterminada.	Correction du détail des textures de Fidelity. Activée par défaut.
+File:	Archivo:	Fichier :
+Files present. Check hashes before launch.	Archivos presentes. Verifica las sumas antes de iniciar.	Fichiers présents. Vérifiez les empreintes avant de démarrer.
+Finish other tasks and return to the launcher.	Termina las demás tareas y vuelve al lanzador.	Terminez les autres tâches et revenez au lanceur.
+Finished ones are kept; warm-up resumes before the next launch.	Se conserva lo ya preparado. El proceso continuará antes del próximo inicio.	Les pipelines terminés sont conservés. La préparation reprendra avant le prochain lancement.
+Finishing …	Finalizando…	Finalisation…
+First person	Primera persona	Première personne
+First-person FOV	Campo de visión en primera persona	Champ de vision à la première personne
+First-person shortcut	Atajo de primera persona	Raccourci de vue subjective
+First-person view	Vista en primera persona	Vue à la première personne
+Fixed ·	Fija ·	Fixe ·
+Flip	Inversión	Inversion
+Fog and light shafts	Niebla y rayos de luz	Brouillard et rayons lumineux
+Folder	Carpeta	Dossier
+Folder:	Carpeta:	Dossier :
+Follow U6	Según U6	Selon U6
+Follow U6 keeps your RR model. Optimized requests model F with SM86 on RTX 20/30. Select DLSS RR and enable ray tracing first. Reflection resolution and the response mask for moving objects still follow U6. Use Follow U6 with F5.	«Según U6» conserva tu modelo RR. «Optimizado» solicita el modelo F con SM86 en RTX 20/30. Primero elige DLSS RR y activa el trazado de rayos. U6 sigue controlando la resolución de los reflejos y la máscara de respuesta al movimiento. Con F5 elige «Según U6».	« Selon U6 » conserve votre modèle RR. « Optimisé » demande le modèle F avec SM86 sur RTX 20/30. Activez d’abord DLSS RR et le lancer de rayons. U6 conserve la résolution des reflets et le masque de réponse aux objets mobiles. Avec F5, choisissez « Selon U6 ».
+Follow U6 uses your current setting. DLSS reconstructs a higher-resolution image. DLSS RR also cleans up ray-traced light and reflections. Each uses its own U6 quality level. A fixed internal resolution takes priority.	«Según U6» conserva tu ajuste. DLSS reconstruye una imagen de mayor resolución. DLSS RR también reduce el ruido de la iluminación y los reflejos con trazado de rayos. Cada modo usa su calidad de U6. Una resolución interna fija tiene prioridad.	« Selon U6 » conserve votre réglage. DLSS reconstruit une image de plus haute résolution. DLSS RR réduit aussi le bruit de l’éclairage et des reflets calculés par lancer de rayons. Chaque mode reprend sa qualité U6. Une résolution interne fixe a priorité.
+For Game filters at half reflection resolution. Aligns 2×2 samples only when the game confirms the same phase at capture and reconstruction.	Para Filtros del juego con reflejos a media resolución. Alinea las muestras 2×2 solo si el juego confirma la misma fase en la captura y la reconstrucción.	Pour Filtres du jeu avec reflets à demi-résolution. Aligne les échantillons 2×2 uniquement si le jeu confirme la même phase à la capture et à la reconstruction.
+For RTX 20/30. Precision favors detail, Performance may introduce artifacts. SR acceleration applies to Performance and Ultra Performance. With RR, select Optimized separately. Auto keeps original SR and uses Precision for optimized RR.	Para RTX 20/30. «Precisión» prioriza el detalle. «Rendimiento» puede causar artefactos. SR se acelera en Rendimiento y Ultrarrendimiento. Para RR elige «Optimizado» aparte. Auto conserva el SR original y usa Precisión con RR optimizado.	Pour RTX 20/30. « Précision » privilégie les détails. « Performance » peut créer des artefacts. SR est accéléré en Performance et Ultra performance. Pour RR, choisissez aussi « Optimisé ». Auto conserve le SR d’origine et utilise Précision pour RR optimisé.
+For full internal resolution on ray-traced water reflections, enable ray tracing and set Global illumination to Ultra. This increases GPU load.	Para reflejos en el agua a resolución interna completa, activa el trazado de rayos y pon la iluminación global en Ultra. Esto aumenta la carga de la GPU.	Pour calculer les reflets sur l’eau en pleine résolution interne, activez le lancer de rayons et réglez l’éclairage global sur Ultra. Cela augmente la charge du GPU.
+For ultrawide displays	Para pantallas ultrapanorámicas	Pour les écrans ultra-larges
+Forest	Bosque	Forêt
+Fr	Français	Français
+Fr-FR	Français	Français
+Frame Warp reach	Alcance de Frame Warp	Portée de Frame Warp
+Frame generation	Generación de fotogramas	Génération d’images
+Frame generation fallback	Generación alternativa	Génération d’images de secours
+Frame generation method	Método de generación de fotogramas	Méthode de génération d’images
+Frame generation requires an upscaler.	La generación de fotogramas requiere reescalado.	La génération d’images nécessite une mise à l’échelle.
+Frame generation requires upscaling.	La generación de fotogramas requiere reescalado.	La génération d’images nécessite la mise à l’échelle.
+Frame generator	Generador de fotogramas	Générateur d’images
+Frame pacing	Cadencia de fotogramas	Régularité des images
+Frame rate	Fotogramas por segundo	Fréquence d’images
+Frame warp	Frame Warp	Frame Warp
+Frame warp with FG	Frame Warp con FG	Frame Warp avec FG
+Frame-rate cap	Límite de FPS	Limite d’images par seconde
+Frames in sample	Fotogramas en la muestra	Images de l’échantillon
+Full	Completo	Complet
+Full (0)	Completo (0)	Complet (0)
+Full build	Preparación completa	Préparation complète
+Full detail at every distance	Máximo detalle a cualquier distancia	Détail maximal à toute distance
+Full resolution fog	Niebla a resolución completa	Brouillard en pleine résolution
+Full uses enhanced ray-traced shadows at the next start. Requires compatible hardware and shaders.	Completo mejora las sombras por trazado de rayos al volver a iniciar. Requiere hardware y sombreadores compatibles.	Complet améliore les ombres par lancer de rayons au prochain démarrage. Nécessite du matériel et des shaders compatibles.
+Fullscreen	Pantalla completa	Plein écran
+Fullscreen · F11	Pantalla completa · F11	Plein écran · F11
+Fur display quality	Calidad del pelaje	Qualité de la fourrure
+Fur quality	Calidad del pelaje	Qualité de la fourrure
+GPU crash diagnostics	Diagnóstico de fallos de GPU	Diagnostic des plantages GPU
+GPU optimization	Optimización de GPU	Optimisation GPU
+GPU pipeline times	Tiempos de GPU por pipeline	Temps GPU par pipeline
+GPU report > 8 MiB	El informe de GPU supera los 8 MiB	Le rapport GPU dépasse 8 Mio
+GPU time per frame. Queues can overlap. Gaps are listed separately.	Tiempo de GPU por fotograma. Las colas pueden solaparse. Los intervalos inactivos se muestran aparte.	Temps GPU par image. Les files d’attente peuvent se chevaucher. Les temps morts sont indiqués séparément.
+GPU unknown	GPU desconocida	GPU inconnu
+GTA V PC uses the Default controller scheme. Rebind with F10.	GTA V para PC usa el esquema de mando predeterminado. Cambia las asignaciones con F10.	GTA V sur PC utilise le schéma par défaut de la manette. Modifiez les touches avec F10.
+Game	Juego	Jeu
+Game ended · code	Juego cerrado · código	Jeu fermé · code
+Game filters	Filtros del juego	Filtres du jeu
+Game language	Idioma del juego	Langue du jeu
+Game menu language	Idioma del menú del juego	Langue du menu du jeu
+Game running	Juego en curso	Jeu en cours
+Game scaling	Escalado del juego	Mise à l’échelle du jeu
+Game scaling · FG off	Escalado del juego · FG desactivada	Mise à l’échelle du jeu · FG désactivée
+Game sharpening	Nitidez del juego	Netteté du jeu
+Game start	Inicio del juego	Démarrage du jeu
+Game value 4 is inherited. Manual levels range from 0 to 3.	Se hereda el valor 4 del juego. Los niveles manuales van de 0 a 3.	La valeur 4 provient du jeu. Les niveaux manuels vont de 0 à 3.
+Game values · effect unconfirmed	Valores del juego · efecto sin confirmar	Valeurs du jeu · effet à confirmer
+Game ·	Juego ·	Jeu ·
+Gamma	Gamma	Gamma
+Generated frames	Fotogramas generados	Images générées
+Generates frames before HUD draw and overlays crisp UI afterwards (Ultimate 6 1.0.5+).	Genera los fotogramas antes de dibujar el HUD y después superpone la interfaz nítida (Ultimate 6 1.0.5+).	Génère les images avant le HUD, puis superpose une interface nette (Ultimate 6 1.0.5+).
+GitHub	GitHub	GitHub
+GitHub is not reachable right now. Try again in a moment.	GitHub no está disponible ahora. Vuelve a intentarlo en unos instantes.	GitHub est momentanément inaccessible. Réessayez dans un instant.
+Global distance scale for high-resolution textures	Escala global de distancia de texturas de alta resolución	Échelle globale de distance des textures haute résolution
+Global illumination	Iluminación global	Éclairage global
+Global illumination quality	Calidad de iluminación global	Qualité de l’éclairage global
+Graphics	Gráficos	Graphismes
+Graphics card	Tarjeta gráfica	Carte graphique
+Graphics preset ID	ID de preajuste gráfico	ID du préréglage graphique
+Graphics profile	Perfil gráfico	Profil graphique
+Graphics quality preset	Preajuste de calidad gráfica	Préréglage graphique
+Graphite	Grafito	Graphite
+Grass	Hierba	Herbe
+Grass detail distance	Distancia de detalle de la hierba	Distance de détail de l’herbe
+Grass shadows	Sombras de la hierba	Ombres de l’herbe
+HDR	HDR	HDR
+HDR 10-bit dithering	Tramado HDR de 10 bits	Tramage HDR 10 bits
+HDR HUD brightness	Brillo HDR del HUD	Luminosité HDR du HUD
+HDR auto	HDR automático	HDR automatique
+HDR black floor	Umbral de negro HDR	Seuil de noir HDR
+HDR black level	Nivel de negro HDR	Niveau de noir HDR
+HDR blowout	Sobreexposición HDR	Surexposition HDR
+HDR blowout restoration (RenoDX)	Recuperación de luces HDR (RenoDX)	Récupération des hautes lumières HDR (RenoDX)
+HDR brightness	Brillo HDR	Luminosité HDR
+HDR colour grade	Gradación de color HDR	Étalonnage HDR
+HDR contrast	Contraste HDR	Contraste HDR
+HDR dither	Tramado HDR	Tramage HDR
+HDR exposure	Exposición HDR	Exposition HDR
+HDR gamma correction (RenoDX)	Corrección gamma HDR (RenoDX)	Correction gamma HDR (RenoDX)
+HDR grade hue correction (RenoDX)	Corrección de matiz de gradación HDR (RenoDX)	Correction de teinte de l’étalonnage HDR (RenoDX)
+HDR grade upgrade (RenoDX)	Mejora de gradación HDR (RenoDX)	Amélioration de l’étalonnage HDR (RenoDX)
+HDR highlight saturation	Saturación de luces altas HDR	Saturation des hautes lumières HDR
+HDR highlights	Luces altas HDR	Hautes lumières HDR
+HDR hue correction	Corrección de matiz HDR	Correction de la teinte HDR
+HDR hue processor (RenoDX)	Procesador de matiz HDR (RenoDX)	Traitement de la teinte HDR (RenoDX)
+HDR paper white	Blanco de referencia HDR	Blanc de référence HDR
+HDR peak brightness	Brillo máximo HDR	Luminosité maximale HDR
+HDR peak nits	Pico HDR en nits	Pic HDR en nits
+HDR per-channel tone mapping (RenoDX)	Mapeo HDR por canal (RenoDX)	Mappage HDR par canal (RenoDX)
+HDR saturation	Saturación HDR	Saturation HDR
+HDR saturation correction (RenoDX)	Corrección de saturación HDR (RenoDX)	Correction de la saturation HDR (RenoDX)
+HDR scene paper white	Blanco de referencia de la escena HDR	Blanc de référence de la scène HDR
+HDR shadows	Sombras HDR	Ombres HDR
+HDR tone mapper	Mapeador de tonos HDR	Opérateur de mappage HDR
+HDR tonemap	Mapeo de tonos HDR	Mappage des tons HDR
+HDR vignette	Viñeteado HDR	Vignettage HDR
+HDR white clip (RenoDX)	Recorte de blancos HDR (RenoDX)	Écrêtage des blancs HDR (RenoDX)
+HDR10	HDR10	HDR10
+HUD placement	Posición del HUD	Position du HUD
+HUD scale	Escala del HUD	Échelle du HUD
+HUDless MVFG	MVFG sin HUD	MVFG sans HUD
+Hair memory budget	Memoria para el pelo	Mémoire dédiée aux cheveux
+Hair simulation	Simulación del pelo	Simulation des cheveux
+Hair simulation quality	Calidad de simulación del pelo	Qualité de simulation des cheveux
+Hair tile shadows	Sombras de pelo por zonas	Ombres de cheveux par tuiles
+Half	Mitad	Moitié
+Haptics	Respuesta háptica	Retour haptique
+Haptics gain	Intensidad háptica	Intensité du retour haptique
+Heat haze	Distorsión por calor	Brume de chaleur
+Heatwave	Ondas de calor	Ondes de chaleur
+Height in pixels	Altura en píxeles	Hauteur en pixels
+Height-map shadow quality	Calidad de sombras del mapa de alturas	Qualité des ombres de la carte de hauteur
+Hide pipeline banner	Ocultar aviso de canalizaciones	Masquer le bandeau des pipelines
+High	Alto	Élevé
+High End	Gama alta	Haut de gamme
+High and Ultra keep detailed branches visible further away. Distant tree coverage stays intact.	Alto y Ultra mantienen visibles las ramas detalladas a mayor distancia. Se conservan los árboles lejanos.	Élevé et Ultra affichent les branches détaillées de plus loin. La couverture des arbres lointains est conservée.
+High-detail vehicles	Vehículos de alto detalle	Véhicules très détaillés
+High-end	Gama alta	Haut de gamme
+High-quality vehicles	Vehículos de alta calidad	Véhicules de haute qualité
+High-resolution texture distance for high-detail materials	Distancia de texturas de alta resolución para materiales de detalle alto	Distance des textures haute résolution pour les matériaux très détaillés
+High-resolution texture distance for low-detail materials	Distancia de texturas de alta resolución para materiales de detalle bajo	Distance des textures haute résolution pour les matériaux peu détaillés
+High-resolution texture distance for medium-detail materials	Distancia de texturas de alta resolución para materiales de detalle medio	Distance des textures haute résolution pour les matériaux de détail moyen
+High-resolution texture distance for standalone HD models	Distancia de texturas de alta resolución para modelos HD independientes	Distance des textures haute résolution des modèles HD autonomes
+High-resolution texture distance on HD models	Distancia de texturas de alta resolución en modelos HD	Distance des textures haute résolution des modèles HD
+High-resolution texture distance on buildings	Distancia de texturas de alta resolución en edificios	Distance des textures haute résolution des bâtiments
+High-resolution texture distance on props and objects	Distancia de texturas de alta resolución en accesorios y objetos	Distance des textures haute résolution des accessoires et objets
+Higher keeps small distant objects visible longer	Un valor más alto mantiene visibles los objetos pequeños a mayor distancia	Une valeur plus élevée garde les petits objets visibles de plus loin
+Hints at start	Consejos al iniciar	Conseils au démarrage
+Hud specs	Especificaciones del HUD	Caractéristiques du HUD
+Hybrid · SSR + RT	Híbrido · SSR + RT	Hybride · SSR + RT
+INT8 NR on RTX 20/30 is experimental and unverified in U6.	NR con INT8 en RTX 20/30 es experimental y aún no se ha probado en U6.	NR en INT8 sur RTX 20/30 est expérimental et reste à tester dans U6.
+INT8 RR is requested. Only the SM86 log can confirm activation.	Se solicita RR con INT8. Verifica su activación en el registro de SM86.	RR en INT8 est demandé. Vérifiez son activation dans le journal SM86.
+INT8 SR needs Performance or Ultra Performance with automatic internal resolution.	SR con INT8 requiere Rendimiento o Ultrarrendimiento y resolución interna automática.	SR en INT8 nécessite Performance ou Ultra performance et une résolution interne automatique.
+INT8 SR/RR requires RTX 20/30 and driver R580 or newer.	SR/RR con INT8 requiere RTX 20/30 y el controlador R580 o posterior.	SR/RR en INT8 nécessite une RTX 20/30 et un pilote R580 ou plus récent.
+INT8 acceleration	Aceleración INT8	Accélération INT8
+If DLSS or Skodar is unavailable, use MVFG when supported. F1 shows the active method in the U6 overlay.	Si DLSS o Skodar no está disponible, utiliza MVFG si es compatible. F1 muestra el método activo en el panel de U6.	Si DLSS ou Skodar est indisponible, utilise MVFG si possible. F1 indique la méthode active dans le panneau U6.
+Image	Imagen	Image
+Import files …	Importar archivos…	Importer des fichiers…
+Imposter quality	Calidad de modelos simplificados	Qualité des modèles simplifiés
+Incomplete package	Paquete incompleto	Paquet incomplet
+Inject preset	Importar preajuste	Importer le préréglage
+Input	Entrada	Entrée
+Input device	Dispositivo de entrada	Périphérique d’entrée
+Install	Instalar	Installer
+Install & close	Instalar y cerrar	Installer et fermer
+Install & restart	Instalar y reiniciar	Installer et relancer
+Install Fidelity with LarpCity 1.3.0	Instalar Fidelity con LarpCity 1.3.0	Installer Fidelity avec LarpCity 1.3.0
+Install {0} from GitHub	Instalar {0} desde GitHub	Installer {0} depuis GitHub
+Install {0} {1}?	¿Instalar {0} {1}?	Installer {0} {1} ?
+Installed	Instalado	Installé
+Installed engine	Motor instalado	Moteur installé
+Interface	Interfaz	Interface
+Internal game scaling	Escalado interno del juego	Mise à l’échelle interne du jeu
+Internal resolution	Resolución interna	Résolution interne
+Internal resolution is fixed. Choosing a scale restores Automatic.	La resolución interna es fija. Elegir una escala restablece el modo automático.	La résolution interne est fixe. Choisir une échelle rétablit le mode automatique.
+Intro	Introducción	Introduction
+Invalid Ultimate 6 library path.	Ruta de la biblioteca de Ultimate 6 no válida.	Chemin de bibliothèque Ultimate 6 non valide.
+Invalid choice for	Opción no válida para	Choix non valide pour
+Invalid or incompatible engine preset.	Preajuste del motor no válido o incompatible.	Préréglage du moteur non valide ou incompatible.
+Invalid or incomplete U6 preset. Copy the full code again.	Preajuste U6 no válido o incompleto. Copia de nuevo el código entero.	Préréglage U6 non valide ou incomplet. Recopiez le code en entier.
+Invert Y	Invertir eje Y	Inverser l’axe Y
+Invert Y axis	Invertir eje Y	Inverser l’axe Y
+Invert mouse wheel	Invertir rueda del ratón	Inverser la molette
+Invert scroll	Invertir desplazamiento	Inverser le défilement
+Invert y	Invertir eje Y	Inverser l’axe Y
+It	Italiano	Italiano
+It-IT	Italiano	Italiano
+Its own, inside the engine folder	Propias, en la carpeta del motor	Propres au moteur, dans son dossier
+Join Fluxer	Unirse a Fluxer	Rejoindre Fluxer
+Join the Ultimate 6 community on Fluxer	Únete a la comunidad de Ultimate 6 en Fluxer	Rejoignez la communauté Ultimate 6 sur Fluxer
+KBM enabled	Activar ratón y teclado	Activer clavier et souris
+Keep pipelines resident	Mantener canalizaciones en memoria	Garder les pipelines en mémoire
+Keeps roads and angled textures sharp into the distance	Mantiene nítidas las carreteras y las texturas inclinadas a distancia	Préserve la netteté des routes et textures inclinées au loin
+Kept mips mb	Mipmaps retenidos (MB)	Mipmaps conservés (Mo)
+Key layout	Distribución de teclas	Disposition des touches
+Keyboard	Teclado	Clavier
+Keyboard driving	Conducción con teclado	Conduite au clavier
+Keys	Teclado	Clavier
+Ko-KR	한국어	한국어
+LMB intro	Introducción de LMB	Introduction LMB
+LMB profile	Perfil de LMB	Profil LMB
+LMB skips the intro unless you turn it on.	LMB omite la introducción salvo que la actives.	LMB passe l’introduction sauf si vous l’activez.
+LMB's own presets. Automatic lets LMB choose for your graphics card, as its launcher does.	Preajustes propios de LMB. Automático deja que LMB elija según tu GPU, igual que su lanzador.	Préréglages de LMB. Automatique laisse LMB choisir selon votre carte graphique, comme son lanceur.
+Language	Idioma	Langue
+Language of this window	Idioma de esta ventana	Langue de cette fenêtre
+Large	Grande	Grand
+Last GPU sample	Última muestra de GPU	Dernier échantillon GPU
+Latest	Última	Dernière
+Latest release	Última versión	Dernière version
+Launch	Inicio	Lancement
+Launch cancelled because pipeline warm-up was stopped.	Inicio cancelado al detener la preparación de las canalizaciones.	Lancement annulé suite à l’arrêt de la préparation des pipelines.
+Launcher	Lanzador	Lanceur
+Launcher folder	Carpeta del lanzador	Dossier du lanceur
+Launcher language	Idioma del lanzador	Langue du lanceur
+Lazy pipelines	Canalizaciones bajo demanda	Pipelines à la demande
+Left stick curve	Curva del stick izquierdo	Courbe du stick gauche
+Left stick sensitivity	Sensibilidad del stick izquierdo	Sensibilité du stick gauche
+Lens flare resolution shift	Reducción de resolución de destellos	Réduction de la résolution des halos
+License	Licencia	Licence
+License:	Licencia:	Licence :
+Light	Leve	Léger
+Light bar	Barra de luz	Barre lumineuse
+Light through leaves and fabric	Luz a través de hojas y telas	Lumière à travers le feuillage et les tissus
+Light through thin surfaces	Luz a través de superficies finas	Lumière à travers les surfaces fines
+Lighting	Iluminación	Éclairage
+Lighting & effects	Iluminación y efectos	Éclairage et effets
+Lighting quality	Calidad de iluminación	Qualité de l’éclairage
+Limit	Límite	Limite
+Limit for the engine's video memory	Límite de memoria de vídeo del motor	Limite de mémoire vidéo du moteur
+Limits how many textures gain detail in one frame	Limita cuántas texturas ganan detalle en un fotograma	Limite le nombre de textures gagnant en détail par image
+Limits title RT temporal blur before DLSS Ray Reconstruction (0.75 keeps reflections crisp)	Limita el desenfoque temporal RT del juego antes de DLSS Ray Reconstruction (0,75 mantiene nítidos los reflejos)	Limite le flou temporel RT du jeu avant DLSS Ray Reconstruction (0,75 préserve la netteté des reflets)
+Linear	Lineal	Linéaire
+Linked folder or file found	Se ha encontrado un enlace a un archivo o carpeta	Lien vers un fichier ou un dossier détecté
+Load DXIL…	Cargar DXIL…	Charger un DXIL…
+Load a distinct variant first.	Carga primero una variante distinta del original.	Chargez d’abord une variante différente de l’original.
+Load differs by over 10%	La carga difiere en más de un 10 %	L’écart de charge dépasse 10 %
+Load profile	Cargar perfil	Charger un profil
+Load profile …	Cargar perfil…	Charger un profil…
+Local	Local	Local
+Local Updates folder	Carpeta local Updates	Dossier local Updates
+Local lights	Luces locales	Lumières locales
+Local shadow quality	Calidad de sombras locales	Qualité des ombres locales
+Local shadows	Sombras locales	Ombres locales
+Logs under System.	Registros en Sistema.	Journaux dans Système.
+Long shadows	Sombras largas	Ombres longues
+Low	Bajo	Faible
+Low End	Gama baja	Entrée de gamme
+Low memory	Memoria reducida	Mémoire réduite
+Low-end	Gama baja	Entrée de gamme
+Lower levels save video memory	Los niveles bajos ahorran memoria de vídeo	Les niveaux faibles économisent la mémoire vidéo
+Lowers fog and shadows, among others.	Reduce, entre otros efectos, la niebla y las sombras.	Réduit notamment le brouillard et les ombres.
+MFG unlocker	Desbloqueo de MFG	Déverrouillage MFG
+MVFG uses the U6 motion vectors. NVIDIA uses DLSS-G. F5Low generates frames outside U6. Only one method runs. Generated frames improve motion but do not increase the game simulation rate.	MVFG usa los vectores de movimiento de U6. NVIDIA usa DLSS-G. F5Low genera fotogramas fuera de U6. Solo se usa un método. Los fotogramas adicionales suavizan el movimiento sin acelerar la simulación.	MVFG utilise les vecteurs de mouvement de U6. NVIDIA utilise DLSS-G. F5Low génère des images en dehors de U6. Une seule méthode fonctionne à la fois. Les images ajoutées fluidifient les mouvements sans accélérer la simulation.
+Manual	Manual	Manuel
+Manual mip bias	Sesgo de mipmap manual	Décalage manuel des mipmaps
+Map anti-aliasing	Suavizado del mapa	Anticrénelage de la carte
+Map multisampling	Multimuestreo del mapa	Multi-échantillonnage de la carte
+Match monitor	Según el monitor	Selon l’écran
+Maximum number at once	Número máximo simultáneo	Nombre maximal simultané
+Maximum parts	Máximo de partes	Nombre maximal de parties
+Medium	Medio	Moyen
+Memory for textures and geometry	Memoria para texturas y geometría	Mémoire dédiée aux textures et à la géométrie
+Menu mouse	Ratón en menús	Souris dans les menus
+Midnight	Medianoche	Bleu nuit
+Minimize	Minimizar	Réduire
+Minimum split weight	Peso mínimo para dividir	Poids minimal de fractionnement
+Mip LOD offset for upscalers (Auto keeps textures sharp without shimmer)	Desplazamiento del nivel de mipmap para el reescalado (Auto mantiene la nitidez sin parpadeos)	Décalage de niveau des mipmaps pour la mise à l’échelle (Auto conserve des textures nettes sans scintillement)
+Mip bias	Sesgo de mipmap	Décalage des mipmaps
+Mirror quality	Calidad de espejos	Qualité des miroirs
+Mirrors	Espejos	Miroirs
+Missed markers / frame	Marcadores perdidos / fotograma	Marqueurs manqués / image
+Missing	Falta	Élément manquant
+Missing file in DLSS 5 Beta	Falta un archivo en DLSS 5 Beta	Fichier manquant dans DLSS 5 Beta
+Missing in DLSS 5 Beta	Falta en DLSS 5 Beta	Fichier manquant dans DLSS 5 Beta
+Missing in the beta folder	Falta en la carpeta de la beta	Fichiers manquants dans le dossier bêta
+Missing profile	Falta el perfil	Profil manquant
+Missing vodka-launcher.exe	Falta vodka-launcher.exe	vodka-launcher.exe est absent
+Mixed input	Entrada mixta	Entrée mixte
+Mnk	Ratón y teclado	Souris et clavier
+Mod library	Biblioteca de mods	Bibliothèque de mods
+Model resolution	Resolución del modelo	Résolution du modèle
+Modern PC	PC moderno	PC moderne
+Mods	Mods	Mods
+Mods · library and installed plugins	Mods · biblioteca y complementos instalados	Mods · bibliothèque et extensions installées
+Monitor	Monitor	Écran
+Monitor native	Resolución nativa del monitor	Résolution native de l’écran
+Monitor resolution	Resolución del monitor	Résolution de l’écran
+More	Más	Plus
+More engines	Más motores	Autres moteurs
+Motion	Movimiento	Mouvement
+Motion blur	Desenfoque de movimiento	Flou de mouvement
+Motion blur limit	Límite del desenfoque	Limite du flou de mouvement
+Motion blur scale	Intensidad del desenfoque	Intensité du flou de mouvement
+Mouse & keyboard	Ratón y teclado	Souris et clavier
+Mouse and keyboard	Ratón y teclado	Souris et clavier
+Mouse sensitivity	Sensibilidad del ratón	Sensibilité de la souris
+Movies	Vídeos	Vidéos
+Moving objects	Objetos en movimiento	Objets en mouvement
+Multiplayer	Multijugador	Multijoueur
+Multiplayer files	Archivos multijugador	Fichiers multijoueurs
+Multiplayer · RP servers and chat	Multijugador · servidores de rol y chat	Multijoueur · serveurs RP et discussion
+My profile.json	Mi perfil.json	Mon profil.json
+NEXT SINGLE-PLAYER START	PRÓXIMO INICIO EN SOLITARIO	PROCHAIN LANCEMENT EN SOLO
+NVAPI CPU-Visible VRAM (CVV)	VRAM visible para la CPU por NVAPI (CVV)	VRAM visible par le CPU via NVAPI (CVV)
+NVIDIA Reflex	NVIDIA Reflex	NVIDIA Reflex
+NVIDIA driver version unknown. Check your driver or use compatibility mode.	Se desconoce la versión del controlador NVIDIA. Compruébala o usa el modo de compatibilidad.	Version du pilote NVIDIA inconnue. Vérifiez le pilote ou utilisez le mode de compatibilité.
+NVIDIA heap	Memoria NVIDIA	Mémoire NVIDIA
+NVIDIA heap …	Memoria NVIDIA…	Mémoire NVIDIA…
+NVIDIA shader heap set to {0} MB for U6 from the next game start.	Memoria de sombreadores NVIDIA fijada en {0} MB para U6 desde el próximo inicio.	Mémoire de shaders NVIDIA réglée sur {0} Mo pour U6 au prochain lancement.
+NVIDIA status refreshed. Check the button before continuing.	Estado de NVIDIA actualizado. Comprueba el botón antes de continuar.	État NVIDIA actualisé. Vérifiez le bouton avant de continuer.
+Native	Nativo	Natif
+Native FP16	FP16 nativo	FP16 natif
+Native RenoDX HDR10 tone mapping before the HUD (active when HDR10 is on)	Mapeo de tonos HDR10 nativo de RenoDX antes del HUD (activo con HDR10)	Mappage des tons HDR10 natif de RenoDX avant le HUD (actif avec HDR10)
+Native aim	Puntería nativa	Visée native
+Navy	Azul marino	Bleu marine
+Negative keeps full-detail wheels and bodywork at longer distance	Un valor negativo conserva el máximo detalle de ruedas y carrocería a mayor distancia	Une valeur négative conserve tous les détails des roues et de la carrosserie à plus grande distance
+Neural Rendering	Renderizado neuronal	Rendu neuronal
+Neural Rendering (DLSS 5)	Renderizado neuronal (DLSS 5)	Rendu neuronal (DLSS 5)
+Neural Rendering resolution	Resolución del renderizado neuronal	Résolution du rendu neuronal
+New	Nuevo	Nouveau
+Next time, open Ultimate6.exe in this folder. You can now put the setup files away.	La próxima vez, abre Ultimate6.exe en esta carpeta. Ya puedes guardar aparte los archivos de instalación.	La prochaine fois, ouvrez Ultimate6.exe dans ce dossier. Vous pouvez maintenant ranger les fichiers d’installation.
+No Windows download	Sin descarga para Windows	Aucun téléchargement Windows
+No Windows download in release	No hay descarga para Windows en la versión	Aucun téléchargement pour Windows dans la version
+No compatible variant	No hay versiones compatibles	Aucune variante compatible
+No confirmation. Check the game and status.json.	Sin confirmación. Comprueba el juego y status.json.	Aucune confirmation. Vérifiez le jeu et status.json.
+No matching setting found.	Ningún ajuste coincide con la búsqueda.	Aucun paramètre correspondant.
+No published checksum for	No se ha publicado una suma de comprobación para	Aucune somme de contrôle publiée pour
+No release with a Windows download	Ninguna versión tiene descarga para Windows	Aucune version à télécharger pour Windows
+No tearing	Evitar desgarros	Éviter le déchirement
+No text in the clipboard.	El portapapeles no contiene texto.	Le presse-papiers ne contient aucun texte.
+No unambiguous supported GeForce RTX detected. U6 remains unchanged.	No se ha identificado una única GeForce RTX compatible. U6 conserva sus ajustes.	Impossible d’identifier une seule GeForce RTX compatible. U6 conserve ses réglages.
+No verified engine available. Check your connection and retry.	No hay ningún motor verificado disponible. Comprueba tu conexión y vuelve a intentarlo.	Aucun moteur vérifié n’est disponible. Vérifiez votre connexion et réessayez.
+None	Ninguno	Aucun
+Normal Play keeps profiling off. Your settings are saved as usual.	Al pulsar Jugar, el análisis permanece desactivado. Tus ajustes se guardan como siempre.	Si vous cliquez sur Jouer, l’analyse reste désactivée. Vos paramètres sont enregistrés comme d’habitude.
+Not installed	Sin instalar	Non installé
+Not reachable right now	No disponible ahora	Momentanément inaccessible
+Not stated	Sin especificar	Non précisée
+Nothing changed.	No hay cambios.	Aucune modification.
+OUTPUT	SALIDA	SORTIE
+Object detail	Detalle de objetos	Détail des objets
+Object detail distance	Distancia de detalle de objetos	Distance de détail des objets
+Off	Desactivado	Désactivé
+Off  ·  every frame sharp	Desactivado  ·  cada fotograma nítido	Désactivé  ·  chaque image est nette
+Off keeps FSR frame generation manual. On lets U6 Skodar and fallback prefer FSR at 2×. Upscaling stays separate.	Desactivado mantiene la generación FSR en modo manual. Activado permite que U6 Skodar y el método alternativo prioricen FSR a 2×. El reescalado se controla aparte.	Désactivé laisse la génération FSR en mode manuel. Activé permet à U6 Skodar et au mode de secours de privilégier FSR à 2×. La mise à l’échelle reste indépendante.
+Off stops all frame generation at the next start. Select a multiplier to show the generator again.	Desactivado detiene toda generación de fotogramas en el próximo inicio. Elige un multiplicador para volver a ver el generador.	Désactivé arrête toute génération d’images au prochain lancement. Choisissez un multiplicateur pour réafficher le générateur.
+Offline	Sin conexión	Hors ligne
+Offline engine checksum mismatch	La suma de comprobación del motor sin conexión no coincide	Somme de contrôle du moteur hors ligne incorrecte
+Offline · Setup copies the bundled engine to Ultimate 6 Offline inside your game folder.	Sin conexión · Se copiará el motor incluido en Ultimate 6 Offline dentro de la carpeta del juego.	Hors ligne · Le programme copie le moteur fourni dans Ultimate 6 Offline, dans le dossier du jeu.
+Offline · retry	Sin conexión · reintentar	Hors ligne · réessayer
+On	Activado	Activé
+On  ·  strength {0:0} %	Activado  ·  intensidad {0:0} %	Activé  ·  intensité {0:0} %
+On Ampere, U6 MVFG needs no extra module. INT8 for RR is optional. Start NR at {0}% to leave room for ray tracing.	En Ampere, U6 MVFG no necesita módulos adicionales. INT8 para RR es opcional. Empieza con NR al {0} % para dejar margen al trazado de rayos.	Sur Ampere, U6 MVFG fonctionne sans module supplémentaire. INT8 pour RR est facultatif. Commencez avec NR à {0} % pour garder une marge pour le lancer de rayons.
+On Turing, U6 MVFG uses the game's motion vectors without a DLSS-G module. INT8 RR is optional. Start NR at {0}% to limit GPU load.	En Turing, U6 MVFG usa los vectores de movimiento del juego sin un módulo DLSS-G. INT8 para RR es opcional. Empieza con NR al {0} % para limitar la carga de la GPU.	Sur Turing, U6 MVFG utilise les vecteurs de mouvement du jeu sans module DLSS-G. INT8 pour RR est facultatif. Commencez avec NR à {0} % pour limiter la charge du GPU.
+On this GPU NR uses the modified, unsigned ShortFuse runtime.	En esta GPU, NR usa el componente ShortFuse modificado y sin firmar.	Sur ce GPU, NR utilise le composant ShortFuse modifié et non signé.
+On · Boost	Activado · Boost	Activé · Boost
+Online edition · Engines, mods, multiplayer and pipeline caches are stored in the Ultimate 6 folder.	Edición en línea · Los motores, mods, archivos multijugador y cachés de canalizaciones se guardan en la carpeta Ultimate 6.	Édition en ligne · Les moteurs, mods, fichiers multijoueurs et caches de pipelines sont stockés dans le dossier Ultimate 6.
+Only Ultimate 6 warms up its pipelines here.	Solo Ultimate 6 prepara sus canalizaciones aquí.	Seul Ultimate 6 prépare ses pipelines ici.
+Only the background becomes transparent	Solo el fondo se vuelve transparente	Seul le fond devient transparent
+Only with DLSS or FSR (0.2–0.3 avoids tire/edge shimmer)	Solo con DLSS o FSR (0,2–0,3 evita el parpadeo de neumáticos y bordes)	Avec DLSS ou FSR uniquement (0,2–0,3 évite le scintillement des pneus et des contours)
+Opacity	Opacidad	Opacité
+Open Ko-fi	Abrir Ko-fi	Ouvrir Ko-fi
+Open Ultimate 6 folder	Abrir carpeta de Ultimate 6	Ouvrir le dossier Ultimate 6
+Open Windows volume mixer	Abrir mezclador de volumen de Windows	Ouvrir le mélangeur de volume Windows
+Open beta folder	Abrir carpeta de la beta	Ouvrir le dossier bêta
+Open engine folder	Abrir carpeta del motor	Ouvrir le dossier du moteur
+Open folder	Abrir carpeta	Ouvrir le dossier
+Open launch logs	Abrir registros de inicio	Ouvrir les journaux de démarrage
+Open launcher	Abrir lanzador	Ouvrir le lanceur
+Open reports	Abrir informes	Ouvrir les rapports
+Open {0}'s own launcher	Abrir el lanzador de {0}	Ouvrir le lanceur de {0}
+Opens a single-player tab. This experimental U6 feature uses optional community modules and has no NVIDIA certification. Neural Rendering stays off until you select a model. Turning the tab off keeps the shared frame generation setting.	Abre una pestaña para un jugador. Esta función experimental de U6 admite módulos opcionales de la comunidad y no cuenta con certificación de NVIDIA. El renderizado neuronal se activa al elegir un modelo. Cerrar la pestaña conserva el ajuste de generación de fotogramas.	Ouvre un onglet pour le mode solo. Cette fonction expérimentale de U6 utilise des modules facultatifs de la communauté sans certification NVIDIA. Le rendu neuronal reste désactivé tant que vous ne choisissez pas de modèle. Fermer l’onglet conserve le réglage de génération d’images.
+Optimized	Optimizado	Optimisé
+Optimized RR needs DLSS RR and INT8 enabled.	RR optimizado requiere DLSS RR e INT8 activos.	RR optimisé nécessite DLSS RR et INT8 activés.
+Optimized audio processing	Procesamiento de audio optimizado	Traitement audio optimisé
+Optional guide for DLSS RR, especially model F. Reacts more quickly to changed lighting. May increase noise.	Guía opcional para DLSS RR, sobre todo con el modelo F. Reacciona antes a cambios de iluminación. Puede aumentar el ruido.	Guide facultatif pour DLSS RR, surtout avec le modèle F. Réagit plus vite aux variations d’éclairage et peut augmenter le bruit.
+Original	Original	Original
+Original U6 settings	Ajustes originales de U6	Réglages U6 d’origine
+Original console quality without automatic reduction.	Calidad original de consola sin reducción automática.	Qualité d’origine de la console sans réduction automatique.
+Original game pool. No launcher limit is applied.	Memoria original del juego. El lanzador no impone límites.	Mémoire d’origine du jeu. Le lanceur n’impose aucune limite.
+Output only. Internal target {0} × {1}. Adjust it under Advanced → Display.	Solo salida. Objetivo interno de {0} × {1}. Ajústalo en Avanzado → Pantalla.	Sortie uniquement. Cible interne de {0} × {1}. Réglez-la dans Avancé → Affichage.
+Output resolution	Resolución de salida	Résolution de sortie
+Output size of the game	Tamaño de la imagen de salida del juego	Dimensions de l’image de sortie du jeu
+Overlay	Panel	Suivi
+Overlay color	Color del panel	Couleur de la superposition
+Overlay corner	Esquina del panel	Coin de la superposition
+Overlay opacity	Opacidad del panel	Opacité de la superposition
+Overlay preview · F1	Vista previa del panel · F1	Aperçu du panneau · F1
+Overlay size	Tamaño del panel	Taille de la superposition
+Overlay style	Estilo del panel	Style de la superposition
+PIPELINES READY	CANALIZACIONES LISTAS	PIPELINES PRÊTS
+Package hashes match. Game compatibility is untested.	Las sumas coinciden. Falta probar la compatibilidad con el juego.	Les empreintes correspondent. La compatibilité avec le jeu reste à tester.
+Pad	Mando	Manette
+Pad chord	Combinación de botones	Combinaison de touches
+Panel color	Color del panel	Couleur du panneau
+Panel corner	Esquina del panel	Coin du panneau
+Panel opacity	Opacidad del panel	Opacité du panneau
+Panel scale	Escala del panel	Échelle du panneau
+Parallax occlusion	Oclusión por paralaje	Occlusion de parallaxe
+Parallax occlusion quality	Calidad de oclusión por paralaje	Qualité de l’occlusion de parallaxe
+Particle lighting	Iluminación de partículas	Éclairage des particules
+Particle lighting quality	Calidad de iluminación de partículas	Qualité d’éclairage des particules
+Particle quality	Calidad de partículas	Qualité des particules
+Particle shadows	Sombras de partículas	Ombres des particules
+Particles	Partículas	Particules
+Paste	Pegar	Coller
+People props texture limit	Límite de texturas de accesorios	Limite des textures d’accessoires
+People texture limit	Límite de texturas de personajes	Limite des textures de personnages
+Perf Alerts	Alertas de rendimiento	Alertes de performances
+Performance	Rendimiento	Performance
+Performance overlay	Panel de rendimiento	Suivi des performances
+Performance overlay size	Tamaño del panel de rendimiento	Taille du suivi des performances
+Petrol	Azul petróleo	Bleu pétrole
+Pick a compute shader and export the original.	Elige un sombreador de cómputo y exporta el original.	Choisissez un shader de calcul et exportez l’original.
+Pick the quality level directly in the list.	Elige el nivel de calidad en la lista.	Choisissez le niveau de qualité dans la liste.
+Pick the upscaler for Fidelity. Ray Reconstruction under Graphics requires DLSS.	Elige el reescalador para Fidelity. Ray Reconstruction en Gráficos requiere DLSS.	Choisissez la mise à l’échelle de Fidelity. Ray Reconstruction dans Graphismes nécessite DLSS.
+Pipeline cache	Caché de canalizaciones	Cache des pipelines
+Pipeline warmup	Preparación de canalizaciones	Préparation des pipelines
+Pipelines are warming up …	Precalentando los pipelines…	Préchauffage des pipelines…
+Pl	Polski	Polski
+Pl-PL	Polski	Polski
+Play	Jugar	Jouer
+Play intro	Reproducir introducción	Lire l’introduction
+PlayStation input	Entrada de PlayStation	Commandes PlayStation
+Please reload.	Vuelve a cargar los ajustes.	Rechargez les paramètres.
+Plum	Ciruela	Prune
+Position	Posición	Position
+Power	Potencia	Puissance
+Prebuilding pipelines before launch …	Precompilando los pipelines antes de iniciar el juego…	Précompilation des pipelines avant le lancement…
+Precision	Precisión	Précision
+Prepare all recorded pipelines for smoother gameplay.	Prepara todas las canalizaciones registradas para jugar con mayor fluidez.	Prépare tous les pipelines enregistrés pour un jeu plus fluide.
+Prepare only the essentials.	Prepara solo lo esencial.	Prépare uniquement l’essentiel.
+Preparing Ultimate 6	Preparando Ultimate 6	Préparation d’Ultimate 6
+Preparing your library. The original game files stay in place.	Preparando tu biblioteca. Los archivos originales del juego se quedan en su ubicación.	Préparation de votre bibliothèque. Les fichiers d’origine du jeu restent en place.
+Preset	Preajuste	Préréglage
+Preset code	Código del preajuste	Code de préréglage
+Preset code too long.	Código de preajuste demasiado largo.	Code de préréglage trop long.
+Preset saved.	Preajuste guardado.	Préréglage enregistré.
+Presets	Preajustes	Préréglages
+Press Esc to return to the last category.	Pulsa Esc para volver a la última categoría.	Appuyez sur Échap pour revenir à la dernière catégorie.
+Preview	Vista previa	Aperçu
+Previous engines	Motores anteriores	Moteurs précédents
+Profile	Perfil	Profil
+Profile loaded. Save with “Apply”.	Perfil cargado. Pulsa «Aplicar» para guardarlo.	Profil chargé. Cliquez sur « Appliquer » pour l’enregistrer.
+Profile saved ·	Perfil guardado ·	Profil enregistré ·
+Profiles	Perfiles	Profils
+Prompts	Indicaciones	Indications
+Pt	Português	Português
+Pt-BR	Português (Brasil)	Português (Brasil)
+Pt-PT	Português (Portugal)	Português (Portugal)
+QUICK START	INICIO RÁPIDO	DÉMARRAGE RAPIDE
+Quadratic	Cuadrático	Quadratique
+Quality	Calidad	Qualité
+Quality controls the internal render resolution before upscaling.	La calidad determina la resolución interna antes del reescalado.	La qualité détermine la résolution de rendu interne avant la mise à l’échelle.
+Quick	Rápido	Rapide
+Quick start	Inicio rápido	Démarrage rapide
+Quit the game first.	Cierra el juego primero.	Quittez d’abord le jeu.
+RENDER  {0:0} %	RENDERIZADO  {0:0} %	RENDU  {0:0} %
+RR diagnostics	Diagnóstico de RR	Diagnostic RR
+RR guide jitter	Desplazamiento de guías de RR	Décalage des guides RR
+RR phase check	Comprobación de fase de RR	Vérification de phase RR
+RR previous depth	Profundidad anterior de RR	Profondeur précédente RR
+RR reflection clarity	Claridad de reflejos de RR	Netteté des reflets RR
+RR reflections	Reflejos de RR	Reflets RR
+RR response mask	Máscara de respuesta de RR	Masque de réponse RR
+RR responsivity mask	Máscara de respuesta de RR	Masque de réponse RR
+RR sample phase	Fase de muestreo de RR	Phase d’échantillonnage RR
+RR specular input	Entrada especular de RR	Entrée spéculaire RR
+RR strict inputs	Entradas estrictas de RR	Entrées RR strictes
+RT GI ultra	Iluminación global RT ultra	Éclairage global RT ultra
+RT denoiser preset	Preajuste de reducción de ruido RT	Préréglage de débruitage RT
+RT foliage sun shadows	Sombras solares RT en vegetación	Ombres du soleil RT dans le feuillage
+RT geometry budget	Memoria para geometría RT	Mémoire dédiée à la géométrie RT
+RT off	RT desactivado	RT désactivé
+RT ultra	RT ultra	RT ultra
+Radar	Radar	Radar
+Radar position	Posición del radar	Position du radar
+Radar size	Tamaño del radar	Taille du radar
+Rain Fix override (F10)	Forzar corrección de lluvia (F10)	Forcer la correction de pluie (F10)
+Rain fix	Corrección de lluvia	Correction de la pluie
+Raw	Sin procesar	Brut
+Ray Reconstruction	Reconstrucción de rayos	Reconstruction des rayons
+Ray Reconstruction model	Modelo de reconstrucción de rayos	Modèle de reconstruction des rayons
+Ray Reconstruction preset	Preajuste de reconstrucción de rayos	Préréglage de reconstruction des rayons
+Ray Reconstruction quality	Calidad de reconstrucción de rayos	Qualité de reconstruction des rayons
+Ray Reconstruction quality sets the active scale.	La calidad de reconstrucción de rayos determina la escala activa.	La qualité de reconstruction des rayons détermine l’échelle active.
+Ray tracing	Trazado de rayos	Lancer de rayons
+Ray tracing is on. Adjust individual shadows under Graphics or choose a quality level here.	El trazado de rayos está activo. Ajusta cada sombra en Gráficos o elige aquí un nivel de calidad.	Le lancer de rayons est actif. Réglez chaque type d’ombre dans Graphismes ou choisissez ici un niveau de qualité.
+Ray tracing quality at game start	Calidad del trazado de rayos al iniciar	Qualité du lancer de rayons au démarrage
+Ray-traced alpha-tested sun shadows through leaves and fences (1-ray alpha or 4-ray supersampled; zero extra BVH VRAM).	Traza sombras solares con prueba alfa a través de hojas y vallas. Usa 1 rayo o supermuestreo de 4 rayos sin VRAM adicional para el BVH.	Calcule les ombres solaires par lancer de rayons avec test alpha à travers les feuilles et les clôtures. Utilise 1 rayon ou 4 en suréchantillonnage sans VRAM supplémentaire pour le BVH.
+Ray-traced distant lights	Luces lejanas con trazado de rayos	Lumières lointaines par lancer de rayons
+Ray-traced local shadows	Sombras locales con trazado de rayos	Ombres locales par lancer de rayons
+Ray-traced moving shadows	Sombras móviles con trazado de rayos	Ombres mobiles par lancer de rayons
+Ray-traced sun shadows	Sombras solares con trazado de rayos	Ombres du soleil par lancer de rayons
+Ray-tracing structure quality	Calidad de estructura de trazado de rayos	Qualité de la structure de lancer de rayons
+Ready for a single-player session	Listo para una partida en solitario	Prêt pour une session solo
+Ready to install	Listo para instalar	Prêt à installer
+Ready to play	Todo listo para jugar	Prêt à jouer
+Real frames per second before frame generation	Fotogramas reales por segundo antes de generar los adicionales	Images réelles par seconde avant la génération d’images
+Recommended	Recomendado	Recommandé
+Reconnect the drive containing your Ultimate 6 library.	Vuelve a conectar la unidad que contiene tu biblioteca de Ultimate 6.	Reconnectez le lecteur contenant votre bibliothèque Ultimate 6.
+Reconstructs ray-traced effects with DLSS. NoHit omits reflection distances for comparison.	Reconstruye efectos de trazado de rayos con DLSS. NoHit omite las distancias de los reflejos para comparar.	Reconstruit les effets de lancer de rayons avec DLSS. NoHit omet les distances de réflexion pour comparer.
+Red	Rojo	Rouge
+Reduce motion	Reducir movimiento	Réduire les animations
+Reduces input latency on supported GPUs	Reduce la latencia de entrada en GPU compatibles	Réduit la latence des commandes sur les GPU compatibles
+Reflection height	Altura del reflejo	Hauteur des reflets
+Reflection quality	Calidad de reflejos	Qualité des reflets
+Reflection width	Ancho del reflejo	Largeur des reflets
+Reflections	Reflejos	Reflets
+Reflex	Reflex	Reflex
+Reflex 2 Frame Warp	Reflex 2 Frame Warp	Reflex 2 Frame Warp
+Reflex reduces the queue between input and rendering. Boost also keeps clock speeds higher and can draw more power. NVIDIA frame generation requires Reflex.	Reflex reduce la cola entre los controles y el renderizado. Boost mantiene frecuencias más altas y puede aumentar el consumo. La generación de fotogramas de NVIDIA requiere Reflex.	Reflex réduit la file d’attente entre les commandes et le rendu. Boost maintient des fréquences élevées et peut accroître la consommation. La génération d’images NVIDIA nécessite Reflex.
+Refresh versions	Actualizar versiones	Actualiser les versions
+Release {0} has no Windows download.	La versión {0} no tiene descarga para Windows.	La version {0} ne propose aucun téléchargement pour Windows.
+Reload	Volver a cargar	Recharger
+Remove	Eliminar	Supprimer
+Remove the entire shared NVIDIA profile for U6, Larp and VODKA. Driver defaults apply at the next game start.	Elimina todo el perfil NVIDIA compartido de U6, Larp y VODKA. Los valores del controlador se aplicarán al volver a iniciar el juego.	Supprime tout le profil NVIDIA partagé par U6, Larp et VODKA. Les réglages du pilote s’appliqueront au prochain lancement.
+Remove {0}?	¿Eliminar {0}?	Supprimer {0} ?
+Removes the game's dark edge vignette gradient when turned off	Desactívalo para eliminar el viñeteado oscuro de los bordes	Désactivez cette option pour supprimer le dégradé sombre des bords
+Removes the resolution limit for volumetric effects	Elimina el límite de resolución de los efectos volumétricos	Supprime la limite de résolution des effets volumétriques
+Render	Renderizado	Rendu
+Render quality	Calidad de renderizado	Qualité du rendu
+Render scale (title's)	Escala de renderizado del juego	Échelle de rendu du jeu
+Render scale under DLSS Ray Reconstruction (Balanced is recommended on RTX 20/30)	Escala de renderizado de DLSS Ray Reconstruction (se recomienda Equilibrado en RTX 20/30)	Échelle de rendu de DLSS Ray Reconstruction (Équilibré conseillé sur RTX 20/30)
+Render scheduling (LPT)	Planificación del renderizado (LPT)	Planification du rendu (LPT)
+Rendering	Renderizado	Rendu
+Rendering threads	Hilos de renderizado	Threads de rendu
+Replace current settings, including unsaved edits?	¿Reemplazar los ajustes actuales, incluidos los cambios sin guardar?	Remplacer les paramètres actuels, y compris les modifications non enregistrées ?
+Report	Informe	Rapport
+Report a bug	Informar de un error	Signaler un bug
+Report a bug · goes straight to the developer	Informar de un error · se envía al desarrollador	Signaler un problème · envoi direct au développeur
+Requires DLSS Frame Generation. If unavailable, U6 tries {0}. F1 shows the active method.	Requiere DLSS Frame Generation. Si no está disponible, U6 prueba {0}. F1 muestra el método activo.	Nécessite DLSS Frame Generation. Si cette fonction est indisponible, U6 essaie {0}. F1 indique la méthode active.
+Requires an HDR display	Requiere una pantalla HDR	Nécessite un écran HDR
+Reset	Restablecer	Réinitialiser
+Reset quick start	Restablecer el inicio rápido	Réinitialiser le démarrage rapide
+Resistance	Resistencia	Résistance
+Resolution	Resolución	Résolution
+Response mask	Máscara de respuesta	Masque de réponse
+Restart required. Can cause flicker and high GPU load.	Requiere reinicio. Puede causar parpadeos y una carga elevada de GPU.	Redémarrage requis. Risque de scintillement et de forte charge GPU.
+Restore all defaults	Restaurar todos los valores predeterminados	Rétablir tous les réglages par défaut
+Restore original U6 settings	Restaurar ajustes originales de U6	Rétablir les réglages U6 d’origine
+Restore the defaults of this selection	Restaurar los valores predeterminados de esta selección	Rétablir les valeurs par défaut de cette sélection
+Reverse the vertical camera direction.	Invierte el sentido vertical de la cámara.	Inverse le sens vertical de la caméra.
+Review a code before applying it, or copy your own preset to share.	Revisa el código antes de aplicarlo o copia tu preajuste para compartirlo.	Vérifiez un code avant de l’appliquer ou copiez votre préréglage pour le partager.
+Review the source and confirm before downloading.	Revisa el origen y confirma antes de descargar.	Vérifiez la source et confirmez avant de télécharger.
+Review update	Ver actualización	Voir la mise à jour
+Right stick curve	Curva del stick derecho	Courbe du stick droit
+Right stick sensitivity	Sensibilidad del stick derecho	Sensibilité du stick droit
+Rr RT blend	Mezcla de RR y RT	Mélange RR et RT
+Rr mode	Modo RR	Mode RR
+Ru	Русский	Русский
+Ru-RU	Русский	Русский
+Run A/B · F5	Iniciar A/B · F5	Lancer le test A/B · F5
+Runtime file outside its folder:	Archivo del motor fuera de su carpeta.	Fichier du moteur hors de son dossier.
+SDR 8-bit dithering	Tramado SDR de 8 bits	Tramage SDR 8 bits
+SETTINGS	AJUSTES	PARAMÈTRES
+SM86 requires driver R580 or newer.	SM86 requiere el controlador R580 o posterior.	SM86 nécessite un pilote R580 ou plus récent.
+SR preset ·	Preajuste SR ·	Préréglage SR ·
+Sample data	Datos de ejemplo	Données d’exemple
+Samples per pixel	Muestras por píxel	Échantillons par pixel
+Save and play · Ctrl + Enter	Guardar y jugar · Ctrl + Intro	Enregistrer et jouer · Ctrl + Entrée
+Save changes · Ctrl + S	Guardar cambios · Ctrl + S	Enregistrer les modifications · Ctrl + S
+Save profile	Guardar perfil	Enregistrer le profil
+Save profile as …	Guardar perfil como…	Enregistrer le profil sous…
+Saves	Partidas guardadas	Sauvegardes
+Saves, shader cache and settings are kept.	Se conservarán las partidas guardadas, la caché de sombreadores y los ajustes.	Vos sauvegardes, le cache des shaders et vos paramètres seront conservés.
+Saving into the shader cache …	Guardando en la caché de sombreadores…	Enregistrement dans le cache des shaders…
+Scale to the window width	Ajustar al ancho de la ventana	Adapter à la largeur de la fenêtre
+Scales pedestrian density live	Ajusta en tiempo real la densidad de peatones	Modifie la densité des piétons en temps réel
+Scales road and parked vehicle density live	Ajusta en tiempo real la densidad del tráfico y de los vehículos aparcados	Modifie en temps réel la densité du trafic et des véhicules stationnés
+Screen edges	Bordes de pantalla	Bords de l’écran
+Screen-space reflections	Reflejos en espacio de pantalla	Reflets en espace écran
+Screen-space samples	Muestras en espacio de pantalla	Échantillons en espace écran
+Search settings	Buscar ajustes	Rechercher un paramètre
+Search · Ctrl + K	Buscar · Ctrl + K	Rechercher · Ctrl + K
+See-through shadow quality	Calidad de sombras translúcidas	Qualité des ombres translucides
+Select 2× for RTX 40 DLSS-G or use U6 MVFG.	Elige 2× para DLSS-G en RTX 40 o usa U6 MVFG.	Choisissez 2× pour DLSS-G sur RTX 40 ou utilisez U6 MVFG.
+Select Optimized RR or turn INT8 off.	Selecciona RR optimizado o desactiva INT8.	Choisissez RR optimisé ou désactivez INT8.
+Select Reflex On or Boost for this generator.	Activa Reflex o elige Boost para este generador.	Activez Reflex ou choisissez Boost pour ce générateur.
+Select U6 + LMB 0.6.3 and close any running game.	Selecciona U6 + LMB 0.6.3 y cierra cualquier juego en ejecución.	Sélectionnez U6 + LMB 0.6.3 et fermez tout jeu en cours.
+Select U6 + LMB 0.6.3 first.	Selecciona primero U6 + LMB 0.6.3.	Sélectionnez d’abord U6 + LMB 0.6.3.
+Select Ultimate 6 first.	Selecciona primero Ultimate 6.	Sélectionnez d’abord Ultimate 6.
+Select a compute pipeline.	Selecciona un pipeline de cómputo.	Sélectionnez un pipeline de calcul.
+Select a compute shader or enter its 16-digit hash. Use only a trusted, compatible variant.	Elige un sombreador de cómputo o introduce su hash de 16 dígitos. Usa solo variantes compatibles y de confianza.	Sélectionnez un shader de calcul ou saisissez son empreinte à 16 chiffres. Utilisez uniquement une variante compatible et de confiance.
+Select a generator and set its multiplier below. Skodar requires NVIDIA Streamline at startup.	Elige un generador y ajusta el multiplicador más abajo. Skodar requiere NVIDIA Streamline al iniciar.	Choisissez un générateur et réglez son multiplicateur ci-dessous. Skodar nécessite NVIDIA Streamline au démarrage.
+Select the folder containing game_scarlett_master.exe, data and pack. We'll remember it for future launches.	Selecciona la carpeta que contiene game_scarlett_master.exe, data y pack. Se guardará para los próximos inicios.	Sélectionnez le dossier contenant game_scarlett_master.exe, data et pack. Il sera mémorisé pour les prochains lancements.
+Select the folder with the requested packages	Selecciona la carpeta con los paquetes solicitados	Sélectionnez le dossier contenant les paquets demandés
+Select the generator for the chosen multiplier. F1 shows the active method.	Elige el generador para el multiplicador seleccionado. F1 muestra el método activo.	Choisissez le générateur associé au multiplicateur. F1 indique la méthode active.
+Select the multiplier for generated frames. Available modes depend on the GPU and generator.	Elige el multiplicador de fotogramas generados. Los modos disponibles dependen de la GPU y del generador.	Choisissez le multiplicateur des images générées. Les modes disponibles dépendent du GPU et du générateur.
+Selected	Seleccionado	Sélectionné
+Selects the reflection and GI filters at startup. Off keeps the game filters. DLSS RR uses separate reconstruction.	Selecciona los filtros de reflejos e iluminación global al iniciar. Desactivado conserva los filtros del juego. DLSS RR tiene su propia reconstrucción.	Sélectionne les filtres de reflets et d’éclairage global au démarrage. Désactivé conserve les filtres du jeu. DLSS RR effectue sa propre reconstruction.
+Sensitivity	Sensibilidad	Sensibilité
+Separate copy with community modules. Other mods stay off. Restarting with an F2 profile leaves the beta modules off.	Copia separada con módulos de la comunidad. Los demás mods quedan desactivados. Reiniciar con un perfil de F2 desactiva los módulos beta.	Copie séparée avec des modules de la communauté. Les autres mods restent désactivés. Un redémarrage avec un profil F2 désactive les modules bêta.
+Session ended before comparison finished.	La sesión terminó antes de completar la comparación.	La session s’est terminée avant la fin de la comparaison.
+Session ended. Reports are saved.	Sesión finalizada. Se han guardado los informes.	Session terminée. Les rapports ont été enregistrés.
+Session retained	Sesión conservada	Session conservée
+Set the internal resolution in Advanced → Display.	Ajusta la resolución interna en Avanzado → Pantalla.	Réglez la résolution interne dans Avancé → Affichage.
+Set the shared NVIDIA shader heap for U6, Larp and VODKA to {0} MB at the next game start.	Asigna {0} MB a la memoria de sombreadores NVIDIA compartida de U6, Larp y VODKA en el próximo inicio.	Réglez la mémoire de shaders NVIDIA partagée par U6, Larp et VODKA sur {0} Mo au prochain lancement.
+Sets BVH quality. Ultra enables full sun and local RT shadows with four rays for foliage.	Define la calidad del BVH. Ultra activa todas las sombras solares y locales con trazado de rayos y usa cuatro rayos para el follaje.	Définit la qualité du BVH. Ultra active les ombres solaires et locales RT complètes avec quatre rayons pour le feuillage.
+Sets the game's graphics settings	Define los ajustes gráficos del juego	Définit les paramètres graphiques du jeu
+Sets the output size at startup. Default follows the console profile.	Define la resolución de salida al iniciar. El valor predeterminado sigue el perfil de consola.	Règle la résolution de sortie au démarrage. Par défaut, elle suit le profil de console.
+Sets the size used by Neural Rendering on each axis. At 50% the model processes a quarter of the output pixels. Lower values save work at the cost of fine detail.	Define la resolución del renderizado neuronal en cada eje. Al 50 %, el modelo procesa la cuarta parte de los píxeles de salida. Bajarla reduce la carga y el detalle fino.	Règle la résolution du rendu neuronal sur chaque axe. À 50 %, le modèle traite un quart des pixels de sortie. Réduire cette valeur allège le calcul et atténue les détails fins.
+Settings changed. Start again.	Los ajustes han cambiado. Vuelve a iniciar el juego.	Les paramètres ont changé. Relancez le jeu.
+Settings saved.	Ajustes guardados.	Paramètres enregistrés.
+Setup incomplete	Instalación incompleta	Installation incomplète
+Shader cache drive: {0} GiB free. Keep 20 GiB available.	Unidad de caché de sombreadores con {0} GiB libres. Mantén 20 GiB disponibles.	Le lecteur du cache des shaders dispose de {0} Gio libres. Gardez 20 Gio disponibles.
+Shader hash	Hash del sombreador	Empreinte du shader
+Shader preparation	Preparación de sombreadores	Préparation des shaders
+Shader replace	Sustitución de sombreadores	Remplacement des shaders
+Shadows	Sombras	Ombres
+Share of the output resolution per axis	Porcentaje de la resolución de salida por eje	Part de la résolution de sortie sur chaque axe
+Shared NVIDIA profile disabled. Driver defaults apply at the next game start.	Perfil NVIDIA compartido desactivado. Los valores del controlador se aplicarán al volver a iniciar el juego.	Profil NVIDIA partagé désactivé. Les réglages du pilote s’appliqueront au prochain lancement.
+Sharp MVFG resolve	Reconstrucción nítida MVFG	Reconstruction nette MVFG
+Sharpen mode	Modo de nitidez	Mode de netteté
+Sharpening	Nitidez	Netteté
+Sharpening strength (adv.)	Intensidad de nitidez (avanzada)	Intensité de netteté (avancé)
+Sharpness distance for distant LOD models	Distancia de nitidez de modelos LOD lejanos	Distance de netteté des modèles LOD lointains
+Show all settings pages	Mostrar todas las páginas de ajustes	Afficher toutes les pages de paramètres
+Show history, 1% low and VRAM instead of the slim bar	Muestra historial, mínimo del 1 % y VRAM en lugar de la barra estrecha	Affiche l’historique, le centile inférieur à 1 % et la VRAM à la place de la barre fine
+Single player only · SixM stays on Ultimate 6	Solo para un jugador · SixM sigue usando Ultimate 6	Jeu solo uniquement · SixM utilise toujours Ultimate 6
+SixM always uses this engine	SixM siempre usa este motor	SixM utilise toujours ce moteur
+Size	Tamaño	Taille
+Skip intro	Omitir introducción	Passer l’introduction
+Skodar uses NVIDIA Streamline at startup. GPU and driver support are required. F1 shows the active generator.	Skodar usa NVIDIA Streamline al iniciar. Requiere una GPU y un controlador compatibles. F1 muestra el generador activo.	Skodar utilise NVIDIA Streamline au démarrage. Le GPU et le pilote doivent être compatibles. F1 indique le générateur actif.
+Small	Pequeño	Petit
+Small detail distance	Distancia de detalles pequeños	Distance des petits détails
+Small object cull size	Umbral para ocultar objetos pequeños	Seuil de masquage des petits objets
+Smooth	Suave	Fluide
+Smooth stabilizes fluctuating frame intervals when frame generation or caps are active.	Suave estabiliza los intervalos irregulares con generación o límites de FPS activos.	Fluide stabilise les intervalles irréguliers lorsque la génération ou une limite d’images par seconde est active.
+Soft shadows	Sombras suaves	Ombres douces
+Source	Origen	Source
+Source:	Origen:	Source :
+Spans / f.	Tramos / fot.	Plages / im.
+Split submissions	Dividir envíos	Fractionner les envois
+Start a profiling session to see the busiest pipelines here.	Inicia una sesión de análisis para ver aquí los pipelines que más tiempo de GPU consumen.	Lancez une session d’analyse pour voir ici les pipelines qui mobilisent le plus le GPU.
+Start with profiling	Iniciar con análisis	Lancer avec analyse
+Starting …	Iniciando…	Démarrage…
+Starts with the original U6 renderer and no beta modules. Your selections stay saved. Use this to compare an image or recover after a crash.	Inicia el motor gráfico original de U6 sin módulos beta. Conserva tus elecciones para comparar la imagen o recuperarte de un fallo.	Lance le moteur de rendu d’origine de U6 sans les modules bêta. Vos choix restent en mémoire pour comparer l’image ou redémarrer après un plantage.
+Steam grip	Botones traseros de Steam	Palettes Steam
+Stick clicks	Pulsación de los sticks	Clics des sticks
+Stop A/B	Detener A/B	Arrêter le test A/B
+Stream budget	Memoria de carga dinámica	Mémoire de chargement continu
+Streamline	Streamline	Streamline
+Strength	Intensidad	Intensité
+Stretch	Estirar	Étirer
+Stretch image	Estirar imagen	Étirer l’image
+Stretch picture	Estirar imagen	Étirer l’image
+Strong	Fuerte	Fort
+Structure quality	Calidad de estructura	Qualité de la structure
+Subrender workers	Hilos de renderizado auxiliar	Threads de rendu auxiliaires
+Subsurface scattering	Dispersión subsuperficial	Diffusion sous la surface
+Sun screen-space shadows	Sombras solares en espacio de pantalla	Ombres du soleil en espace écran
+Sun shadow quality	Calidad de sombras solares	Qualité des ombres du soleil
+Sun shadows in screen space	Sombras solares en espacio de pantalla	Ombres du soleil en espace écran
+Sunlight	Luz solar	Lumière du soleil
+Supported	Compatible	Prise en charge
+Supported release	Versión compatible	Version prise en charge
+Surfaces and streaming	Superficies y carga dinámica	Surfaces et chargement continu
+Switch in game with Alt + Enter	Cambia de modo en el juego con Alt + Intro	Changez de mode en jeu avec Alt + Entrée
+Switch {0} to {1}?	¿Cambiar {0} a la versión {1}?	Passer {0} à la version {1} ?
+Sync interval	Intervalo de sincronización	Intervalle de synchronisation
+System	Sistema	Système
+TRANSLATING SHADERS	TRADUCIENDO SOMBREADORES	TRADUCTION DES SHADERS
+Taking over your game settings	Importando tus ajustes del juego	Importation de vos paramètres de jeu
+Target frame rate	FPS objetivo	Fréquence d’images cible
+Temporal anti-aliasing	Suavizado temporal	Anticrénelage temporel
+Terrain shadows	Sombras del terreno	Ombres du terrain
+Tessellation	Teselación	Tessellation
+Test stopped. Requesting the original.	Prueba detenida. Solicitando el original.	Test arrêté. Retour à l’original demandé.
+Texture budget	Memoria para texturas	Mémoire dédiée aux textures
+Texture detail	Detalle de las texturas	Détail des textures
+Texture detail fix	Corrección de detalle de texturas	Correction du détail des textures
+Texture distance, HD models	Distancia de texturas, modelos HD	Distance des textures, modèles HD
+Texture distance, all	Distancia de texturas, todas	Distance des textures, toutes
+Texture distance, buildings	Distancia de texturas, edificios	Distance des textures, bâtiments
+Texture distance, distant	Distancia de texturas, lejanas	Distance des textures, lointaines
+Texture distance, far 1	Distancia de texturas, nivel lejano 1	Distance des textures, niveau lointain 1
+Texture distance, far 2	Distancia de texturas, nivel lejano 2	Distance des textures, niveau lointain 2
+Texture distance, far 3	Distancia de texturas, nivel lejano 3	Distance des textures, niveau lointain 3
+Texture distance, far 4	Distancia de texturas, nivel lejano 4	Distance des textures, niveau lointain 4
+Texture distance, high mat.	Distancia de texturas, material alto	Distance des textures, matériaux élevés
+Texture distance, lone HD	Distancia de texturas, HD aislado	Distance des textures, HD isolée
+Texture distance, low mat.	Distancia de texturas, material bajo	Distance des textures, matériaux faibles
+Texture distance, medium mat.	Distancia de texturas, material medio	Distance des textures, matériaux moyens
+Texture distance, objects	Distancia de texturas, objetos	Distance des textures, objets
+Texture level bias	Ajuste del nivel de texturas	Décalage du niveau des textures
+Texture quality	Calidad de texturas	Qualité des textures
+Texture sharpness bias	Ajuste de nitidez de texturas	Décalage de netteté des textures
+Texture streaming	Carga dinámica de texturas	Chargement continu des textures
+Texture streaming quality	Calidad de carga de texturas	Qualité du chargement des textures
+Texture upgrades a frame	Mejoras de textura por fotograma	Améliorations de texture par image
+Texture upgrades per frame	Mejoras de textura por fotograma	Améliorations de texture par image
+Textures · HD models	Texturas · modelos HD	Textures · modèles HD
+Textures · accessories	Texturas · accesorios	Textures · accessoires
+Textures · buildings	Texturas · edificios	Textures · bâtiments
+Textures · distant models	Texturas · modelos lejanos	Textures · modèles lointains
+Textures · far 1	Texturas · nivel lejano 1	Textures · niveau lointain 1
+Textures · far 2	Texturas · nivel lejano 2	Textures · niveau lointain 2
+Textures · far 3	Texturas · nivel lejano 3	Textures · niveau lointain 3
+Textures · far 4 (skyline)	Texturas · nivel lejano 4 (horizonte)	Textures · niveau lointain 4 (horizon)
+Textures · global	Texturas · global	Textures · global
+Textures · high materials	Texturas · materiales de calidad alta	Textures · matériaux élevés
+Textures · low materials	Texturas · materiales de calidad baja	Textures · matériaux faibles
+Textures · medium materials	Texturas · materiales de calidad media	Textures · matériaux moyens
+Textures · objects	Texturas · objetos	Textures · objets
+Textures · pedestrians	Texturas · peatones	Textures · piétons
+Textures · standalone HD	Texturas · HD independiente	Textures · HD autonome
+Textures · weapons	Texturas · armas	Textures · armes
+The Direct3D 12 package has no	Falta en el paquete de Direct3D 12	Élément absent du paquet Direct3D 12
+The NVIDIA profile could not be read.	No se pudo leer el perfil NVIDIA.	Impossible de lire le profil NVIDIA.
+The U6 engine is missing. Extract the complete build.	Falta el motor U6. Extrae la compilación completa.	Le moteur U6 est absent. Extrayez la version complète.
+The Ultimate 6 engine is incomplete or changed. Reinstall the launcher update.	El motor de Ultimate 6 está incompleto o modificado. Vuelve a instalar la actualización del lanzador.	Le moteur d’Ultimate 6 est incomplet ou modifié. Réinstallez la mise à jour du lanceur.
+The archive unpacks to more than 16 GB	El contenido descomprimido supera los 16 GB	L’archive décompressée dépasse 16 Go
+The community invite is unavailable.	La invitación a la comunidad no está disponible.	L’invitation à la communauté est indisponible.
+The engine chose another shader cache.	El motor eligió otra caché de sombreadores.	Le moteur a choisi un autre cache de shaders.
+The engine could not be started.	No se pudo iniciar el motor.	Impossible de démarrer le moteur.
+The engine folder and its shader cache are deleted. Saves move to their own folder next to it.	Se eliminarán la carpeta del motor y su caché de sombreadores. Las partidas guardadas se moverán a una carpeta aparte en la misma ubicación.	Le dossier du moteur et son cache de shaders seront supprimés. Vos sauvegardes seront déplacées dans un dossier distinct au même emplacement.
+The engine picks the quality by the GPU.	El motor elige la calidad según la GPU.	Le moteur choisit la qualité selon le GPU.
+The engine picks the right upscaler automatically.	El motor elige automáticamente el reescalador adecuado.	Le moteur choisit automatiquement la mise à l’échelle adaptée.
+The engine's check did not pass:	Error al comprobar el motor.	Échec de la vérification du moteur.
+The manifest signature is valid. The download will be checked against its SHA-256 hash.	La firma del manifiesto es válida. La descarga se verificará con su suma SHA-256.	La signature du manifeste est valide. Le téléchargement sera vérifié avec son empreinte SHA-256.
+The offline edition supports Ultimate 6 presets only.	La edición sin conexión solo admite preajustes de Ultimate 6.	L’édition hors ligne accepte uniquement les préréglages d’Ultimate 6.
+The pipeline warm-up is still running	La preparación de las canalizaciones continúa	La préparation des pipelines est en cours
+The release does not contain	La versión no incluye	La version ne contient pas
+The release has no checksum file	La versión no incluye un archivo de sumas de verificación	Cette version ne contient pas de fichier de sommes de contrôle
+The theme will only apply until you close the launcher. Check write access to the launcher folder.	El tema solo se conservará hasta cerrar el lanzador. Comprueba los permisos de escritura en su carpeta.	Le thème ne sera conservé que jusqu’à la fermeture du lanceur. Vérifiez les droits d’écriture dans son dossier.
+These changes are ready to apply after you quit the game.	Podrás aplicar estos cambios cuando cierres el juego.	Vous pourrez appliquer ces changements après avoir quitté le jeu.
+This GPU uses NVIDIA's own SR and RR.	Esta GPU usa SR y RR de NVIDIA.	Ce GPU utilise les fonctions SR et RR de NVIDIA.
+This engine build cannot disable ray tracing.	Esta versión del motor no permite desactivar el trazado de rayos.	Cette version du moteur ne permet pas de désactiver le lancer de rayons.
+This engine is third-party software. It runs only in single player; SixM keeps Ultimate 6.	Este motor es de terceros. Solo funciona en el modo para un jugador. SixM sigue usando Ultimate 6.	Ce moteur tiers fonctionne uniquement en mode solo. SixM continue d’utiliser Ultimate 6.
+This folder already exists. Open its launcher or choose a different game folder.	Esta carpeta ya existe. Abre su lanzador o elige otra carpeta del juego.	Ce dossier existe déjà. Ouvrez son lanceur ou choisissez un autre dossier de jeu.
+This folder is incomplete. Select the local folder containing game_scarlett_master.exe, data and pack.	Esta carpeta está incompleta. Elige la carpeta local que contiene game_scarlett_master.exe, data y pack.	Ce dossier est incomplet. Sélectionnez le dossier local contenant game_scarlett_master.exe, data et pack.
+This is the same setting as Quick Start. Off stops all frame generation, including F5Low. 2× adds one image per rendered frame. Higher values can increase latency or cause artifacts. The method is saved for next time.	Es el mismo ajuste que en Inicio rápido. «Desactivado» detiene toda generación, incluido F5Low. 2× añade un fotograma por cada uno renderizado. Los valores altos pueden aumentar la latencia o causar artefactos. El método queda guardado.	Ce réglage est partagé avec le démarrage rapide. « Désactivé » arrête toute génération, y compris F5Low. 2× ajoute une image par image calculée. Les valeurs élevées peuvent augmenter la latence ou créer des artefacts. La méthode est mémorisée.
+This profile contains unknown settings or values.	Este perfil contiene ajustes o valores desconocidos.	Ce profil contient des paramètres ou des valeurs inconnus.
+This selection needs no extra files.	Esta selección no necesita archivos adicionales.	Cette sélection ne nécessite aucun fichier supplémentaire.
+Threads	Hilos	Threads
+Time-of-day atmosphere	Atmósfera según la hora	Atmosphère selon l’heure
+Time-of-day quality	Calidad del ciclo diario	Qualité du cycle jour-nuit
+Tinted see-through shadows	Sombras translúcidas de color	Ombres translucides colorées
+Tinted shadows	Sombras de color	Ombres colorées
+Too few comparable samples. Original requested.	No hay suficientes muestras comparables. Se ha solicitado el original.	Trop peu d’échantillons comparables. Retour à l’original demandé.
+Tools	Herramientas	Outils
+Top left	Arriba a la izquierda	En haut à gauche
+Top right	Arriba a la derecha	En haut à droite
+Top-left	Arriba a la izquierda	En haut à gauche
+Top-right	Arriba a la derecha	En haut à droite
+Tr	Türkçe	Türkçe
+Traffic density	Densidad de tráfico	Densité du trafic
+Trainer	Menú de trucos	Menu de triche
+Transfer queues	Colas de transferencia	Files de transfert
+Transformer model for DLSS Ray Reconstruction (F is sharpest and most stable)	Modelo Transformer para DLSS Ray Reconstruction (F ofrece mayor nitidez y estabilidad)	Modèle Transformer pour DLSS Ray Reconstruction (F privilégie la netteté et la stabilité)
+Translating shaders {0}	Traduciendo sombreadores {0}	Traduction des shaders {0}
+Translation threads	Hilos de traducción	Threads de traduction
+Translucent shadows	Sombras translúcidas	Ombres translucides
+Tree quality	Calidad de árboles	Qualité des arbres
+Tree tessellation	Teselación de árboles	Tessellation des arbres
+Tree tessellation enabled	Activar teselación de árboles	Activer la tessellation des arbres
+Trees	Árboles	Arbres
+Triangular dithering removes 8-bit sky and fog banding (Ultimate 6 1.0.5+)	El tramado triangular elimina las bandas de color de 8 bits en cielo y niebla (Ultimate 6 1.0.5+)	Le tramage triangulaire élimine les bandes de couleur 8 bits du ciel et du brouillard (Ultimate 6 1.0.5+)
+Trigger strength	Resistencia de los gatillos	Résistance des gâchettes
+Turn off GPU optimization for manual control.	Desactiva la optimización de GPU para elegir manualmente.	Désactivez l’optimisation GPU pour choisir manuellement.
+Turn on HDR10 first.	Activa HDR10 primero.	Activez d’abord le HDR10.
+Turn on generated frames first.	Activa primero la generación de fotogramas.	Activez d’abord la génération d’images.
+Turn on ray tracing to use this option.	Activa el trazado de rayos para usar esta opción.	Activez le lancer de rayons pour utiliser cette option.
+Turn on the related feature first.	Activa primero la función correspondiente.	Activez d’abord la fonction associée.
+U6 / LMB / VODKA / Fidelity (Ctrl+V)	U6 / LMB / VODKA / Fidelity (Ctrl+V)	U6 / LMB / VODKA / Fidelity (Ctrl+V)
+U6 Default	Predeterminado de U6	Réglage U6 par défaut
+U6 Engine	Motor U6	Moteur U6
+U6 Skodar uses FSR at 2×, MVFG above. F1 shows the active generator.	U6 Skodar usa FSR a 2× y MVFG por encima. F1 muestra el generador activo.	U6 Skodar utilise FSR à 2× et MVFG au-delà. F1 indique le générateur actif.
+U6 Skodar uses MVFG. With unlimited FPS it adapts to the display at startup.	U6 Skodar usa MVFG. Con FPS ilimitados se adapta al monitor al iniciar.	U6 Skodar utilise MVFG. Sans limite d’images par seconde, il s’adapte à l’écran au démarrage.
+U6 skips ray queries and building ray tracing structures. Some areas may look dark. Restart the game to apply.	U6 omite las consultas y la construcción de estructuras de trazado de rayos. Algunas zonas pueden verse oscuras. Reinicia el juego para aplicarlo.	U6 ignore les requêtes et la construction des structures de lancer de rayons. Certaines zones peuvent paraître sombres. Relancez le jeu pour appliquer.
+U6 stats · F1	Estadísticas U6 · F1	Statistiques U6 · F1
+UI half	Interfaz a media resolución	Interface à demi-résolution
+Ultimate 6  ·  GPU analysis	Ultimate 6  ·  Análisis de GPU	Ultimate 6  ·  Analyse du GPU
+Ultimate 6 Engine	Motor de Ultimate 6	Moteur d’Ultimate 6
+Ultimate 6 Launcher	Lanzador de Ultimate 6	Lanceur d’Ultimate 6
+Ultimate 6 cannot be removed here	Aquí no se puede eliminar Ultimate 6	Impossible de supprimer Ultimate 6 ici
+Ultimate 6 is already open.	Ultimate 6 ya está abierto.	Ultimate 6 est déjà ouvert.
+Ultimate 6 is already running. Please quit the game first.	Ultimate 6 ya está en ejecución. Cierra el juego primero.	Ultimate 6 est déjà en cours d’exécution. Quittez d’abord le jeu.
+Ultimate 6 is installed with the launcher	Ultimate 6 se instala con el lanzador	Ultimate 6 s’installe avec le lanceur
+Ultimate 6 is missing.	Falta Ultimate 6.	Ultimate 6 est absent.
+Ultimate 6 is starting or running. Warm up when the game is closed.	Ultimate 6 se está iniciando o ya está abierto. Prepara las canalizaciones con el juego cerrado.	Ultimate 6 démarre ou est déjà ouvert. Préparez les pipelines après avoir fermé le jeu.
+Ultimate 6 · Choose your game folder	Ultimate 6 · Elige la carpeta del juego	Ultimate 6 · Choisissez le dossier du jeu
+Ultimate edition	Edición Ultimate	Édition Ultimate
+Ultra Performance	Ultrarrendimiento	Ultra performance
+Ultra Quality	Ultracalidad	Ultra qualité
+Ultra performance	Ultrarrendimiento	Ultra performance
+Ultra quality	Ultracalidad	Ultra qualité
+Ultra-perf	Ultrarrendimiento	Ultra performance
+Ultra-quality	Ultracalidad	Ultra qualité
+Ultrawide	Ultrapanorámico	Ultra-large
+Uncapped	Sin límite	Sans limite
+Unexpected link	Enlace inesperado	Lien inattendu
+Unknown GPU report version	Versión del informe de GPU desconocida	Version du rapport GPU inconnue
+Unlimited	Sin límite	Sans limite
+Unpacking	Descomprimiendo	Extraction de
+Unsafe path in archive:	Ruta no segura en el archivo.	Chemin non sécurisé dans l’archive.
+Unsupported console setting	Ajuste de consola no compatible	Réglage de console non pris en charge
+Up to date	Al día	À jour
+Update	Actualizar	Mettre à jour
+Update failed	Error de actualización	Échec de la mise à jour
+Update rejected	Actualización rechazada	Mise à jour refusée
+Update the U6 engine to turn ray tracing off.	Actualiza el motor de U6 para desactivar el trazado de rayos.	Mettez à jour le moteur U6 pour désactiver le lancer de rayons.
+Update {0} to {1}?	¿Actualizar {0} a la versión {1}?	Mettre à jour {0} vers la version {1} ?
+Upscaler	Reescalador	Mise à l’échelle
+Upscaler mode	Modo de reescalado	Mode de mise à l’échelle
+Upscaler sharpening	Nitidez del reescalado	Netteté après mise à l’échelle
+Upscaling	Reescalado	Mise à l’échelle
+Upscaling quality	Calidad de reescalado	Qualité de mise à l’échelle
+Use MFG unlocker	Usar desbloqueo de MFG	Utiliser le déverrouillage MFG
+Use the U6 audio decoder for faster XMA sample conversion.	Usa el decodificador de U6 para convertir las muestras XMA más rápido.	Utilise le décodeur U6 pour accélérer la conversion des échantillons XMA.
+Use the matching Ultimate 6 Offline engine.	Usa el motor correspondiente de Ultimate 6 Offline.	Utilisez le moteur correspondant d’Ultimate 6 Offline.
+Use the tested tile shader on matching RTX 2080 Ti hardware. Otherwise the standard shader stays active.	Usa el sombreador por bloques probado en RTX 2080 Ti compatibles. En otros equipos se mantiene el estándar.	Utilise le shader par tuiles testé sur les RTX 2080 Ti compatibles. Le shader standard reste actif sur les autres cartes.
+Uses a 5-tap bicubic filter for sharper generated frames without ringing (Ultimate 6 1.0.4+).	Usa un filtro bicúbico de 5 muestras para mayor nitidez sin halos en los fotogramas generados (Ultimate 6 1.0.4+).	Utilise un filtre bicubique à 5 échantillons pour des images générées plus nettes sans halos (Ultimate 6 1.0.4+).
+Uses the game's scaling. DLSS and FSR are off.	Usa el escalado del juego. DLSS y FSR están desactivados.	Utilise la mise à l’échelle du jeu. DLSS et FSR sont désactivés.
+Uses the game’s own scaling without frame generation.	Usa el escalado del juego sin generar fotogramas.	Utilise la mise à l’échelle du jeu sans génération d’images.
+VERSIONS	VERSIONES	VERSIONS
+VODKA console	Consola de VODKA	Console VODKA
+VODKA intro	Introducción de VODKA	Introduction VODKA
+VODKA resolution	Resolución de VODKA	Résolution VODKA
+VODKA's launcher skips the intro.	El lanzador de VODKA omite la introducción.	Le lanceur VODKA passe l’introduction.
+VODKA's launcher starts as Xbox Series S. Series X asks the game for more detail.	El lanzador de VODKA inicia como Xbox Series S. Series X solicita más detalle al juego.	Le lanceur VODKA démarre en Xbox Series S. Series X demande plus de détails au jeu.
+VRAM budget	Límite de VRAM	Limite de VRAM
+VRAM limit	Límite de VRAM	Limite de VRAM
+Value in the game settings block. Its effect on rendering is unconfirmed.	Valor de los ajustes del juego. No se ha confirmado su efecto sobre el renderizado.	Valeur du bloc de paramètres du jeu. Son effet sur le rendu reste à confirmer.
+Variable rate shading	Sombreado de tasa variable	Ombrage à taux variable
+Variable-rate shading	Sombreado de tasa variable	Ombrage à taux variable
+Variant · F4	Variante · F4	Variante · F4
+Vehicle detail	Detalle de vehículos	Détail des véhicules
+Vehicle detail bias	Ajuste de detalle de vehículos	Décalage du détail des véhicules
+Vehicle texture limit	Límite de texturas de vehículos	Limite des textures de véhicules
+Vehicle textures	Texturas de vehículos	Textures des véhicules
+Verified U6 shaders	Sombreadores U6 verificados	Shaders U6 vérifiés
+Verified. Click to install. Closing normally discards the download.	Verificado. Pulsa para instalar. Cerrar de forma normal descarta la descarga.	Vérification réussie. Cliquez pour installer. Une fermeture normale supprime le téléchargement.
+Verifying engine files…	Verificando los archivos del motor…	Vérification des fichiers du moteur…
+Version	Versión	Version
+Versions unavailable	Versiones no disponibles	Versions indisponibles
+Vice city pack	Paquete de Vice City	Pack Vice City
+View distance	Distancia de visión	Distance d’affichage
+View distance for detailed objects	Distancia de visión de objetos detallados	Distance d’affichage des objets détaillés
+View distance for vegetation	Distancia de visión de la vegetación	Distance d’affichage de la végétation
+View on GTAHub	Ver en GTAHub	Voir sur GTAHub
+View on GitHub	Ver en GitHub	Voir sur GitHub
+Vignette	Viñeteado	Vignettage
+Violet	Violeta	Violet
+Visible	Visible	Visible
+Volumetric full resolution	Volumetría a resolución completa	Volumétrie en pleine résolution
+Volumetric lighting	Iluminación volumétrica	Éclairage volumétrique
+Volumetric lighting quality	Calidad de iluminación volumétrica	Qualité de l’éclairage volumétrique
+Volumetric ray marching	Muestreo volumétrico por pasos	Échantillonnage volumétrique par pas
+Volumetric ray-march quality	Calidad del muestreo volumétrico	Qualité de l’échantillonnage volumétrique
+Volumetrics quality	Calidad de efectos volumétricos	Qualité des effets volumétriques
+Vsync	Sincronización vertical	Synchronisation verticale
+WARM-UP FAILED	ERROR DE PREPARACIÓN	ÉCHEC DE LA PRÉPARATION
+WARM-UP PAUSED	PREPARACIÓN EN PAUSA	PRÉPARATION EN PAUSE
+WARMING UP PIPELINES	PREPARANDO CANALIZACIONES	PRÉPARATION DES PIPELINES
+Wait for the game, warmup or installation to finish.	Espera a que termine el juego, la preparación o la instalación.	Attendez la fin du jeu, de la préparation ou de l’installation.
+Wait for the mod installation to finish.	Espera a que termine la instalación del mod.	Attendez la fin de l’installation du mod.
+Waiting for engine confirmation…	Esperando la confirmación del motor…	En attente de confirmation du moteur…
+Waiting for the engine.	Esperando al motor.	En attente du moteur.
+Waiting for the first GPU sample…	Esperando la primera muestra de GPU…	En attente du premier échantillon GPU…
+Warm up pipelines	Precalentar pipelines	Préchauffer les pipelines
+Warming up …	Precalentando…	Préchauffage…
+Water	Agua	Eau
+Water lighting	Iluminación del agua	Éclairage de l’eau
+Water lighting quality	Calidad de iluminación del agua	Qualité de l’éclairage de l’eau
+Water quality	Calidad del agua	Qualité de l’eau
+Water reflection height	Altura del reflejo en el agua	Hauteur des reflets sur l’eau
+Water reflection width	Ancho del reflejo en el agua	Largeur des reflets sur l’eau
+Water reflections	Reflejos en el agua	Reflets sur l’eau
+Water screen-space reflection	Reflejos del agua en pantalla	Reflets de l’eau en espace écran
+Water simulation	Simulación del agua	Simulation de l’eau
+Water simulation quality	Calidad de simulación del agua	Qualité de simulation de l’eau
+Water tessellation	Teselación del agua	Tessellation de l’eau
+Water wave simulation	Simulación de olas	Simulation des vagues
+Water waves	Olas	Vagues
+Weak	Débil	Faible
+Weapon texture limit	Límite de texturas de armas	Limite des textures d’armes
+Weather fix	Corrección del clima	Correction météo
+White	Blanco	Blanc
+Width in pixels	Ancho en píxeles	Largeur en pixels
+Window mode	Modo de ventana	Mode d’affichage
+Windowed	En ventana	Fenêtré
+Wine	Vino	Bordeaux
+With DLSS RR, Automatic traces opaque reflections in the scene, including off-screen detail. Hybrid checks the screen first. Both use full internal resolution and can cost GPU time. Game filters keeps the original grid.	Con DLSS RR, Automático traza los reflejos opacos de la escena, incluso fuera de pantalla. Híbrido comprueba primero la pantalla. Ambos usan la resolución interna completa y pueden aumentar la carga de GPU. Filtros del juego conserva la cuadrícula original.	Avec DLSS RR, Automatique calcule les reflets opaques de la scène, même hors écran. Hybride vérifie d’abord l’écran. Ces deux modes utilisent toute la résolution interne et peuvent solliciter le GPU. Filtres du jeu conserve la grille d’origine.
+With ray tracing on, Ultra traces reflections at the internal render resolution. Restart to apply. If you see white haze outdoors, switch to High.	Con el trazado de rayos activo, Ultra calcula los reflejos a resolución interna. Reinicia para aplicarlo. Si ves neblina blanca en exteriores, elige Alto.	Avec le lancer de rayons, Ultra calcule les reflets à la résolution de rendu interne. Redémarrez pour appliquer. En cas de brume blanche à l’extérieur, choisissez Élevé.
+Xbox profile	Perfil de Xbox	Profil Xbox
+Xess FG	XeSS FG	XeSS FG
+Xlarge	Muy grande	Très grand
+Your changes are ready to apply.	Ya puedes aplicar los cambios.	Vous pouvez appliquer vos modifications.
+Your preset code is ready to share. Paste it into a message.	Tu código está listo para compartir. Pégalo en un mensaje.	Votre code est prêt à être partagé. Collez-le dans un message.
+Zh-CN	简体中文	简体中文
+Zh-TW	繁體中文	繁體中文
+about {0} h {1} min left	quedan unas {0} h {1} min	environ {0} h {1} min restantes
+about {0} min left	quedan unos {0} min	environ {0} min restantes
+changed settings	ajustes modificados	paramètres modifiés
+decrease	disminuir	diminuer
+estimating time …	calculando tiempo…	estimation de la durée…
+for {0} s	durante {0} s	depuis {0} s
+for {0}:{1:00} min	durante {0}:{1:00} min	depuis {0}:{1:00} min
+game's own upscaler	reescalador del juego	mise à l’échelle du jeu
+has a custom value. Select a listed value to share.	tiene un valor personalizado. Para compartirlo, elige uno de la lista.	a une valeur personnalisée. Pour la partager, choisissez une valeur de la liste.
+increase	aumentar	augmenter
+is incomplete ·	está incompleto ·	est incomplet ·
+is incomplete.	está incompleto.	est incomplet.
+is not installed.	no está instalado.	n’est pas installé.
+less than a minute	menos de un minuto	moins d’une minute
+more	más	plus
+more than a day left	queda más de un día	plus d’un jour restant
+ms / frame	ms / fotograma	ms / image
+must be installed and closed.	debe estar instalado y cerrado.	doit être installé et fermé.
+not stated	sin especificar	non précisée
+requires a current installation with its launcher closed.	requiere una instalación actualizada con el lanzador cerrado.	nécessite une installation à jour avec le lanceur fermé.
+settings · switch engine	ajustes · cambiar motor	paramètres · changer de moteur
+starting workers	iniciando procesos	démarrage des processus
+was changed outside the launcher. Please reload.	se ha modificado fuera del lanzador. Vuelve a cargarlo.	a été modifié en dehors du lanceur. Veuillez le recharger.
+{0:N0} pipelines · translating shaders	{0:N0} canalizaciones · traduciendo sombreadores	{0:N0} pipelines · traduction des shaders
+{0:N0} pipelines · {1}	{0:N0} canalizaciones · {1}	{0:N0} pipelines · {1}
+{0} could not be installed:	No se pudo instalar {0}:	Impossible d’installer {0} :
+{0} fps  ·  one frame every {1:0.0} ms	{0} FPS  ·  un fotograma cada {1:0.0} ms	{0} IPS  ·  une image toutes les {1:0.0} ms
+{0} is already running. Please quit the game first.	{0} ya está en ejecución. Cierra el juego primero.	{0} est déjà en cours d’exécution. Quittez d’abord le jeu.
+{0} levels coarser  ·  less video memory	{0} niveles menos  ·  menos memoria de vídeo	{0} niveaux de moins  ·  moins de mémoire vidéo
+{0} min {1} s	{0} min {1} s	{0} min {1} s
+{0} real fps  ·  {1} on screen	{0} FPS reales  ·  {1} en pantalla	{0} IPS réelles  ·  {1} à l’écran
+{0} removed.	Se ha eliminado {0}.	{0} a été supprimé.
+{0} removed. Saves kept in	Se ha eliminado {0}. Partidas guardadas en	{0} a été supprimé. Sauvegardes conservées dans
+{0} s	{0} s	{0} s
+{0} {1} is ready.	{0} {1} ya está listo.	{0} {1} est prêt.
+·   Experimental game option	·   Opción experimental del juego	·   Option expérimentale du jeu
+·   latest	·   última	·   dernière
+·  identical DXIL	·  DXIL idéntico	·  DXIL identique
+−1 level	−1 nivel	−1 niveau
+−2 levels	−2 niveles	−2 niveaux

@@ -33,12 +33,19 @@ public partial class Shell
         FluxerLabel.Text=T("Join Fluxer","Fluxer beitreten");
         Describe(FluxerButton,T("Join the Ultimate 6 community on Fluxer","Der Community von Ultimate 6 auf Fluxer beitreten"));
         Coffee.ToolTip=T("Open Ko-fi","Ko-fi öffnen");
+        CoffeeLabel.Text=Translate("Buy me a Ko-fi");
+        AutomationProperties.SetName(Coffee,CoffeeLabel.Text);
         AutomationProperties.SetHelpText(Coffee,(string)Coffee.ToolTip);
 #endif
-        Language=System.Windows.Markup.XmlLanguage.GetLanguage(German?"de-DE":"en-US");
+        Language=System.Windows.Markup.XmlLanguage.GetLanguage(LocaleTag);
         Simple.Content=T("Quick start","Schnellstart"); AutomationProperties.SetName(Simple,T("Quick start","Schnellstart"));
-        SettingsTitle.Text="Launcher";
+        SettingsTitle.Text=LauncherLabel.Text=Translate("Launcher");
+        Title=Translate("Ultimate 6 Launcher");
+        AutomationProperties.SetName(LauncherTab,LauncherLabel.Text);
+        PresetLabel.Text=Translate("Presets");
+        Describe(PresetTool,"Ultimate 6 · "+PresetLabel.Text);
 #if !OFFLINE
+        MultiplayerLabel.Text=T("Multiplayer","Mehrspieler");
         Describe(EnginePrevious,T("Previous engines","Vorherige Engines"));
         Describe(EngineNext,T("More engines","Weitere Engines"));
         SetEngineHeading();
@@ -50,6 +57,7 @@ public partial class Shell
         Describe(Multiplayer,T("Multiplayer · RP servers and chat","Multiplayer · RP-Server und Chat"));
         Describe(ModsTab,T("Mods · library and installed plugins","Mods · Bibliothek und installierte Plugins"));
         if(ModsPage.Content is ModsWindow mods)mods.ApplyTexts();
+        if(OnlinePage.Content is OnlineWindow online)online.ApplyTexts();
 #endif
         for(int i=0;i<nav.Count;i++){ nav[i].Content=Catalog.Pages[i]; AutomationProperties.SetName(nav[i],Catalog.Pages[i]); }
         Describe(MinButton,T("Minimize","Minimieren"));
@@ -61,7 +69,7 @@ public partial class Shell
         Describe(DismissButton,T("Close notice","Hinweis schließen"));
         ReloadButton.Content=T("Reload","Neu laden");
         Describe(OverlayTool,T("Overlay preview · F1","Overlay-Vorschau · F1"));
-        OverlayLabel.Text="Overlay";
+        OverlayLabel.Text=Translate("Overlay");
         AutomationProperties.SetName(ResetTool,T("Reset","Zurücksetzen"));
         ResetLabel.Text=T("Reset","Zurücksetzen");
         Describe(Profiles,T("Profiles","Profile"));
@@ -83,9 +91,9 @@ public partial class Shell
 
     // The launcher language is a draft like every other value: follow it at once.
     void FollowLanguage() {
-        bool german=loaded && cfg["launcher_language"]=="de";
-        if(german==German)return;
-        German=german;
+        string old=ActiveLocale;
+        SetLocale(loaded?cfg["launcher_language"]:"en");
+        if(ActiveLocale==old)return;
         ApplyTexts();
         Dispatcher.BeginInvoke(()=>{ if(loaded)RedrawHere(); });
     }

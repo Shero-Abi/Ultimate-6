@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.IO;
 using System.Security.AccessControl;
 using System.Security.Cryptography;
@@ -64,8 +63,17 @@ internal static class GameLibrary
     }
 
     internal static Configuration? Open(string install) {
-        German=CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="de";
+        SetLocale("en");
         var config=IsSetup?new Configuration(Full(install)):Current(install);
+        if(!IsSetup){
+            try{
+                var ini=new Ini(config.At("launcher.ini"));
+                ini.Read();
+                SetLocale(ini.Get("launcher_language"));
+            }catch(Exception e) when(e is IOException or UnauthorizedAccessException or DecoderFallbackException){
+                // The normal configuration loader reports malformed settings and offers a reload.
+            }
+        }
         string game=!IsSetup && File.Exists(config.At(GameFile))?Read(config.At(GameFile)):"";
         if(Valid(game) && File.Exists(Path.Combine(config.InstallRoot,Link)))return config;
         var app=Application.Current;
@@ -107,6 +115,14 @@ internal static class GameLibrary
                 else provision(staging);
                 Layout(ready,null);
                 InitializeProfile(ready);
+                // A pre-existing launcher.ini would suppress the first graphics preset.
+                // Persist the language only after applying it, still in private staging.
+                if(setup && ActiveLocale!="en"){
+                    var language=new Ini(ready.At("launcher.ini"));
+                    language.Read();
+                    language.Set("launcher_language",ActiveLocale);
+                    Write(language.Path,language.Content.TrimEnd('\r','\n'));
+                }
                 Write(ready.At(GameFile),game);
                 if(setup){
                     // The distribution contains no profiles, tokens, game paths or downloaded mods.

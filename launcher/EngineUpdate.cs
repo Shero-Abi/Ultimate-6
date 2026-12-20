@@ -67,7 +67,7 @@ internal sealed record EngineUpdate(string Version,string Sha256,int Parts,strin
         }
         var newest=all.Where(o=>o.Info.Number==all[0].Info.Number).ToArray();
         if(newest.Any(o=>o.Info.Sha256!=all[0].Info.Sha256 || o.Info.Parts!=all[0].Info.Parts))
-            throw new InvalidDataException("Conflicting engine releases.");
+            throw new InvalidDataException(Loc.Translate("Conflicting engine releases."));
         return newest;
     }
 
@@ -83,7 +83,7 @@ internal sealed record EngineUpdate(string Version,string Sha256,int Parts,strin
                 try{
                     await using(var output=new FileStream(archive,FileMode.Create,FileAccess.Write,FileShare.None)){
                         for(int i=1;i<=info.Parts;i++){
-                            progress($"Ultimate 6 {info.Version} · Download {i}/{info.Parts}");
+                            progress($"Ultimate 6 {info.Version} · "+Loc.Translate("Download")+$" {i}/{info.Parts}");
                             using var timeout=CancellationTokenSource.CreateLinkedTokenSource(cancel);
                             timeout.CancelAfter(TimeSpan.FromMinutes(6));
                             await feed.Download(new Uri(offer.Folder,info.Part(i)),offer.Mirror,output,i*60000000,timeout.Token);

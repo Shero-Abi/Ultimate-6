@@ -184,13 +184,13 @@
             <Button x:Name="LauncherTab" Margin="0,12,12,0" Style="{StaticResource SidebarTab}" Click="OpenLauncher" Tag="active" AutomationProperties.Name="Launcher">
               <StackPanel Orientation="Horizontal">
                 <Path Style="{StaticResource SidebarIcon}" Data="M6 4 H14 Q17 4 17.8 8 L19 14 C19.6 17 17 18 15 16 L12.8 13.5 H7.2 L5 16 C3 18 .4 17 1 14 L2.2 8 Q3 4 6 4 Z M4.7 8.8 H8.3 M6.5 7 V10.6 M12.1 9.6 H12.3 M14.3 7.5 H14.5"/>
-                <TextBlock Text="Launcher" VerticalAlignment="Center"/>
+                <TextBlock x:Name="LauncherLabel" Text="Launcher" VerticalAlignment="Center"/>
               </StackPanel>
             </Button>
             <Button x:Name="Multiplayer" Style="{StaticResource SidebarTab}" AutomationProperties.Name="Multiplayer">
               <StackPanel Orientation="Horizontal">
                 <Path Style="{StaticResource SidebarIcon}" Data="M1.8 10 A8.2 8.2 0 1 1 18.2 10 A8.2 8.2 0 1 1 1.8 10 Z M10 1.8 C5 6 5 14 10 18.2 C15 14 15 6 10 1.8 Z M2.3 7.5 H17.7 M2.3 12.5 H17.7"/>
-                <TextBlock Text="Multiplayer" VerticalAlignment="Center"/>
+                <TextBlock x:Name="MultiplayerLabel" Text="Multiplayer" VerticalAlignment="Center"/>
               </StackPanel>
             </Button>
             <Button x:Name="ModsTab" Style="{StaticResource SidebarTab}" AutomationProperties.Name="Mods">
@@ -308,7 +308,7 @@
                     <Path Fill="#FC508E" Data="M13,19 L7,13 C3,8 9,4 13,9 C17,4 23,8 19,13Z"/>
                   </Canvas>
                 </Viewbox>
-                <TextBlock Text="Buy me a Ko-fi" FontSize="13" FontWeight="Medium" VerticalAlignment="Center" Foreground="#FFF1FA"/>
+                <TextBlock x:Name="CoffeeLabel" Text="Buy me a Ko-fi" FontSize="13" FontWeight="Medium" VerticalAlignment="Center" Foreground="#FFF1FA"/>
               </StackPanel>
             </Grid>
           </StackPanel>
@@ -317,10 +317,13 @@
           <Grid x:Name="TitleBand">
             <TextBlock x:Name="SettingsTitle" Style="{StaticResource Heading}" FontSize="30"/>
           </Grid>
+          <Viewbox x:Name="TabFit" HorizontalAlignment="Left" StretchDirection="DownOnly">
           <StackPanel Orientation="Horizontal" x:Name="CategoryStrip">
             <Button x:Name="Simple" Style="{StaticResource Tab}" Click="ChooseSimple"/>
             <StackPanel x:Name="Navigation" Orientation="Horizontal"/>
+            <Button x:Name="BetaTab" Style="{StaticResource Tab}" Content="DLSS 5 Beta" Visibility="Collapsed" Click="OpenBeta"/>
           </StackPanel>
+          </Viewbox>
         </StackPanel>
         <StackPanel x:Name="WindowButtons" Panel.ZIndex="3" HorizontalAlignment="Right" VerticalAlignment="Top" Orientation="Horizontal" Margin="0,14,12,0" WindowChrome.IsHitTestVisibleInChrome="True">
           <Button Style="{StaticResource Caption}" x:Name="MinButton" Content="&#xE921;" Click="Minimize"/>
@@ -377,7 +380,10 @@
             <StackPanel x:Name="Rows" Width="712" HorizontalAlignment="Left" Focusable="True" KeyboardNavigation.IsTabStop="False" KeyboardNavigation.TabNavigation="Local"/>
           </ScrollViewer>
           <TextBlock x:Name="Position" Grid.Row="3" Margin="0,10,0,0" FontSize="21" VerticalAlignment="Center" Foreground="{DynamicResource Muted}"/>
-          <TextBlock x:Name="Hint" Grid.Row="3" Margin="92,4,26,0" TextWrapping="Wrap" Foreground="#FFF1FA" FontSize="16" FontWeight="Medium" VerticalAlignment="Center"/>
+          <ScrollViewer Grid.Row="3" x:Name="HintScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="92,4,26,0" Focusable="False">
+            <ScrollViewer.Resources><Style TargetType="ScrollBar" BasedOn="{StaticResource Rail}"/></ScrollViewer.Resources>
+            <TextBlock x:Name="Hint" TextWrapping="Wrap" Foreground="#FFF1FA" FontSize="16" FontWeight="Medium" VerticalAlignment="Center"/>
+          </ScrollViewer>
         <Border x:Name="Notice" Grid.Row="3" Margin="0,2,22,0" HorizontalAlignment="Left" VerticalAlignment="Center" MaxWidth="700" Padding="12,3" CornerRadius="0" Background="{DynamicResource Popup}" Visibility="Collapsed" WindowChrome.IsHitTestVisibleInChrome="True">
           <DockPanel>
             <Button DockPanel.Dock="Right" x:Name="DismissButton" Click="Dismiss" Style="{StaticResource Icon}" Content="&#xE711;" Height="32" Width="36"/>
@@ -388,7 +394,10 @@
         </Grid>
         <Border x:Name="InfoPanel" Grid.Row="1" HorizontalAlignment="Left" VerticalAlignment="Top" Width="520" CornerRadius="0"
                 Padding="0" Visibility="Collapsed" IsHitTestVisible="False" ClipToBounds="True">
-          <StackPanel x:Name="InfoBody"/>
+          <ScrollViewer x:Name="InfoScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+            <ScrollViewer.Resources><Style TargetType="ScrollBar" BasedOn="{StaticResource Rail}"/></ScrollViewer.Resources>
+            <StackPanel x:Name="InfoBody"/>
+          </ScrollViewer>
         </Border>
         <Viewbox x:Name="Tools" Grid.Row="2" StretchDirection="DownOnly" VerticalAlignment="Center" HorizontalAlignment="Left">
         <StackPanel Orientation="Horizontal">

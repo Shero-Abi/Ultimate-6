@@ -1,5 +1,5 @@
 <UserControl x:ClassModifier="internal" x:Class="Coast.ModsWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="clr-namespace:Coast" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     UseLayoutRounding="True" RenderOptions.BitmapScalingMode="HighQuality" FontFamily="{DynamicResource Body}" FontSize="18"
     Foreground="#FBF8FF" Background="{x:Null}">
   <UserControl.Resources>
@@ -115,7 +115,7 @@
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
       <Grid x:Name="Hero" Height="236" ClipToBounds="True" Background="{StaticResource HeroSky}">
         <Border Opacity=".22">
-          <Border.Background><ImageBrush ImageSource="Art/Boulevard.png" Stretch="UniformToFill"/></Border.Background>
+          <Border.Background><ImageBrush ImageSource="{x:Static ui:Cover.BackgroundImage}" Stretch="UniformToFill"/></Border.Background>
         </Border>
         <Border x:Name="HeroFrame" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,18,22,18" Padding="6"
                 Background="#33000000" BorderBrush="#40FFFFFF" BorderThickness="1" Visibility="Collapsed">

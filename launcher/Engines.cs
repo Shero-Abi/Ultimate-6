@@ -205,7 +205,7 @@ internal sealed partial class EngineStore(string root,string? installRoot=null)
         long left=entry.Length;
         for(int n;(n=input.Read(buffer,0,buffer.Length))>0;){
             cancel.ThrowIfCancellationRequested();
-            if((left-=n)<0)throw new ModException("Archive entry larger than declared: "+entry.FullName);
+            if((left-=n)<0)throw new ModException(Loc.Translate("Archive entry larger than declared: ")+entry.FullName);
             output.Write(buffer,0,n);
         }
     }
@@ -218,16 +218,16 @@ internal sealed partial class EngineStore(string root,string? installRoot=null)
         int done=0,total=zip.Entries.Count;
         // A compression bomb cannot fill the drive: the declared total is capped and Unpack stops an
         // entry that grows past its declared size.
-        if(zip.Entries.Sum(e=>e.Length)>MaxUnpacked)throw new ModException("The archive unpacks to more than 16 GB");
+        if(zip.Entries.Sum(e=>e.Length)>MaxUnpacked)throw new ModException(Loc.Translate("The archive unpacks to more than 16 GB"));
         foreach(var entry in zip.Entries){
             cancel.ThrowIfCancellationRequested();
             done++;
             var parts=entry.FullName.Replace('\\','/').Split('/',StringSplitOptions.RemoveEmptyEntries);
             if(parts.Any(p=>p is ".." or "." || p.Contains(':')) || entry.FullName.StartsWith('/') || entry.FullName.StartsWith('\\'))
-                throw new ModException("Unsafe path in archive: "+entry.FullName);
+                throw new ModException(Loc.Translate("Unsafe path in archive: ")+entry.FullName);
             if(parts.Length<=strip)continue;
             string path=Path.GetFullPath(Path.Combine(root,string.Join(Path.DirectorySeparatorChar,parts[strip..])));
-            if(!path.StartsWith(root,StringComparison.OrdinalIgnoreCase))throw new ModException("Unsafe path in archive: "+entry.FullName);
+            if(!path.StartsWith(root,StringComparison.OrdinalIgnoreCase))throw new ModException(Loc.Translate("Unsafe path in archive: ")+entry.FullName);
             if(entry.FullName.EndsWith('/') || entry.FullName.EndsWith('\\')){ Directory.CreateDirectory(path); continue; }
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             Unpack(entry,path,cancel);
@@ -242,18 +242,18 @@ internal sealed partial class EngineStore(string root,string? installRoot=null)
         progress?.Report(new("runtime",0,0));
         string package=Path.Combine(work,"agility.nupkg");
         await source.DownloadFile(spec.Archive,package,MaxRuntime,null,cancel,runtime:true);
-        if(Hash(package)!=spec.Sha256)throw new ModException("Checksum mismatch for the Direct3D 12 runtime");
+        if(Hash(package)!=spec.Sha256)throw new ModException(Loc.Translate("Checksum mismatch for the Direct3D 12 runtime"));
         string folder=Path.Combine(staging,"D3D12");
         Directory.CreateDirectory(folder);
         using var zip=ZipFile.OpenRead(package);
         foreach(var (name,sha,from) in spec.Files){
             var entry=zip.GetEntry(from)??zip.Entries.FirstOrDefault(z=>z.FullName.Equals(from,StringComparison.OrdinalIgnoreCase))
-                ??throw new ModException("The Direct3D 12 package has no "+from);
+                ??throw new ModException(Loc.Translate("The Direct3D 12 package has no ")+from);
             string path=Path.GetFullPath(Path.Combine(folder,name));
             if(!path.StartsWith(Path.GetFullPath(folder)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))
-                throw new ModException("Runtime file outside its folder: "+name);
+                throw new ModException(Loc.Translate("Runtime file outside its folder: ")+name);
             entry.ExtractToFile(path,true);
-            if(Hash(path)!=sha)throw new ModException("Checksum mismatch for "+name);
+            if(Hash(path)!=sha)throw new ModException(Loc.Translate("Checksum mismatch for ")+name);
         }
         return spec.Archive.Segments[^2].TrimEnd('/');
     }
@@ -261,7 +261,7 @@ internal sealed partial class EngineStore(string root,string? installRoot=null)
     // Downloads, checks and unpacks the latest release into a private folder, then swaps it in.
     // An update carries the player's data, cache and settings over from the old folder.
     internal async Task<EngineRecord> Install(EngineEntry e,ModInfo info,ModSource source,IProgress<EngineProgress>? progress,CancellationToken cancel) {
-        if(e.Builtin)throw new ModException("Ultimate 6 is installed with the launcher");
+        if(e.Builtin)throw new ModException(Loc.Translate("Ultimate 6 is installed with the launcher"));
         if(Running(e))throw new ModException(T("Quit the game first.","Bitte zuerst das Spiel beenden."));
         var asset=Pick(e,info)??throw new ModException(T("No Windows download in release ","Kein Windows-Download im Release ")+info.Tag);
         Directory.CreateDirectory(Dir);
@@ -270,7 +270,7 @@ internal sealed partial class EngineStore(string root,string? installRoot=null)
         try{
             string staging=Path.Combine(work,"engine");
             if(e.Kind=="fidelity"){
-                if(info.Tag!=FidelityRelease.Tag || asset!=FidelityRelease.Update)throw new ModException("Fidelity · unknown release");
+                if(info.Tag!=FidelityRelease.Tag || asset!=FidelityRelease.Update)throw new ModException(Loc.Translate("Fidelity · unknown release"));
                 await StageFidelity(work,staging,source,progress,cancel);
                 return Publish(e,new(e.Id,FidelityRelease.Tag,asset.Name,FidelityRelease.UpdateHash,FidelityRelease.Size,
                     DateTimeOffset.Now,"LarpCity 1.3.0"),staging,progress,cancel);
@@ -290,7 +290,7 @@ internal sealed partial class EngineStore(string root,string? installRoot=null)
             if(!File.Exists(Path.Combine(staging,Path.GetRelativePath(FolderOf(e),Exe(e)))))
                 throw new ModException(T("The release does not contain ","Das Release enthält nicht ")+Path.GetFileName(Exe(e)));
             if(e.Kind=="vodka" && !File.Exists(Path.Combine(staging,"vodka-launcher.exe")))
-                throw new ModException("Missing vodka-launcher.exe");
+                throw new ModException(Loc.Translate("Missing vodka-launcher.exe"));
             if(e.Kind=="lmb" && info.Tag=="v0.7.0-hotfix2"){
                 using var version=JsonDocument.Parse(File.ReadAllText(Path.Combine(staging,"bin","version.json")));
                 if(version.RootElement.GetProperty("version").GetString()!="0.7.0-hotfix2" ||
@@ -359,7 +359,7 @@ internal sealed partial class EngineStore(string root,string? installRoot=null)
     // Removes an engine the launcher installed. Saves are never deleted: a non-empty data folder
     // moves next to the engines as "<folder>-saves-<date>". Returns that folder, if any.
     internal string? Remove(EngineEntry e) {
-        if(e.Builtin)throw new ModException("Ultimate 6 cannot be removed here");
+        if(e.Builtin)throw new ModException(Loc.Translate("Ultimate 6 cannot be removed here"));
         var state=Load();
         if(!state.Installed.ContainsKey(e.Id))return null;
         if(Running(e))throw new ModException(T("Quit the game first.","Bitte zuerst das Spiel beenden."));
@@ -452,6 +452,7 @@ sealed partial class Configuration
                 var own=new ProcessStartInfo(Path.Combine(folder,"larp-launcher.exe")){WorkingDirectory=folder,UseShellExecute=false,
                     RedirectStandardOutput=true,RedirectStandardError=true};
                 CleanEnvironment(own);
+                if(this["@graphics.frame_generation"]=="off")DisableExternalGeneration(own);
                 own.ArgumentList.Add("--play");
                 return own;
             }
@@ -465,9 +466,19 @@ sealed partial class Configuration
             return plan;
         }
         var run=EngineProcess(Engines.OwnLauncher(e)!,folder);
+        if(e.Kind=="vodka" && this["@ini.frame_generation"]=="off")DisableExternalGeneration(run);
         run.RedirectStandardOutput=run.RedirectStandardError=true;
         run.ArgumentList.Add("--play");
         return run;
+    }
+
+    // External launchers own their TOML or INI. Also set the shared runtime switches,
+    // without injecting U6-specific generator names into a third-party engine.
+    static void DisableExternalGeneration(ProcessStartInfo plan){
+        // Frame Warp is independent camera reprojection. Leave it to the native settings.
+        foreach(var name in new[]{"FRAME_GENERATION","XESS_FG"})
+            plan.Environment["LARP_"+name]="off";
+        plan.Environment["LARP_MFG_UNLOCKER"]="0";
     }
 #endif
 

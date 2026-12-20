@@ -18,8 +18,7 @@ internal partial class OnlineWindow
         missingSession=null;
         selectionEnded=false;
     }
-    void SetupDirectory()
-    {
+    void DirectoryTexts() {
         DirectoryTab.Content=T("Servers","Server");
         DirectoryTitle.Text=T("Server list","Serverliste");
         FriendsTab.Content=T("Friends","Freunde");
@@ -34,12 +33,21 @@ internal partial class OnlineWindow
         RemoveStar.Content=T("Remove selected","Auswahl entfernen");
         ClearStars.Content=T("Clear favorites","Favoriten leeren");
         AutomationProperties.SetName(StarList,(string)ManageStars.Header);
-        SetupProfile();
         ProfileShortcut.ToolTip=T("Local profile","Lokales Profil");
         AutomationProperties.SetName(ProfileShortcut,(string)ProfileShortcut.ToolTip);
         InviteHeading.Text=T("Private session","Private Sitzung");
         InviteCopy.Text=T("Have an invitation? Join your host directly.","Mit einer Einladung direkt beim Host beitreten.");
         InviteAction.Content=T("Direct connect","Direkt verbinden");
+        HostAction.Content=T("Host","Hosten");
+        HostHeading.Text=T("Public lobby","Öffentliche Lobby");
+        HostCopy.Text=T("Create a lobby anyone can find and join.","Erstelle eine Lobby, die jeder finden und betreten kann.");
+        ActivityHeading.Text=T("Connection","Verbindung");
+    }
+
+    void SetupDirectory()
+    {
+        DirectoryTexts();
+        SetupProfile();
         SetupHosting();
         PreviewMouseDown+=(_,e)=>{
             if(!Filters.IsMouseOver && !FilterButton.IsMouseOver)Filters.Visibility=Visibility.Collapsed;
@@ -47,10 +55,6 @@ internal partial class OnlineWindow
         Filters.LostKeyboardFocus+=(_,_)=>{
             if(!Filters.IsKeyboardFocusWithin && !FilterButton.IsMouseOver)Filters.Visibility=Visibility.Collapsed;
         };
-        HostAction.Content=T("Host","Hosten");
-        HostHeading.Text=T("Public lobby","Öffentliche Lobby");
-        HostCopy.Text=T("Create a lobby anyone can find and join.","Erstelle eine Lobby, die jeder finden und betreten kann.");
-        ActivityHeading.Text=T("Connection","Verbindung");
         Pages.SizeChanged+=(_,_)=>LayoutOnline();
         Filter.TextChanged+=(_,_)=>{ResetSelection();ApplyFilter();};
         ApplyFilter();
@@ -374,7 +378,7 @@ internal partial class OnlineWindow
         string title=!sixMode?T("Chat lobby","Chat-Lobby"):remote?T("Direct connect","Direkt verbinden"):
             T("Host a lobby","Lobby erstellen");
         ServiceType.Text=!sixMode?"U6 RP":remote?"SixM":T("Server preview","Servervorschau");
-        ServiceHeading.Text=!sixMode?"Chat":remote?T("Private session","Private Sitzung"):
+        ServiceHeading.Text=!sixMode?Translate("Chat"):remote?T("Private session","Private Sitzung"):
             T("Public","Öffentlich")+"   ·   "+SixLimit.Text+T(" slots"," Plätze");
         ServiceCopy.Text=!sixMode?
             T("Join a text lobby with the host’s code. Saved addresses never include the code. Outside this PC, enable TLS.",

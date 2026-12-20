@@ -62,10 +62,11 @@ static class OverlaySample
     }
 
     internal static DrawingImage Draw(Configuration cfg,string mode) {
-        int factor=cfg["frame_generation"] switch { "2x"=>2,"3x"=>3,"4x"=>4,"5x"=>5,"6x"=>6,_=>1 };
+        var beta=cfg.CurrentBeta is {Problem:null} p?p:null;
+        int factor=beta?.Factor ?? (cfg["frame_generation"] switch { "2x"=>2,"3x"=>3,"4x"=>4,"5x"=>5,"6x"=>6,_=>1 });
         bool fg=factor>1;
-        string method=cfg["frame_generator"] switch {
-            "skodar"=>"Skodar","mvfg"=>"MVFG","fsr"=>"FSR","dlss"=>"DLSS","u6-hybrid"=>"U6 Hybrid",_=>"Auto"
+        string method=(beta?.Generator??cfg["frame_generator"]) switch {
+            "skodar"=>"Skodar","mvfg"=>"MVFG","fsr"=>"FSR","dlss"=>"DLSS","u6-hybrid"=>"U6 Hybrid","f5low"=>"F5Low",_=>"Auto"
         };
         const string fps="59";
         string primary=fg?Math.Round(58.8*factor).ToString(CultureInfo.InvariantCulture):fps;
@@ -73,7 +74,7 @@ static class OverlaySample
         var g=new DrawingGroup();
         using(var dc=g.Open()){
             if(mode=="minimal"){
-                string? scale=cfg["upscaler"] switch {
+                string? scale=(beta?.Input??cfg["upscaler"]) switch {
                     "dlss-rr"=>"DLSS RR","dlss"=>"DLSS SR","fsr"=>"FSR",_=>null
                 };
                 double scaleWidth=scale switch { null=>0,"FSR"=>52,_=>72 };
@@ -120,7 +121,7 @@ static class OverlaySample
                 Frame(dc,cfg,w,h);
                 dc.DrawImage(art,new Rect(0,0,w,h));
                 Logo.Draw(dc,Logo.Lettering,new Rect(23,8,90.8,15.5),Logo.Lettering.Bounds);
-                Text(dc,expanded?"F1    HIDE":"F1    EXPAND",w-98,17,82,13,Soft);
+                Text(dc,Loc.Translate(expanded?"F1    HIDE":"F1    EXPAND"),w-110,17,94,13,Soft);
                 dc.DrawRectangle(Pink,null,new Rect(16,29,w-32,1));
                 Text(dc,primary,10,53,74,40,Brushes.White);
                 Text(dc,label,86,57,54,16,Pink);

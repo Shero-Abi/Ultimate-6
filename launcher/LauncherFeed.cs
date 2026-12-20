@@ -14,6 +14,9 @@ internal sealed record LauncherRelease(string Version,string Sha256,string Signa
     internal const string Publisher="RUNTMSAAAAADVX00ZkAiddmfBYLYNNFWLcpZRUw07Jy/y0mYVJtr9uGDtyQtinnVFnvtFuLs//ZJX2QhHBRV0snflfSk4QXH";
     internal const int Limit=96*1024*1024;
     internal static readonly Version Installed=typeof(Shell).Assembly.GetName().Version!;
+    internal static string Display=>System.Reflection.CustomAttributeExtensions
+        .GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(typeof(Shell).Assembly)?.InformationalVersion
+        ??Installed.ToString(3);
 
     internal static LauncherRelease Read(byte[] data,string publicKey=Publisher) {
         var release=JsonSerializer.Deserialize<LauncherRelease>(data);

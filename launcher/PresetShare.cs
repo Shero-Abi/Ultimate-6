@@ -12,14 +12,45 @@ sealed partial class Configuration
     // silently map old indexes to new values.
     const string Prefix="U6-P1-";
     internal const int MaxPresetLength=24576;
-    internal static readonly Setting[] SharedSettings=Catalog.All.Where(s=>s.Key is not
+    // Freeze both pre-console dictionaries with their original option order.
+    // P1 serializes indexes. Restore the exact old dictionaries, including
+    // the previous Unlimited index, before interpreting any saved code.
+    static readonly Setting[] Before106=Catalog.All.Where(s=>!DlssBeta.Owns(s.Key) && s.Key is not ("rr_reflections" or "internal_resolution" or "rr_responsivity" or "rr_phase")).Select(s=>s.Key switch {
+        "frame_rate"=>s with { Values=["30","40","60","unlimited"] },
+        "directional_screen_space_shadow_quality" or "world_height_shadow_quality"=>
+            s with { Values=["default","0","1","2","3"] },
+        _=>s
+    }).ToArray();
+    static readonly Setting[] BeforeXbox=Before106.Where(s=>s.Key is not
+        ("desired_fps" or "graphics_quality_preset" or "sharpen_intensity" or "tree_tessellation_enabled" or
+         "damage_models_enabled" or "hair_gpu_memory_budget" or "async_compute_enabled" or "transfer_queues_enabled")).ToArray();
+    internal static readonly Setting[] LegacySettings=BeforeXbox.Where(s=>s.Key is not
         ("launcher_language" or "lmb_official_profile" or "lmb_official_intro" or
          "vodka_console" or "vodka_resolution" or "vodka_intro" or "lmb_hud" or "u6_shaders" or
-         "sun_alpha_shadows" or "mvfg_sharp"))
+         "sun_alpha_shadows" or "mvfg_sharp" or "mvfg_hudless" or "hdr_tonemap" or "hdr_dither" or
+         "sdr_dither" or "rr_rt_blend" or "rt_ultra" or "dark_edges" or "heat_haze" or "frame_pacing" or
+         "ambient_lighting_quality" or "particle_lighting_quality" or "volumetrics_raymarch_quality" or
+         "lens_flares_screen_res_div_exponent" or "tex_lod_scale_mat_high" or "tex_lod_scale_mat_med" or
+         "tex_lod_scale_mat_low" or "tex_lod_scale_orphan_hd"))
+        .OrderBy(s=>s.Key,StringComparer.Ordinal).ToArray();
+    // Retain the old 135-key decoder. A new fingerprint prevents a legacy
+    // launcher from interpreting a 1.0.5 override at the wrong index.
+    static readonly Setting[] PreviousSettings=BeforeXbox.Where(s=>s.Key is not
+        ("launcher_language" or "lmb_official_profile" or "lmb_official_intro" or
+         "vodka_console" or "vodka_resolution" or "vodka_intro" or "lmb_hud" or "u6_shaders" or
+         "graphics_preset" or "texture_quality"))
+        .OrderBy(s=>s.Key,StringComparer.Ordinal).ToArray();
+    internal static readonly Setting[] SharedSettings=Catalog.All.Where(s=>!DlssBeta.Owns(s.Key) && s.Key is not
+        ("launcher_language" or "lmb_official_profile" or "lmb_official_intro" or
+         "vodka_console" or "vodka_resolution" or "vodka_intro" or "lmb_hud" or "u6_shaders" or
+         "graphics_preset")).OrderBy(s=>s.Key,StringComparer.Ordinal).ToArray();
+    static readonly Setting[] Console107=SharedSettings.Where(s=>s.Key is not ("rr_responsivity" or "rr_phase")).ToArray();
+    static readonly Setting[] Console106=Console107.Where(s=>s.Key!="internal_resolution").ToArray();
+    static readonly Setting[] Console105=Before106.Where(s=>SharedSettings.Any(n=>n.Key==s.Key))
         .OrderBy(s=>s.Key,StringComparer.Ordinal).ToArray();
     static string[] SharedBindings=>[..Bindings,"inherit_bindings","enabled"];
-    static byte[] Schema()=>SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n',
-        SharedSettings.Select(s=>s.Key+"="+string.Join('|',s.Values)).Concat(SharedBindings))))[..8];
+    static byte[] Schema(Setting[] keys)=>SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n',
+        keys.Select(s=>s.Key+"="+string.Join('|',s.Values)).Concat(SharedBindings))))[..8];
     static InvalidDataException BadPreset()=>new(T("Invalid or incomplete U6 preset. Copy the full code again.",
         "Ungültiges oder unvollständiges U6-Preset. Kopiere den ganzen Code erneut."));
     static void CheckBinding(string value) {
@@ -33,7 +64,7 @@ sealed partial class Configuration
         Verify();
         using var buffer=new MemoryStream();
         using var writer=new BinaryWriter(buffer,Encoding.UTF8,true);
-        writer.Write(Schema());
+        writer.Write(Schema(SharedSettings));
         foreach(var s in SharedSettings) {
             int index=Array.IndexOf(s.Values,this[s.Key]);
             if(index>=255)throw BadPreset();
@@ -68,12 +99,19 @@ sealed partial class Configuration
             if(bytes.Length<16 || !SHA256.HashData(bytes.AsSpan(0,bytes.Length-8)).AsSpan(0,8).SequenceEqual(bytes.AsSpan(bytes.Length-8)))throw BadPreset();
             using var buffer=new MemoryStream(bytes,0,bytes.Length-8,false);
             using var reader=new BinaryReader(buffer,new UTF8Encoding(false,true));
-            if(!reader.ReadBytes(8).SequenceEqual(Schema()))throw new InvalidDataException(T("Different U6 settings version.","Andere U6-Einstellungsversion."));
+            var schema=reader.ReadBytes(8);
+            var keys=schema.SequenceEqual(Schema(SharedSettings))?SharedSettings:
+                schema.SequenceEqual(Schema(Console107))?Console107:
+                schema.SequenceEqual(Schema(Console106))?Console106:
+                schema.SequenceEqual(Schema(Console105))?Console105:
+                schema.SequenceEqual(Schema(PreviousSettings))?PreviousSettings:
+                schema.SequenceEqual(Schema(LegacySettings))?LegacySettings:
+                throw new InvalidDataException(T("Different U6 settings version.","Andere U6-Einstellungsversion."));
             Dictionary<string,string> values=[];
-            foreach(var s in SharedSettings) {
+            foreach(var s in keys) {
                 int i=reader.ReadByte();
                 if(i<s.Values.Length)values.Add(s.Key,s.Values[i]);
-                else if(i==255 && s.Key.EndsWith("_budget",StringComparison.Ordinal) &&
+                else if(i==255 && s.Key is "stream_budget" or "card_budget" &&
                     reader.ReadString() is string budget && Regex.IsMatch(budget,@"\A[1-9][0-9]{0,6}\z"))values.Add(s.Key,budget);
                 else throw BadPreset();
             }
@@ -103,7 +141,14 @@ sealed partial class Configuration
         Verify();
         // Apply the bundled base first, then carry each individual override verbatim.
         next["lmb_profile"]=preset.Values["lmb_profile"];
-        foreach(var (key,value) in preset.Values)next.draft[key]=value;
+        foreach(var (key,value) in preset.Values)
+            if(key!="graphics_preset" && (key!="texture_quality" || preset.Values.ContainsKey("desired_fps")))
+                next.draft[key]=value;
+        if(!preset.Values.ContainsKey("rr_reflections"))next.draft["rr_reflections"]="auto";
+        if(!preset.Values.ContainsKey("rr_responsivity"))next.draft["rr_responsivity"]="off";
+        if(!preset.Values.ContainsKey("rr_phase"))next.draft["rr_phase"]="off";
+        if(!preset.Values.ContainsKey("internal_resolution"))next.draft["internal_resolution"]="default";
+        next.NormalizeChoices();
         var old=Warmup.SelectedTier(LmbRoot);
         var previous=Runtime;
         if(External)Engines.Choose(EngineStore.Default);

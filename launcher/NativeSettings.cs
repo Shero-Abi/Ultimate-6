@@ -40,6 +40,7 @@ sealed partial class NativeSettings
     readonly string folder;
     readonly Field[] fields;
     readonly Dictionary<string,string> saved=[],draft=[];
+    readonly string? missingGeneration;
     readonly Ini config;
     readonly Ini? game;
     JsonObject json=new();
@@ -87,6 +88,8 @@ sealed partial class NativeSettings
                 "full" or "detail" or "detailed" or "expanded"=>"medium","compact"=>"mini",_=>value
             };
             var choices=f.Values;
+            if(value==null && f.Path is "graphics.frame_generation" or "ini.frame_generation")
+                missingGeneration=f.Key;
             saved[f.Key]=draft[f.Key]=choices.FirstOrDefault(x=>string.Equals(x,value,StringComparison.OrdinalIgnoreCase))??value??choices[0];
         }
     }
@@ -183,10 +186,13 @@ sealed partial class NativeSettings
         return string.Join(nl,lines)+nl;
     }
     static string Quoted(string s)=>"\""+s.Replace("\\","\\\\").Replace("\"","\\\"")+"\"";
-    internal void Save(string gameDir,bool replace=false) {
+    internal void Save(string gameDir,bool replace=false,Ini? language=null) {
         Verify();
         foreach(var file in Files)file.Read();
-        var pending=fields.Where(f=>replace || saved[f.Key]!=draft[f.Key]).ToArray();
+        // An external launcher may discard inherited LARP_* flags. Materialize
+        // an implicit Off, without replacing an engine's distinct Default choice.
+        var pending=fields.Where(f=>replace || saved[f.Key]!=draft[f.Key] ||
+            (f.Key==missingGeneration && draft[f.Key]=="off")).ToArray();
         if(fidelity){
             foreach(var f in pending)WriteFidelity(f,draft[f.Key]);
         }else if(vodka){
@@ -228,6 +234,7 @@ sealed partial class NativeSettings
             foreach(var file in Files)if(file.Content!=file.Text){
                 file.Commit(id);done.Push(file);
             }
+            language?.Commit(id);
         }catch{foreach(var file in done)file.Rollback(id);throw;}
     }
 
@@ -291,13 +298,33 @@ sealed partial class Configuration
         foreach(var setting in prior.All.Where(prior.Changed))current[setting.Key]=prior[setting.Key];
         native[e.Id]=current;
     }
-    internal IEnumerable<Setting> VisibleSettings=>Native?.All ?? (External?Catalog.All.Where(s=>s.Key.StartsWith("lmb_official_")):Catalog.All);
+    internal IEnumerable<Setting> VisibleSettings=>Native is {} model
+        ? model.All.Append(Catalog.Keys["launcher_language"])
+        : External?Catalog.All.Where(s=>s.Key=="launcher_language" || s.Key.StartsWith("lmb_official_")):Catalog.All;
 #if !OFFLINE
-    void SaveNative(){
+    void SaveNative(bool launching){
         var e=Runtime!;
-        if(!Engines.IsInstalled(e) || Engines.Missing(e)!=null || Engines.Running(e))throw new IOException(e.Name+T(" must be installed and closed."," muss installiert und geschlossen sein."));
-        Native!.Save(GameFolder);
-        InvalidateEngine(e);
+        const string key="launcher_language";
+        Ini? language=null;
+        if(Changed(Catalog.Keys[key])){
+            language=files[Source.Launcher];
+            language.Verify();
+            language.Read();
+            language.Set(key,draft[key]);
+        }
+        if(language!=null && !launching && Native!.Count==0){
+            // Language is launcher-local even when the selected engine is not installed yet.
+            language.Commit(Guid.NewGuid().ToString("N"));
+        }else{
+            if(!Engines.IsInstalled(e) || Engines.Missing(e)!=null || Engines.Running(e))throw new IOException(e.Name+T(" must be installed and closed."," muss installiert und geschlossen sein."));
+            Native!.Save(GameFolder,language:language);
+            InvalidateEngine(e);
+        }
+        if(language!=null){
+            files[Source.Launcher]=new Ini(language.Path);
+            files[Source.Launcher].Read();
+            saved[key]=draft[key];
+        }
     }
     void ApplyNative(SharedPreset preset){
         var e=EngineStore.Find(preset.Engine);
@@ -312,7 +339,7 @@ sealed partial class Configuration
         InvalidateEngine(e);Runtime=e;
     }
 #else
-    void SaveNative()=>throw new InvalidOperationException();
+    void SaveNative(bool launching)=>throw new InvalidOperationException();
     void ApplyNative(SharedPreset preset)=>throw new InvalidDataException(T(
         "The offline edition supports Ultimate 6 presets only.","Die Offline-Version unterstützt nur Ultimate 6-Presets."));
 #endif

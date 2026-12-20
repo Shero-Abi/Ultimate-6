@@ -86,8 +86,8 @@ internal partial class OnlineWindow
             }
             if(skipped>0){
                 hostProfilesBroken=true;
-                PresetState.Text=T($"Skipped {skipped} invalid entries. Saving keeps a backup.",
-                    $"Ungültige Einträge übersprungen ({skipped}). Beim Speichern bleibt eine Sicherung erhalten.");
+                PresetState.Text=F("Skipped {0} invalid entries. Saving keeps a backup.",
+                    "Ungültige Einträge übersprungen ({0}). Beim Speichern bleibt eine Sicherung erhalten.",skipped);
             }
         } catch(Exception e) when(e is IOException or UnauthorizedAccessException or JsonException or InvalidDataException or NotSupportedException){
             hostProfiles.Clear();
@@ -210,20 +210,20 @@ internal partial class OnlineWindow
                 Margin=new Thickness(6,0,0,0),VerticalAlignment=VerticalAlignment.Center,
                 Content=new TextBlock{Text="\uE74D",FontFamily=new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),FontSize=14},
                 ToolTip=T("Remove","Entfernen")};
-            AutomationProperties.SetName(remove,T($"Remove {profile.Title}",$"{profile.Title} entfernen"));
+            AutomationProperties.SetName(remove,F("Remove {0}","{0} entfernen",profile.Title));
             remove.Click+=(_,_)=>RemoveHostProfile(profile);
             DockPanel.SetDock(remove,Dock.Right);
             row.Children.Add(remove);
             var text=new StackPanel{VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(10,4,6,4)};
             text.Children.Add(new TextBlock{Text=profile.Title,FontSize=17,TextTrimming=TextTrimming.CharacterEllipsis});
-            var caption=new TextBlock{Text=$"{profile.Slots} "+T("players","Spieler")+$"  ·  Port {profile.Port}",
+            var caption=new TextBlock{Text=$"{profile.Slots} "+T("players","Spieler")+"  ·  "+Translate("Port")+" "+profile.Port,
                 FontSize=14,TextTrimming=TextTrimming.CharacterEllipsis};
             caption.SetResourceReference(TextBlock.ForegroundProperty,"Pink");
             text.Children.Add(caption);
             var load=new Button{Tag="load",DataContext=profile,Style=(Style)FindResource("Row"),Height=double.NaN,MinHeight=48,
                 Padding=new Thickness(0),HorizontalContentAlignment=HorizontalAlignment.Stretch,Content=text,
                 ToolTip=profile.Description.Length>0?profile.Description:null};
-            AutomationProperties.SetName(load,T($"Load {profile.Title}",$"{profile.Title} laden"));
+            AutomationProperties.SetName(load,F("Load {0}","{0} laden",profile.Title));
             load.Click+=(_,_)=>ApplyHostProfile(profile);
             row.Children.Add(load);
             PresetList.Children.Add(row);

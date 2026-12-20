@@ -1,0 +1,155 @@
+diff --git a/OptiScaler/dllmain.cpp b/OptiScaler/dllmain.cpp
+index f42a61c..655556d 100644
+--- a/OptiScaler/dllmain.cpp
++++ b/OptiScaler/dllmain.cpp
+@@ -38,8 +38,6 @@
+ #include <hooks/Ntdll_Hooks.h>
+ #include <hooks/Kernel_Hooks.h>
+ #include <hooks/Gdi32_Hooks.h>
+-#include <hooks/Wintrust_Hooks.h>
+-#include <hooks/Crypt32_Hooks.h>
+ #include <hooks/Advapi32_Hooks.h>
+ #include <hooks/Streamline_Hooks.h>
+ 
+@@ -62,6 +60,7 @@ static std::vector<HMODULE> _asiHandles;
+ static std::mutex _asiHandlesMutex; // the late-load thread adds handles while startup or shutdown may touch the list
+ static std::vector<std::filesystem::directory_entry> _lateLoadingEntries;
+ static bool _passThruMode = false;
++static bool _u6PluginOnly = false;
+ static bool _staticLoad = false;
+ 
+ typedef const char*(CDECL* PFN_wine_get_version)(void);
+@@ -292,6 +291,8 @@ void LoadAsiPlugins(bool load)
+             std::transform(fileName.begin(), fileName.end(), fileName.begin(),
+                            [](wchar_t c) { return std::towlower(c); });
+ 
++            if (fileName != L"u6-sm86.asi")
++                continue;
+             const bool late = fileName.rfind(L"-loadlate") != std::wstring::npos;
+ 
+             Plugins::Entry row;
+@@ -1178,12 +1179,6 @@ static void CheckWorkingMode()
+     // GDI32
+     hookGdi32();
+ 
+-    // Wintrust
+-    hookWintrust();
+-
+-    // Crypt32
+-    hookCrypt32();
+-
+     // Advapi32
+     if (Config::Instance()->DxgiSpoofing.value_or_default() ||
+         Config::Instance()->StreamlineSpoofing.value_or_default())
+@@ -1940,6 +1935,32 @@ void CheckForExcludedProcess()
+     std::wstring exeLower = Util::ExePath().filename().wstring();
+     std::transform(exeLower.begin(), exeLower.end(), exeLower.begin(), ::towlower);
+ 
++    // The U6 profile restart clears effective LARP options but can keep the launcher's plan.
++    // Forward DXGI unchanged in that child. In particular never stack F5Low with the game's FG.
++    auto matches = [](const wchar_t* name, const wchar_t* expected)
++    {
++        wchar_t value[32] {};
++        const auto length = GetEnvironmentVariableW(name, value, 32);
++        return length > 0 && length < 32 && wcscmp(value, expected) == 0;
++    };
++    // U6 also uses this executable for profile queries and precompilation.
++    const std::wstring_view command(GetCommandLineW());
++    const auto end = command.starts_with(L'"') ? command.find(L'"', 1) : command.find(L' ');
++    const auto args = end == command.npos ? std::wstring_view {} : command.substr(end + command.starts_with(L'"'));
++    if (exeLower != L"u6.exe" || !args.starts_with(L" run ") || !args.contains(L" --execute ") ||
++        !matches(L"LARP_NO_MODS", L"1") || !matches(L"LARP_MFG_UNLOCKER", L"0") ||
++        !(matches(L"LARP_FG_BACKEND", L"native") || matches(L"LARP_FG_BACKEND", L"streamline")) ||
++        !matches(L"LARP_XESS_FG", L"off") || !matches(L"LARP_STREAMLINE_VERIFY", L"1") ||
++        !(matches(L"U6_BETA_F5", L"sm86") ||
++          ((matches(L"LARP_UPSCALER", L"dlss") || matches(L"LARP_UPSCALER", L"dlss-rr")) &&
++           (matches(L"U6_BETA_F5", L"nr") ||
++            (matches(L"U6_BETA_F5", L"f5low") && matches(L"LARP_FRAME_GENERATION", L"off") &&
++             matches(L"LARP_FRAME_GENERATOR", L"mvfg") && matches(L"LARP_FG_BACKEND", L"native"))))))
++    {
++        _passThruMode = true;
++        return;
++    }
++
+     // If target process is set, only that process is hooked
+     if (Config::Instance()->TargetProcess.has_value())
+     {
+@@ -1978,7 +1999,10 @@ void CheckForExcludedProcess()
+         }
+     }
+ 
+-    _passThruMode = false;
++    // In a standalone SM86 session use only the existing ASI loader. Keep DXGI transparent
++    // and avoid a second SR/RR provider. The profile restart check above applies here too.
++    _u6PluginOnly = matches(L"U6_BETA_F5", L"sm86");
++    _passThruMode = _u6PluginOnly;
+ }
+ 
+ void CheckMemoryForProxies()
+@@ -2089,22 +2113,37 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserv
+ 
+         CheckForExcludedProcess();
+ 
++        // An ASI can install callbacks too. Keep its host resident until process exit.
++        // Excluded tools and profile restarts stay plain, unloadable DXGI forwarders.
++        if (!_passThruMode || _u6PluginOnly)
++        {
++            HMODULE pinned = nullptr;
++            if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
++                                    (LPCWSTR) hModule, &pinned))
++            {
++                _u6PluginOnly = false;
++                _passThruMode = true;
++            }
++        }
++
+         if (_passThruMode)
+         {
+             NtdllProxy::Init();
+             KernelBaseProxy::Init();
+             Kernel32Proxy::Init();
+ 
++            if (_u6PluginOnly)
++            {
++                // Never start a logging worker from the plugin-only attach path.
++                Config::Instance()->LogAsync.set_volatile_value(false);
++                PrepareLogger();
++            }
+             CheckWorkingMode();
++            if (_u6PluginOnly && Config::Instance()->LoadAsiPlugins.value_or_default())
++                LoadAsiPlugins(true);
+             return true;
+         }
+ 
+-        // Our hooks would point into unloaded code if a loader frees us (Diablo IV's diablo_iv_loader does). Only on
+-        // this path: a pass-through proxy installs no hooks. The kept-loaded FreeLibrary hook stays for the rest.
+-        HMODULE pinned = nullptr;
+-        GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN, (LPCWSTR) hModule,
+-                           &pinned);
+-
+ #ifdef _DEBUG // VER_PRE_RELEASE
+         // Enable file logging for pre builds
+         Config::Instance()->LogToFile.set_volatile_value(true);
+@@ -2677,8 +2716,6 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserv
+         // UnhookApis();
+         // unhookStreamline();
+         // unhookGdi32();
+-        // unhookWintrust();
+-        // unhookCrypt32();
+         // unhookAdvapi32();
+         // DetachHooks();
+ 
+diff --git a/OptiScaler/hooks/Kernel_Hooks.cpp b/OptiScaler/hooks/Kernel_Hooks.cpp
+index a6d3a7e..800c33e 100644
+--- a/OptiScaler/hooks/Kernel_Hooks.cpp
++++ b/OptiScaler/hooks/Kernel_Hooks.cpp
+@@ -200,7 +200,8 @@ HMODULE WINAPI KernelHooks::hk_K32_GetModuleHandleA(LPCSTR lpModuleName)
+ 
+     if (lpModuleName != NULL)
+     {
+-        if (strcmp(lpModuleName, "nvngx_dlssg.dll") == 0)
++        if (strcmp(lpModuleName, "nvngx_dlssg.dll") == 0 && !State::Instance().externalFrameGeneration &&
++            State::Instance().activeFgNvngx != FGNvngxReplacement::None)
+         {
+             LOG_TRACE("Trying to get module handle of {}, caller: {}", lpModuleName,
+                       Util::WhoIsTheCaller(_ReturnAddress()));

@@ -20,8 +20,13 @@ sealed class Ini(string path)
     public string Text { get; private set; } = "";
     internal void ReplaceText(string value)=>Content=value;
     public void Read() => Content = Text = original is null ? "" : Codec.GetString(original.AsSpan(Codec.GetPreamble().Length));
-    static Match Last(string text,string key) => Regex.Match(text, @"^([ \t]*"+Regex.Escape(key)+@"[ \t]*=[ \t]*)([^;\r\n#]*)",
-        RegexOptions.Multiline | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.RightToLeft);
+    static Match Last(string text,string key) {
+        // A reverse scan retries the unbounded value pattern at every character
+        // in long template comments. Scan line starts once and keep the last key.
+        var matches=Regex.Matches(text,@"^([ \t]*"+Regex.Escape(key)+@"[ \t]*=[ \t]*)([^;\r\n#]*)",
+            RegexOptions.Multiline | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        return matches.Count==0?Match.Empty:matches[^1];
+    }
     internal string? Get(string key,string alias) {
         var current=Last(Text,key);
         var previous=Last(Text,alias);
@@ -119,14 +124,19 @@ sealed partial class Configuration(string home,string? install=null)
     public string Engine => Path.Combine(LmbRoot,"bin","u6.exe");
     readonly RenderCapabilities rendering=new();
     public bool Supported(Setting s)=>s.Key switch {
-        "lmb_hud"=>false,
-        "lmb_profile" or "fg_fallback" or "auto_fsr" or "sun_alpha_shadows" or "mvfg_sharp"=>IsLmb,
+        _ when DlssBeta.Owns(s.Key)=>IsLmb && !External && (s.Key==DlssBeta.Master || BetaEnabled),
+        "lmb_hud" or "graphics_preset"=>false,
+        _ when ReportedOnly(s.Key)=>ConsoleProfileSelected,
+        "lmb_profile" or "fg_fallback" or "auto_fsr" or "sun_alpha_shadows" or "mvfg_sharp" or
+        "mvfg_hudless" or "hdr_tonemap" or "hdr_dither" or "sdr_dither" or "rr_rt_blend" or "rr_reflections" or
+        "rt_ultra" or "dark_edges" or "heat_haze" or "frame_pacing"=>IsLmb,
         "lmb_official_profile"=>Runtime?.Kind=="lmb",
         // LMB 0.7 keeps the intro in lmb.toml, set in its own launcher.
         "lmb_official_intro"=>Runtime is {Kind:"lmb"} r && !Engines.LauncherStarts(r),
         "vodka_console" or "vodka_resolution" or "vodka_intro"=>Runtime?.Kind=="vodka",
         "u6_shaders"=>false,
         "console"=>!IsLmb || this["lmb_profile"]=="custom",
+        "rr_responsivity" or "rr_phase"=>IsLmb && rendering.Supports(Engine,s.Key),
         "subrender_workers" or "subrender_lpt"=>rendering.Supports(Engine,s.Key),
         _=>true
     };
@@ -137,11 +147,47 @@ sealed partial class Configuration(string home,string? install=null)
     readonly Dictionary<string,string> draft = [];
     static readonly string[] RayDetails=["bvh_quality","rt_directional_shadows","rt_local_shadows","rt_dynamic_shadows","rt_lod_light_shadows"];
     public static bool IsRayDetail(string key)=>RayDetails.Contains(key);
+    // Keep P1 indices stable. UI, old ini files, profiles and imports all pass
+    // through the same limits as the guarded engine settings.
+    static string SafeChoice(string key,string value)=> (key,value) switch {
+        ("rt_directional_shadows" or "rt_local_shadows","high" or "ultra")=>"medium",
+        ("shadow_alpha_shadow_quality","ultra")=>"medium",
+        ("alpha_transmission","ultra")=>"high",
+        ("imposter_quality","high" or "ultra")=>"default",
+        ("language","it")=>"en",
+        ("rt_ultra","rr")=>"raw",
+        _=>value
+    };
+    public string[] Choices(Setting s) {
+        if(s.Key.StartsWith('@'))return s.Values;
+        // An existing profile can store a title alias. Keep that raw value
+        // selected while presenting only one row for each distinct effect.
+        string v=this[s.Key];
+        return s.Key switch {
+            "lighting_quality" or "reflection_quality" or "water_lighting_quality" or
+                "alpha_transmission" or "shadow_grass_shadows" =>
+                ["default","low",v is "high" or "ultra"?v:"medium"],
+            "fur_display_quality" or "decal_quality" or "subsurface_scatter_quality" =>
+                ["default",v=="medium"?v:"low",v=="ultra"?v:"high"],
+            "directional_shadow_quality"=>["default","medium","low","high","ultra"],
+            "directional_screen_space_shadow_quality" or "world_height_shadow_quality" =>
+                ["default","0","0.25","0.5","0.75",v is "2" or "3"?v:"1"],
+            "imposter_quality"=>["default",v=="medium"?v:"low"],
+            "internal_resolution"=>InternalChoices(),
+            _=>s.Values.Where(option=>SafeChoice(s.Key,option)==option).ToArray()
+        };
+    }
+    void NormalizeChoices() {
+        foreach(var key in draft.Keys.ToArray())draft[key]=SafeChoice(key,draft[key]);
+        if(draft["ray_tracing"]!="off" && !RayDetails.Select(key=>draft[key]).SequenceEqual(RayValues(draft["ray_tracing"])))
+            draft["ray_tracing"]="on";
+    }
+
     static string[] RayValues(string level)=>level switch {
         "low"=>["low","low","low","off","off"],
-        "medium"=>["medium","medium","medium","on","off"],
-        "high"=>["high","high","high","on","on"],
-        "ultra"=>["ultra","ultra","ultra","on","on"],
+        "medium"=>["medium","low","low","on","off"],
+        "high"=>["high","low","low","on","on"],
+        "ultra"=>["ultra","medium","medium","on","on"],
         _=>["default","default","default","default","default"]
     };
     public string this[string k] {
@@ -149,11 +195,27 @@ sealed partial class Configuration(string home,string? install=null)
         set {
             if(k.StartsWith('@')){ Native![k]=value;return; }
             if(!Catalog.Keys[k].Values.Contains(value) && value!=saved[k]) throw new ArgumentException(T("Invalid choice for ","Ungültige Auswahl für ")+k);
-            if(k=="lmb_profile" && value!=draft[k]) { SelectLmbProfile(value); return; }
-            draft[k]=value;
+            if(k=="lmb_profile" && (value!=draft[k] || IsConsoleProfile(value) ||
+                (value!="custom" && Pinned && File.Exists(PresetPath(value))))) {
+                SelectLmbProfile(value);
+                return;
+            }
+            if(k=="ray_tracing" && draft[k]=="ultra" && value!="ultra" && draft["sun_alpha_shadows"]=="4ray") {
+                draft["sun_alpha_shadows"]="off";
+                if(value=="off")draft["rt_directional_shadows"]="low";
+            }
+            if(IsLmb && !External && value!=draft[k]) LinkResolution(k,value);
+            draft[k]=SafeChoice(k,value);
+            if(k=="rt_directional_shadows" && draft[k]=="medium" && draft["sun_alpha_shadows"]=="off")
+                draft["sun_alpha_shadows"]="alpha";
+            if(k=="sun_alpha_shadows" && value=="off" && draft["rt_directional_shadows"]=="medium"){
+                draft["rt_directional_shadows"]="low";
+                if(draft["ray_tracing"]=="ultra")draft["ray_tracing"]="on";
+            }
             if(k=="engine" && !IsLmb && draft["frame_generator"] is "skodar" or "u6-hybrid")
                 draft["frame_generator"]=CompatibleGenerator;
             if(k=="ray_tracing" && value!="off"){
+                if(value=="ultra")draft["sun_alpha_shadows"]="4ray";
                 var values=RayValues(value);
                 for(int i=0;i<RayDetails.Length;i++)draft[RayDetails[i]]=values[i];
             }else if(IsRayDetail(k) && draft["ray_tracing"]!="off" &&
@@ -162,9 +224,9 @@ sealed partial class Configuration(string home,string? install=null)
         }
     }
     public bool Changed(Setting s)=>s.Key.StartsWith('@')?Native!.Changed(s):saved[s.Key]!=draft[s.Key];
-    public int Count=>Native?.Count ?? (External?VisibleSettings.Count(Changed):Catalog.All.Count(Changed));
+    public int Count=>External?VisibleSettings.Count(Changed):Catalog.All.Count(Changed);
     public void Undo() {
-        if(Native is {} model){model.Undo();return;}
+        if(Native is {} model){model.Undo();draft["launcher_language"]=saved["launcher_language"];return;}
         if(External){foreach(var s in VisibleSettings)draft[s.Key]=saved[s.Key];return;}
         ClearPreset(); foreach(var s in Catalog.All) draft[s.Key]=saved[s.Key]; }
     public void Reset(IEnumerable<Setting> list) { foreach(var s in list) this[s.Key]=s.Initial; }
@@ -191,6 +253,8 @@ sealed partial class Configuration(string home,string? install=null)
             var v=s.File is Source.Picture or Source.Extra
                 ? files[s.File].Get(CanonicalPictureKey(s.Key)) ?? files[s.File].Get(s.Key)
                 : files[s.File].Get(s.Key);
+            if(s.Key is "hdr_tonemap" or "hdr_dither" && f[Source.Picture].Get(s.Key) is string hdrValue && hdrValue!="default")
+                v=s.Key=="hdr_tonemap"?hdrValue:hdrValue switch { "0.00" or "0"=>"0", "1.00" or "1"=>"1", _=>v };
             if(s.Key=="stream_budget" && (v is null or "default")) v=files[Source.Menu].Get(s.Key);
             if(s.Key=="perf_overlay" && v=="medium") v="1";
             if(s.Key=="sensitivity" && v=="1.0") v="1";
@@ -198,9 +262,14 @@ sealed partial class Configuration(string home,string? install=null)
                 !string.Equals(files[Source.Control].Get(pair.Key),pair.Value,StringComparison.OrdinalIgnoreCase)))v="custom";
             if(v=="default" || string.IsNullOrEmpty(v)) v=s.Initial;
             // Keep custom budgets made outside the launcher, even when not in the quick choices.
-            if(!s.Values.Contains(v) && !(s.Key.EndsWith("_budget") && Regex.IsMatch(v,"^[1-9][0-9]{0,6}$"))) v=s.Initial;
-            saved[s.Key]=draft[s.Key]=v;
+            if(!s.Values.Contains(v) && !(s.Key is "stream_budget" or "card_budget" && Regex.IsMatch(v,"^[1-9][0-9]{0,6}$"))) v=s.Initial;
+            saved[s.Key]=draft[s.Key]=SafeChoice(s.Key,v);
         }
+        ReadF2Profile();
+        if(draft["rt_directional_shadows"]=="medium" && draft["sun_alpha_shadows"]=="off")
+            saved["sun_alpha_shadows"]=draft["sun_alpha_shadows"]="alpha";
+        if(IsConsoleProfile(draft["lmb_profile"]))
+            saved["console"]=draft["console"]=draft["lmb_profile"]=="Series S"?"series-s":"series-x";
         // A change in the in-game menu takes precedence over an old quality label.
         if(draft["ray_tracing"]!="off" && !RayDetails.Select(key=>draft[key]).SequenceEqual(RayValues(draft["ray_tracing"])))
             saved["ray_tracing"]=draft["ray_tracing"]="on";
@@ -210,7 +279,8 @@ sealed partial class Configuration(string home,string? install=null)
     // the latest files, then reapply only the unsaved choices for the next launch.
     public void ReloadAfterGame() {
         if(External){InvalidateEngine(Runtime!);return;}
-        var edits=Catalog.All.Where(s=>Changed(s)||NeedsWrite(s)).ToDictionary(s=>s.Key,s=>draft[s.Key]);
+        var edits=Catalog.All.Where(s=>Changed(s) || profileValues.ContainsKey(s.Key) && NeedsWrite(s))
+            .ToDictionary(s=>s.Key,s=>draft[s.Key]);
         Load();
         if(edits.Remove("lmb_profile",out var profile))this["lmb_profile"]=profile;
         foreach(var (key,value) in edits)draft[key]=value;
@@ -223,12 +293,14 @@ sealed partial class Configuration(string home,string? install=null)
     }
 
     public void Save(bool launching=false){
-        if(Native!=null){SaveNative();return;}
+        if(Native!=null){SaveNative(launching);return;}
         SaveSettings(null);
     }
     void SaveSettings(Dictionary<string,string>? custom) {
         Verify();
         foreach(var file in files.Values.Distinct()) file.Read();
+        if(F2Overrides!=null)files[Source.Picture].RemoveKeys(
+            F2Options.Where(F2Overrides.ContainsKey).Select(k=>"u6_"+k).Append(F2ProfileKey));
         WriteLmbProfile(files[Source.Picture]);
         if(custom!=null) {
             var controls=files[Source.Control];
@@ -240,9 +312,10 @@ sealed partial class Configuration(string home,string? install=null)
             var v=this[s.Key];
             var key=s.Key;
             var ini=files[s.File];
-            // The engine's own default equals the launcher's for every picture option
-            // but the menu language, whose engine default follows Windows.
-            if (s.File is Source.Picture or Source.Extra && v==s.Initial && s.Key!="language") v="default";
+            // Store explicit values even when they match the UI initial choice.
+            // A title default can change across consoles and engine versions.
+            if(s.Key is "hdr_tonemap" or "hdr_dither")
+                files[Source.Picture].Set(s.Key,s.Key=="hdr_dither"?v+".00":v,"picture");
             // The engine takes `profile = classic|modern` only for a file whose bindings
             // already match it (gameinput `infer_profile`), else it calls the file Custom.
             // Clear the bindings as the F10 menu does: Classic is then applied, Modern is
@@ -254,6 +327,7 @@ sealed partial class Configuration(string home,string? install=null)
                     foreach(var (action,binding) in Gta5Bindings)ini.Set(action,binding);
                 }
             }
+            if(s.Key=="frame_rate" && ConsoleProfileSelected)files[Source.Picture].Set("frame_rate",v,"picture");
             if(s.Key=="stream_budget") files[Source.Menu].Set(s.Key,v=="default"?"":v);
             if(s.Key=="card_budget" && v=="default") v="";
             if(s.File is Source.Picture or Source.Extra) key=CanonicalPictureKey(key);
@@ -323,22 +397,26 @@ sealed partial class Configuration(string home,string? install=null)
         "input_veh_car_brake,input_veh_horn,input_veh_headlight_next,melee,confirm,cancel,pause,map").Split(',');
 
     public void Export(string path) {
-        var data=JsonSerializer.Serialize(draft,new JsonSerializerOptions{WriteIndented=true});
+        var data=JsonSerializer.Serialize(draft.Where(p=>!DlssBeta.Owns(p.Key)).ToDictionary(),new JsonSerializerOptions{WriteIndented=true});
         File.WriteAllText(path,data);
     }
     public void Import(string path) {
         var values=JsonSerializer.Deserialize<Dictionary<string,string>>(File.ReadAllText(path)) ?? throw new InvalidDataException(T("Empty profile.","Leeres Profil."));
-        if(values.Count==0 || values.Any(p=>!Catalog.Keys.TryGetValue(p.Key,out var s) || !s.Values.Contains(p.Value) && p.Value!=saved[p.Key]))
+        if(values.Count==0 || values.Any(p=>DlssBeta.Owns(p.Key) || !Catalog.Keys.TryGetValue(p.Key,out var s) || !s.Values.Contains(p.Value) && p.Value!=saved[p.Key]))
             throw new InvalidDataException(T("This profile contains unknown settings or values.","Dieses Profil enthält unbekannte Einstellungen oder Werte."));
         // Hydrate the preset before any explicit detail overrides, independent of JSON order.
         if(values.TryGetValue("lmb_profile",out var preset))this["lmb_profile"]=preset;
         if(values.TryGetValue("ray_tracing",out var level))this["ray_tracing"]=level;
-        foreach(var (k,v) in values) if(k is not ("ray_tracing" or "lmb_profile"))this[k]=v;
+        foreach(var (k,v) in values)
+            if(k is not ("ray_tracing" or "lmb_profile" or "internal_resolution"))this[k]=v;
+        // A stored absolute target wins regardless of JSON property order.
+        if(values.TryGetValue("internal_resolution",out var target))this["internal_resolution"]=target;
+        else if(values.ContainsKey("resolution"))this["internal_resolution"]="default";
     }
 
     public string? Problem(bool six=false,string? runner=null,string? gameFile=null) {
         if(!six && External)return RuntimeProblem();
-        if(!six && this["lmb_profile"]!="custom" && !File.Exists(PresetPath(this["lmb_profile"])))
+        if(!six && !ConsoleProfileSelected && this["lmb_profile"]!="custom" && !File.Exists(PresetPath(this["lmb_profile"])))
             return T("Missing profile","Fehlendes Profil")+" · "+this["lmb_profile"];
         if(!File.Exists(six?runner??Engine:Engine) || (!six && (!File.Exists(LmbScript) || !File.Exists(Path.Combine(LmbRoot,"U6.sha256")))))
             return LmbName(this["engine"])+T(" is incomplete."," ist unvollständig.");
@@ -365,7 +443,7 @@ sealed partial class Configuration(string home,string? install=null)
             p.Environment.Remove(k);
         void Set(string key,string v)=>p.Environment["LARP_"+key]=v;
         ApplyShaderHotfix(p.FileName,Set);
-        Set("U6_OVERLAY",this["perf_overlay"]);
+        Set("U6_OVERLAY",OverlaySize);
         Set("U6_LMB_HUD","off");
         Set("PERF_OVERLAY","0");
         Set("PANEL_CORNER",PanelCorner);
@@ -389,11 +467,32 @@ sealed partial class Configuration(string home,string? install=null)
         // The direct runner accepts integers from 1 to 1000.
         // Passing the LMB token "unlimited" silently restores the title's 30 FPS cap.
         Set("FRAME_RATE",this["frame_rate"]=="unlimited"?"1000":this["frame_rate"]);
+        if(six) {
+            // Session isolation. The single-player profile and RR opt-in
+            // must not change the renderer or expose profile writes in SixM.
+            Set("RR_FIDELITY","0");
+            Set("RR_FULL_RES","0");
+            Set("RR_RAW_REFLECTIONS","0");
+            Set("RR_RESPONSIVITY","0");
+            Set("RR_PHASE","0");
+            Set("RR_MIXED","0");
+            Set("U6_SESSION","multiplayer");
+            if(this["frame_generation"]=="off")StopFrameGeneration(Set);
+        }
+        ControllerPlan(Set);
         if(files[Source.Menu].Get("ds_triggers")==null && !Changed(Catalog.Keys["ds_triggers"])) Set("DS_TRIGGERS",this["ds_triggers"]);
-        if(this["hdr"]=="1"){ Set("HDR","1"); Set("HDR_PAPER_WHITE",this["paper_white"]); }
-        if(this["dlss_preset"]!="auto") Set("DLSS_PRESET",this["dlss_preset"]);
-        if(this["sun_alpha_shadows"]!="off") Set("SUN_ALPHA_SHADOWS",this["sun_alpha_shadows"]);
+        if(this["hdr"]=="1"){ Set("HDR","1"); Set("HDR_PAPER_WHITE",this["paper_white"]); Set("HDR_TONEMAP",this["hdr_tonemap"]); Set("HDR_DITHER",this["hdr_dither"]); }
+        if(this["sdr_dither"]=="off") Set("U6_SDR_DITHER","0");
+        Set("DLSS_PRESET",this["dlss_preset"]=="auto"?"0":this["dlss_preset"]);
+        if(this["rr_rt_blend"] is not ("auto" or "off")) Set("RR_RT_BLEND",this["rr_rt_blend"]);
+        if(this["ray_tracing"]!="off") Set("RT_ULTRA",this["rt_ultra"]);
+        if(this["sun_alpha_shadows"]!="off" && !(six && this["ray_tracing"]=="ultra"))
+            Set("SUN_ALPHA_SHADOWS",this["sun_alpha_shadows"]);
         if(this["mvfg_sharp"]=="off") Set("U6_MVFG_SHARP","0");
+        if(this["mvfg_hudless"]=="off") Set("U6_MVFG_HUDLESS","0");
+        if(this["frame_pacing"]=="smooth") Set("FRAME_PACING","smooth");
+        if(this["dark_edges"]=="off") Set("DARK_EDGES","0");
+        if(this["heat_haze"]=="off") Set("HEAT_HAZE","0");
         if(this["audio_fast"]=="0") Set("AUDIO_FAST","0");
         var args=p.ArgumentList;
         args.Add("run");args.Add(gameFile??Game);args.Add("--execute");
@@ -413,6 +512,7 @@ sealed partial class Configuration(string home,string? install=null)
 #endif
     public int LaunchHere() {
         var plan=PlayPlan();
+        using var stage=DlssSession.Prepare(plan,BetaFolder,RequireBeta());
         // The engine's output goes on to the caller's (a window app hands its own handles on to no
         // child): copied here, as "Play" copies it into its log.
         using var process=Process.Start(plan)??throw new IOException(T("The engine could not be started.","Die Engine konnte nicht gestartet werden."));
@@ -431,13 +531,19 @@ sealed partial class Configuration(string home,string? install=null)
         return plan;
     }
 
-    public async Task<int> Launch(Action started,string? session=null) {
+    public async Task<int> Launch(Action started,string? session=null,Func<bool>? cancelled=null) {
         if(Problem() is string issue) throw new IOException(issue);
         if(!External)Verify();
         string runtimeRoot=Runtime is {Kind:"fidelity"} e?Engines.FolderOf(e):Root;
         foreach(string name in new[]{"logs","cache","data"})Directory.CreateDirectory(Path.Combine(runtimeRoot,name));
         Save(true);
         var plan=session==null?PlayPlan():AnalysisPlan(session);
+        var beta=RequireBeta();
+        string folder=BetaFolder;
+        await using var stage=beta is {Staged:true}?await Task.Run(()=>DlssSession.Prepare(plan,folder,beta)):null;
+        if(cancelled?.Invoke()==true)return 0;
+        if(stage!=null && (CurrentBeta!=beta || Count!=0))
+            throw new IOException(T("Settings changed. Start again.","Einstellungen geändert. Bitte erneut starten."));
         using var output=new FileStream(Log,FileMode.Create,FileAccess.Write,FileShare.Read);
         using var errors=new FileStream(Log+".err",FileMode.Create,FileAccess.Write,FileShare.Read);
         using var process=Process.Start(plan)??throw new IOException(T("The engine could not be started.","Die Engine konnte nicht gestartet werden."));

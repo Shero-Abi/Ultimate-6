@@ -126,12 +126,15 @@ public partial class Shell
         bool busy=updateState is UpdateState.Checking or UpdateState.Downloading;
         bool canInstall=!OnlineVisible && !running && !prelaunchWarmup && !Installing;
 #if OFFLINE
-        const string label="Offline";
+        string label=Translate("Offline");
 #else
-        const string label="Launcher";
+        string label=Translate("Launcher");
 #endif
         UpdateTitle.Text=launcherOffers.Length>0?label+" "+launcherOffers[0].Release.Version:
-            engineOffers.Length>0?"U6 Engine "+engineOffers[0].Info.Version:$"{label} {LauncherRelease.Installed.ToString(3)}";
+            engineOffers.Length>0?Translate("U6 Engine")+" "+engineOffers[0].Info.Version:
+            $"{label} {LauncherRelease.Display.Replace("-beta."," β")}";
+        UpdateTitle.FontSize=UpdateTitle.Text.Contains('β')?11:13;
+        UpdateTitle.ToolTip=LauncherRelease.Display;
         UpdateStatus.Text=updateState switch {
             UpdateState.Checking=>T("Checking…","Prüfe Updates…"),
             UpdateState.Available=>T("Review update","Update ansehen"),
@@ -163,9 +166,9 @@ public partial class Shell
         bool launcher=launcherOffers.Length>0;
         var sources=launcher?launcherOffers.Select(o=>o.Source?.Authority??T("Local Updates folder","Lokaler Updates-Ordner")):
             engineOffers.Select(o=>o.Folder.Authority);
-        string current=launcher?LauncherRelease.Installed.ToString(3):U6Version()??"–";
+        string current=launcher?LauncherRelease.Display:U6Version()??"–";
         string version=launcher?launcherOffers[0].Release.Version:engineOffers[0].Info.Version;
-        return (launcher?"Launcher":"Ultimate 6 Engine")+$"   {current} → {version}\n"+
+        return Translate(launcher?"Launcher":"Ultimate 6 Engine")+$"   {current} → {version}\n"+
             T("Source","Quelle")+" · "+string.Join(" / ",sources.Distinct())+"\n\n"+
             T("The manifest signature is valid. The download will be checked against its SHA-256 hash.",
               "Die Signatur der Versionsdatei ist gültig. Der Download wird anhand der SHA-256-Prüfsumme geprüft.")+"\n\n"+

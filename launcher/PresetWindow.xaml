@@ -11,7 +11,7 @@
     <StackPanel>
       <Grid>
         <StackPanel Orientation="Horizontal">
-          <TextBlock Text="Presets" Style="{StaticResource Heading}" FontSize="36"/>
+          <TextBlock x:Name="PresetHeading" Text="Presets" Style="{StaticResource Heading}" FontSize="36"/>
           <Grid Margin="18,0,0,0" VerticalAlignment="Center">
             <Border Background="{StaticResource Pink}"><Border.RenderTransform><SkewTransform AngleX="-10"/></Border.RenderTransform></Border>
             <TextBlock x:Name="Brand" Text="Ultimate 6" Margin="9,2,12,2" Style="{StaticResource Heading}" FontSize="17" Foreground="{StaticResource SelectionInk}"/>

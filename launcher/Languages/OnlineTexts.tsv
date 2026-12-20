@@ -1,0 +1,569 @@
+(lines left out: they could not be cleaned)	(se omitieron líneas porque no se pudieron eliminar los datos sensibles)	(lignes omises, car les données sensibles n’ont pas pu être supprimées)
+. Use Preview to review the report before sending.	. Usa Vista previa para revisar el informe antes de enviarlo.	. Cliquez sur Aperçu pour vérifier le rapport avant de l’envoyer.
+A compatible x64 U6 runner (.exe) on a local drive	Un ejecutable de U6 x64 compatible (.exe) en una unidad local	Un exécutable U6 x64 compatible (.exe) sur un disque local
+A moderator and a message are required.	Para publicar un anuncio, debes ser moderador y escribir un mensaje.	Pour faire une annonce, vous devez être modérateur et saisir un message.
+A selected file is missing or was changed. Start blocked. Choose it again or use the installed files.	Falta uno de los archivos seleccionados o se ha modificado. Inicio bloqueado. Vuelve a elegirlo o usa los archivos instalados.	Un fichier sélectionné est introuvable ou a été modifié. Lancement bloqué. Sélectionnez-le à nouveau ou utilisez les fichiers installés.
+A separate game_scarlett_master.exe on a local drive	Un archivo game_scarlett_master.exe aparte en una unidad local	Un fichier game_scarlett_master.exe distinct sur un disque local
+Accept	Aceptar	Accepter
+Add a description so players know what to expect.	Añade una descripción para que los jugadores sepan qué esperar.	Ajoutez une description pour que les joueurs sachent à quoi s’attendre.
+Adjust reactions and ragdoll physics in the VISE script menu. F1 may also toggle the U6 overlay.	Ajusta reacciones y físicas de muñeco en el menú de scripts VISE. F1 también puede alternar el panel U6.	Réglez les réactions et la physique des corps dans le menu des scripts VISE. F1 peut aussi changer le panneau U6.
+All	Todos	Tous
+All saved hosts, including offline ones. Only their server IDs are stored.	Todos los servidores guardados, incluidos los que no están en línea. Solo se guardan sus ID.	Tous les serveurs enregistrés, même hors ligne. Seuls leurs identifiants sont conservés.
+Allow a public server address	Permitir una dirección de servidor pública	Autoriser une adresse de serveur publique
+Also install	Instalar también	Installer également
+Also sent:	También se envían:	Autres données envoyées :
+An import already exists. Open it or choose another package.	Ya hay una importación. Ábrela o elige otro paquete.	Un import existe déjà. Ouvrez-le ou choisissez un autre paquet.
+Another mod owns	Otro mod ya gestiona	Un autre mod gère déjà
+At most 20 setups. Remove one first.	El límite es de 20 configuraciones. Elimina una primero.	Vous pouvez enregistrer 20 configurations au maximum. Supprimez-en une d’abord.
+Attach logs (without user name, folders and addresses)	Adjuntar registros (sin nombre de usuario, carpetas ni direcciones)	Joindre les journaux (sans nom d’utilisateur, dossiers ni adresses)
+Autojoin is disabled in this SixM profile.	La conexión automática está desactivada en este perfil de SixM.	La connexion automatique est désactivée dans ce profil SixM.
+Autojoin queued · waiting for the game world	Conexión automática en cola · Esperando a que se cargue el mundo	Connexion automatique prévue · En attente du chargement du monde
+Available	Disponibles	Disponibles
+Back	Atrás	Retour
+Back up and reset	Crear copia de seguridad y restablecer	Sauvegarder et réinitialiser
+Backup failed. Original protected.	No se pudo crear la copia de seguridad. El original sigue protegido.	Échec de la sauvegarde. L’original reste protégé.
+Backup saved ·	Copia de seguridad guardada ·	Sauvegarde créée ·
+Beside u6.exe (U6 engine)	Junto a u6.exe (motor de U6)	À côté de u6.exe (moteur U6)
+Block	Bloquear	Bloquer
+Blocked	Bloqueado	Bloqué
+Blocked address:	Dirección bloqueada ·	Adresse bloquée ·
+Buy and furnish homes. Look for the H on the in-game phone in free roam. Back up your saves first.	Compra y amuebla viviendas. Busca la H en el teléfono del juego en modo libre. Antes, haz una copia de tus partidas.	Achetez et meublez des logements. Cherchez le H sur le téléphone du jeu en mode libre. Faites d’abord une copie de vos sauvegardes.
+Cancelled	Cancelado	Annulé
+Cannot restore server saves. Check the last resources folder and store.json.	No se pueden restaurar las partidas guardadas del servidor. Comprueba la última carpeta de recursos y store.json.	Impossible de restaurer les sauvegardes du serveur. Vérifiez le dernier dossier de ressources et store.json.
+Cannot restore. Name in use or list full.	No se puede restaurar. El nombre ya está en uso o la lista está llena.	Restauration impossible. Le nom est déjà utilisé ou la liste est pleine.
+Cannot verify the UDP port owner.	No se puede comprobar qué proceso usa el puerto UDP.	Impossible de vérifier quel processus utilise le port UDP.
+Certificate verified · This server has no ping test.	Certificado verificado · Este servidor no ofrece pruebas de ping.	Certificat vérifié · Ce serveur ne propose pas de test de ping.
+Changed files were kept:	Se han conservado los archivos modificados:	Fichiers modifiés conservés :
+Character	Personaje	Personnage
+Character name	Nombre del personaje	Nom du personnage
+Chat	Chat	Discussion
+Chat favorites could not be read. The original file is protected.	No se pudieron leer los favoritos del chat. El archivo original está protegido.	Impossible de lire les favoris du chat. Le fichier d’origine est protégé.
+Chat lobby	Sala de chat	Salon de discussion
+Check	Verificación	Vérification
+Check IPv4, port, fingerprint and public address permission.	Comprueba la IPv4, el puerto, la huella digital y el permiso para usar direcciones públicas.	Vérifiez l’adresse IPv4, le port, l’empreinte numérique et l’autorisation d’utiliser une adresse publique.
+Check certificate and measure ping	Verificar el certificado y medir el ping	Vérifier le certificat et mesurer le ping
+Check connection, port and local files.	Comprueba la conexión, el puerto y los archivos locales.	Vérifiez la connexion, le port et les fichiers locaux.
+Check game and invitation	Comprobar el juego y la invitación	Vérifier le jeu et l’invitation
+Check host and port.	Comprueba el host y el puerto.	Vérifiez l’hôte et le port.
+Check invitation, port, fingerprint and public address permission.	Comprueba la invitación, el puerto, la huella digital y el permiso para usar direcciones públicas.	Vérifiez l’invitation, le port, l’empreinte numérique et l’autorisation d’utiliser une adresse publique.
+Check name, invitation, port and limit.	Comprueba el nombre, la invitación, el puerto y el límite de jugadores.	Vérifiez le nom, l’invitation, le port et la limite de joueurs.
+Check nickname, friend ID or invitation code. Avoid IP addresses in names.	Comprueba el apodo, el ID de amigo o el código de invitación. Evita las direcciones IP en los nombres.	Vérifiez le pseudo, l’identifiant d’ami ou le code d’invitation. Évitez les adresses IP dans les noms.
+Check package and hashes	Verificar el paquete y los hashes	Vérifier le paquet et les empreintes
+Check server	Comprobar servidor	Vérifier le serveur
+Check the U6 UDP rule in the router. Removal was not confirmed.	Comprueba la regla UDP de U6 en el router. No se ha confirmado su eliminación.	Vérifiez la règle UDP d’U6 sur le routeur. Sa suppression n’a pas été confirmée.
+Check the U6 engine and game-dir.txt in the Ultimate 6 folder.	Comprueba el motor de U6 y game-dir.txt en la carpeta de Ultimate 6.	Vérifiez le moteur U6 et game-dir.txt dans le dossier Ultimate 6.
+Check tunnel and server certificate	Comprobar el túnel y el certificado del servidor	Vérifier le tunnel et le certificat du serveur
+Check your device key or invitation.	Comprueba la clave de tu dispositivo o la invitación.	Vérifiez la clé de votre appareil ou l’invitation.
+Check your player name.	Comprueba tu nombre de jugador.	Vérifiez votre nom de joueur.
+Checking SixM, game runtime and invitation …	Comprobando SixM, el entorno de ejecución del juego y la invitación…	Vérification de SixM, de l’environnement d’exécution du jeu et de l’invitation…
+Checking and importing p11.196 …	Verificando e importando p11.196…	Vérification et importation de p11.196…
+Checking and installing…	Verificando e instalando…	Vérification et installation…
+Checking file and SHA-256 …	Verificando el archivo y su hash SHA-256…	Vérification du fichier et de son empreinte SHA-256…
+Checking p11.196 …	Verificando p11.196…	Vérification de p11.196…
+Choose a compatible U6 runner for SixM by Ultimate 6	Elige un ejecutable de U6 compatible con SixM by Ultimate 6	Choisissez un exécutable U6 compatible avec SixM by Ultimate 6
+Choose a file on a local drive, without a network path, link or junction.	Elige un archivo en una unidad local, sin rutas de red, enlaces ni puntos de unión.	Choisissez un fichier sur un disque local, sans chemin réseau, lien ni jonction.
+Choose a nickname to find public servers and join your friends.	Elige un apodo para encontrar servidores públicos y unirte a tus amigos.	Choisissez un pseudo pour trouver des serveurs publics et rejoindre vos amis.
+Choose a private code	Elige un código privado	Choisissez un code privé
+Choose a runner .exe, and for the game a file named game_scarlett_master.exe.	Elige un archivo .exe para ejecutar U6 y un archivo llamado game_scarlett_master.exe para el juego.	Choisissez un fichier .exe pour exécuter U6 et un fichier nommé game_scarlett_master.exe pour le jeu.
+Choose a server name	Elige un nombre para el servidor	Choisissez un nom de serveur
+Choose game file	Elegir archivo del juego	Choisir le fichier du jeu
+Choose game_scarlett_master.exe for SixM by Ultimate 6	Elige game_scarlett_master.exe para SixM by Ultimate 6	Choisissez game_scarlett_master.exe pour SixM by Ultimate 6
+Choose runner	Elegir ejecutable	Choisir l’exécutable
+Clear favorites	Vaciar favoritos	Vider les favoris
+Clipboard busy. Press Ctrl+C to copy.	Portapapeles ocupado. Pulsa Ctrl+C para copiar.	Presse-papiers occupé. Appuyez sur Ctrl+C pour copier.
+Clipboard busy. Try again.	Portapapeles ocupado. Vuelve a intentarlo.	Presse-papiers occupé. Réessayez.
+Clipboard unavailable.	Portapapeles no disponible.	Presse-papiers indisponible.
+Clipboard unavailable. Try Ctrl+V.	Portapapeles no disponible. Prueba con Ctrl+V.	Presse-papiers indisponible. Essayez Ctrl+V.
+Code from the host	Código del anfitrión	Code fourni par l’hôte
+Companion	Aplicación auxiliar	Application compagnon
+Compare the fingerprint with the host before joining.	Compara la huella digital con la del anfitrión antes de unirte.	Comparez l’empreinte numérique avec celle fournie par l’hôte avant de rejoindre la session.
+Confirm exit in U6 if prompted.	Si U6 te lo pide, confirma que quieres salir.	Si U6 vous le demande, confirmez que vous souhaitez quitter le jeu.
+Conflict	Conflicto	Conflit
+Conflict:	Conflicto:	Conflit :
+Connect	Conectar	Se connecter
+Connecting · checking the server certificate	Conectando · Verificando el certificado del servidor	Connexion · Vérification du certificat du serveur
+Connecting …	Conectando…	Connexion…
+Connection	Conexión	Connexion
+Contact for questions (optional, e.g. Discord name)	Contacto para consultas (opcional, por ejemplo, tu nombre en Discord)	Contact pour toute question (facultatif, par exemple votre pseudo Discord)
+Contacts this server without joining. The host can see your IP address.	Contacta con el servidor sin unirte. El anfitrión puede ver tu dirección IP.	Contacte ce serveur sans le rejoindre. L’hôte peut voir votre adresse IP.
+Copied	Copiado	Copié
+Copied · only valid on this PC.	Copiada · Solo válida en este PC.	Copiée · Valable uniquement sur ce PC.
+Copied · paste the full line under Join.	Copiada · Pega la línea completa en Unirse.	Copiée · Collez la ligne entière dans Rejoindre.
+Copied. Paste into the SixM console with F9.	Copiado. Abre la consola de SixM con F9 y pega el comando.	Commande copiée. Ouvrez la console SixM avec F9 et collez-y la commande.
+Copy F9 command	Copiar comando de F9	Copier la commande F9
+Copy cancelled. Copy the current invitation again.	Copia cancelada. Vuelve a copiar la invitación actual.	Copie annulée. Copiez à nouveau l’invitation actuelle.
+Copy invitation	Copiar invitación	Copier l’invitation
+Copy my ID	Copiar mi ID	Copier mon identifiant
+Copy number	Copiar número	Copier le numéro
+Copy one complete invitation first.	Copia primero una invitación completa.	Copiez d’abord une invitation complète.
+Could not remove local history.	No se pudo eliminar el historial local.	Impossible de supprimer l’historique local.
+Could not remove the saved selection.	No se pudo eliminar la selección guardada.	Impossible de supprimer la sélection enregistrée.
+Could not save favorites.	No se pudieron guardar los favoritos.	Impossible d’enregistrer les favoris.
+Could not save local profile.	No se pudo guardar el perfil local.	Impossible d’enregistrer le profil local.
+Could not save server history.	No se pudo guardar el historial de servidores.	Impossible d’enregistrer l’historique des serveurs.
+Could not save setups. Check the online data folder.	No se pudieron guardar las configuraciones. Revisa la carpeta de datos del modo en línea.	Impossible d’enregistrer les configurations. Vérifiez le dossier de données du mode en ligne.
+Could not update saved files. A previous selection may return next time.	No se pudo actualizar la selección guardada. Es posible que la próxima vez se recupere una selección anterior.	Impossible de mettre à jour la sélection enregistrée. Une sélection antérieure pourrait réapparaître au prochain lancement.
+Could not update your local sign-in.	No se pudieron actualizar tus datos de inicio de sesión locales.	Impossible de mettre à jour vos données de connexion locales.
+Crash	Cierre inesperado	Plantage
+Create a lobby anyone can find and join.	Crea una sala que todos puedan encontrar y a la que puedan unirse.	Créez un salon que tout le monde pourra trouver et rejoindre.
+Creator	Autor	Auteur
+Creator profile	Perfil del autor	Profil de l’auteur
+Decline	Rechazar	Refuser
+Default player name	Nombre de jugador predeterminado	Nom de joueur par défaut
+Delete profile	Eliminar perfil	Supprimer le profil
+Delete this profile, friendships and requests permanently? Local contacts stay. This profile’s saved servers and history on this PC will be removed.	¿Eliminar para siempre este perfil, las amistades y las solicitudes? Conservarás tus contactos locales. Se borrarán de este PC los servidores guardados y el historial de este perfil.	Supprimer définitivement ce profil, ses liens d’amitié et ses demandes ? Vos contacts locaux seront conservés. Les serveurs enregistrés et l’historique de ce profil seront supprimés de ce PC.
+Dependency changed. Refresh the library.	Ha cambiado una dependencia. Actualiza la biblioteca.	Une dépendance a changé. Actualisez la bibliothèque.
+Description	Descripción	Description
+Description · optional · visible in listings	Descripción · Opcional · Visible en las listas	Description · Facultative · Visible dans les listes
+Details	Detalles	Détails
+Direct connect	Conexión directa	Connexion directe
+Direct connection	Conexión directa	Connexion directe
+Direct route outside private LAN ranges. Allow the address below only if you know this network. Not available for public listings.	Conexión directa fuera de los rangos de direcciones privadas de la red local. Autoriza la dirección de abajo solo si conoces esta red. No se admite en la lista pública.	Connexion directe hors des plages d’adresses privées du réseau local. N’autorisez l’adresse ci-dessous que si vous connaissez ce réseau. Cette connexion ne peut pas figurer dans la liste publique.
+Direct to the developer · No account needed	Directo al desarrollador · Sin necesidad de cuenta	Envoi direct au développeur · Aucun compte requis
+Directory operation failed	Error en la operación del directorio	Échec de l’opération sur l’annuaire
+Directory response too large.	La respuesta del directorio es demasiado grande.	La réponse de l’annuaire est trop volumineuse.
+Directory unavailable	Directorio no disponible	Annuaire indisponible
+Directory unavailable. Direct invitations still work.	Directorio no disponible. Las invitaciones directas siguen funcionando.	Annuaire indisponible. Les invitations directes fonctionnent toujours.
+Disconnect & quit U6	Desconectar y salir de U6	Se déconnecter et quitter U6
+Disconnected	Desconectado	Déconnecté
+Download too large	Descarga demasiado grande	Téléchargement trop volumineux
+Duplicate archive path:	Ruta duplicada en el archivo ·	Chemin en double dans l’archive ·
+Duplicate target:	Destino duplicado ·	Destination en double ·
+Edit outfits and appearance in free roam with F5. Includes the editor plugin and its data. Optional creation tools are separate.	Edita la ropa y el aspecto en modo libre con F5. Incluye el complemento del editor y sus datos. Las herramientas de creación opcionales van aparte.	Modifiez les tenues et l’apparence en mode libre avec F5. Inclut l’extension d’édition et ses données. Les outils de création facultatifs sont séparés.
+Enable TLS for remote hosts.	Activa TLS para los hosts remotos.	Activez TLS pour les hôtes distants.
+Enable online	Activar modo en línea	Activer le mode en ligne
+Enable your device profile in Settings to use a code.	Para usar un código, activa el perfil de tu dispositivo en Ajustes.	Pour utiliser un code, activez le profil de votre appareil dans Paramètres.
+Enable your online profile to list a lobby for all players.	Activa tu perfil en línea para que todos los jugadores puedan encontrar tu sala.	Activez votre profil en ligne pour que tous les joueurs puissent trouver votre salon.
+Engine mods folder	Carpeta de mods del motor	Dossier des mods du moteur
+Enough reports have arrived from this connection today. Thank you, please try again tomorrow.	Ya se ha alcanzado el límite de informes de hoy para esta conexión. Gracias por tu ayuda. Vuelve a intentarlo mañana.	Le nombre maximal de rapports pour cette connexion a été atteint aujourd’hui. Merci pour votre aide. Réessayez demain.
+Enter a host name or IP without a port.	Introduce un nombre de host o una IP sin el puerto.	Saisissez un nom d’hôte ou une adresse IP sans le port.
+Enter a nickname and enable your profile again.	Introduce un apodo y vuelve a activar tu perfil.	Saisissez un pseudo et réactivez votre profil.
+Enter the public IPv4:port of a tunnel already forwarding UDP to this server. The test contacts that endpoint. Only the tunnel address goes in this invitation.	Introduce la dirección pública IPv4:puerto de un túnel que ya reenvíe tráfico UDP a este servidor. La prueba contactará con esa dirección. La invitación solo incluirá la dirección del túnel.	Saisissez l’adresse publique IPv4:port d’un tunnel qui redirige déjà le trafic UDP vers ce serveur. Le test contactera cette adresse. Seule l’adresse du tunnel figurera dans l’invitation.
+Enter your player name to join.	Introduce tu nombre de jugador para unirte.	Saisissez votre nom de joueur pour rejoindre la session.
+F3  ·  Players and ping on U6 hosts\nF9  ·  Session controls	F3  ·  Jugadores y ping en servidores U6\nF9  ·  Controles de la sesión	F3  ·  Joueurs et ping sur les serveurs U6\nF9  ·  Commandes de session
+F3 · Players and ping on U6 hosts     /     F9 → disconnect to leave the session	F3 · Jugadores y ping en servidores U6     /     F9 → disconnect para salir de la sesión	F3 · Joueurs et ping sur les serveurs U6     /     F9 → disconnect pour quitter la session
+Favorites	Favoritos	Favoris
+Favorites full.	La lista de favoritos está llena.	La liste des favoris est pleine.
+Fidelity by 808squigg. Includes the required LarpCity 1.3.0 base. F9 changes the overlay. F10 opens settings. The first runs can stutter as shaders compile.	Fidelity de 808squigg incluye la base LarpCity 1.3.0 necesaria. F9 cambia el panel y F10 abre los ajustes. Las primeras partidas pueden sufrir tirones mientras se compilan los sombreadores.	Fidelity de 808squigg inclut la base LarpCity 1.3.0 requise. F9 change le panneau et F10 ouvre les paramètres. De brèves saccades sont possibles au début pendant la compilation des shaders.
+Filter servers	Filtrar servidores	Filtrer les serveurs
+Find a friend	Buscar a un amigo	Rechercher un ami
+Finding servers	Buscando servidores	Recherche de serveurs
+Fingerprint changed. Compare the full value with the host.	La huella digital ha cambiado. Compara el valor completo con el que te dé el anfitrión.	L’empreinte numérique a changé. Comparez sa valeur complète avec celle fournie par l’hôte.
+Finish the current session first.	Finaliza primero la sesión actual.	Terminez d’abord la session en cours.
+First blocks	Primeros bloqueos	Premiers blocages
+First page	Primera página	Première page
+For another PC, ask the host for a LAN invitation.	Para usar otro PC, pide al anfitrión una invitación LAN.	Pour utiliser un autre PC, demandez une invitation LAN à l’hôte.
+For guests, stop the server, choose a LAN address and restart.	Para recibir invitados, detén el servidor, elige una dirección LAN y reinícialo.	Pour accueillir des invités, arrêtez le serveur, choisissez une adresse LAN et redémarrez-le.
+Friend	Amigo	Ami
+Friend ID	ID de amigo	Identifiant d’ami
+Friend ID copied	ID de amigo copiado	Identifiant d’ami copié
+Friends	Amigos	Amis
+Friends hosting	Amigos con servidor	Amis qui hébergent une partie
+Game running. You can browse servers now and join after quitting.	El juego está en marcha. Puedes consultar los servidores y unirte cuando cierres el juego.	Le jeu est en cours. Vous pouvez parcourir les serveurs et en rejoindre un après avoir quitté le jeu.
+Gameplay	Jugabilidad	Jouabilité
+GitHub is not reachable right now.	GitHub no está disponible en este momento.	GitHub est momentanément inaccessible.
+GitHub not reachable	GitHub no está disponible	GitHub inaccessible
+GitHub rate limit reached, try again later	Se alcanzó el límite de GitHub. Inténtalo más tarde.	Limite de requêtes GitHub atteinte. Réessayez plus tard.
+Have an invitation? Join your host directly.	¿Tienes una invitación? Únete directamente a la sesión del anfitrión.	Vous avez une invitation ? Rejoignez directement votre hôte.
+Host	Alojar	Héberger
+Host a lobby	Alojar una sala	Héberger un salon
+Host a server	Alojar un servidor	Héberger un serveur
+Host on this PC · loopback only	Alojar en este PC · Solo acceso local	Héberger sur ce PC · Accès local uniquement
+Hosted by	Anfitrión:	Hôte :
+I trust this host and its scripts.	Confío en este anfitrión y en sus scripts.	Je fais confiance à cet hôte et à ses scripts.
+IP address or host	Dirección IP o nombre de host	Adresse IP ou nom d’hôte
+Import files	Importar archivos	Importer les fichiers
+Import sixm_host.dll, sixm.dll and sixm-server.exe together or select the prepared package folder.	Importa juntos sixm_host.dll, sixm.dll y sixm-server.exe o selecciona la carpeta del paquete preparado.	Importez ensemble sixm_host.dll, sixm.dll et sixm-server.exe ou sélectionnez le dossier du paquet déjà préparé.
+Imported	Importado	Importé
+In game	En el juego	En jeu
+Included in the installation after confirmation.	Se instalará también cuando lo confirmes.	Sera également installé après confirmation.
+Incompatible invitation. Use p11.196, protocol 11, build 191.	Invitación incompatible. Usa p11.196, protocolo 11, compilación 191.	Invitation incompatible. Utilisez p11.196, protocole 11, version 191.
+Incompatible protocol version.	Versión de protocolo incompatible.	Version du protocole incompatible.
+Incomplete archive entry:	Archivo comprimido incompleto ·	Entrée d’archive incomplète ·
+Info	Información	Infos
+Install a mod from the library, or place a .dll or .asi plugin in the mods folder.	Instala un mod desde la biblioteca o coloca un complemento .dll o .asi en la carpeta mods.	Installez un mod depuis la bibliothèque ou placez une extension .dll ou .asi dans le dossier mods.
+Install {0} {1} by {2}?	¿Instalar {0} {1} de {2}?	Installer {0} {1} de {2} ?
+Installed U6 engine and game folder from game-dir.txt	Motor de U6 instalado y carpeta del juego indicada en game-dir.txt	Moteur U6 installé et dossier du jeu indiqué dans game-dir.txt
+Installed mods	Mods instalados	Mods installés
+Installing…	Instalando…	Installation…
+Installs into	Destino de instalación	Dossier d’installation
+Internet invitation. Allow the public address below, then check the fingerprint.	Invitación por Internet. Autoriza la dirección pública de abajo y comprueba la huella digital.	Invitation par Internet. Autorisez l’adresse publique ci-dessous, puis vérifiez l’empreinte numérique.
+Into:	Destino:	Destination :
+Invalid backup	Copia de seguridad no válida	Sauvegarde non valide
+Invalid code.	Código no válido.	Code non valide.
+Invalid record path:	Ruta de registro no válida ·	Chemin du registre non valide ·
+Invalid setup.	Configuración no válida.	Configuration non valide.
+Invitation	Invitación	Invitation
+Invitation code	Código de invitación	Code d’invitation
+Invitation expired. Stop the server and select the address again.	La invitación ha caducado. Detén el servidor y vuelve a elegir la dirección.	L’invitation a expiré. Arrêtez le serveur et sélectionnez à nouveau l’adresse.
+Invitation rejected.	Invitación rechazada.	Invitation refusée.
+Invitation unavailable · restart the server	Invitación no disponible · Reinicia el servidor	Invitation indisponible · Redémarrez le serveur
+It runs with your Windows rights. Choose only files you trust. Single player keeps the installed U6 engine and its saves.	El archivo se ejecutará con tus permisos de Windows. Elige solo archivos de confianza. El modo para un jugador conserva el motor de U6 instalado y sus partidas guardadas.	Ce fichier s’exécutera avec vos droits Windows. Ne choisissez que des fichiers de confiance. Le mode solo conserve le moteur U6 installé et ses sauvegardes.
+Join	Unirse	Rejoindre
+Join a text lobby with the host’s code. Saved addresses never include the code. Outside this PC, enable TLS.	Únete a una sala de chat con el código del anfitrión. Las direcciones guardadas nunca incluyen el código. Activa TLS para conectarte fuera de este PC.	Rejoignez un salon de discussion avec le code de l’hôte. Les adresses enregistrées ne contiennent jamais le code. Activez TLS pour les connexions en dehors de ce PC.
+Join lobby	Unirse a la sala	Rejoindre le salon
+Keep runner and game file outside the online data and any SixM package folder.	Guarda el ejecutable de U6 y el archivo del juego fuera de los datos del modo en línea y de cualquier carpeta de paquetes de SixM.	Conservez l’exécutable U6 et le fichier du jeu en dehors des données du mode en ligne et de tout dossier de paquet SixM.
+Keep the original as a backup and start a new favorites list?	¿Conservar el original como copia de seguridad y crear una nueva lista de favoritos?	Conserver l’original comme sauvegarde et créer une nouvelle liste de favoris ?
+LAN address restored. Check the game connection in F9.	Dirección LAN recuperada. Comprueba la conexión del juego con F9.	Adresse LAN rétablie. Vérifiez la connexion au jeu avec F9.
+LAN invitation	Invitación LAN	Invitation LAN
+LAN lost. Waiting for the same address. Restart if it changed.	Se ha perdido la conexión LAN. Esperando la misma dirección. Si ha cambiado, reinicia el servidor.	Connexion LAN perdue. En attente de la même adresse. Si elle a changé, redémarrez le serveur.
+LARP_NO_MODS=1 disables mods.	LARP_NO_MODS=1 desactiva los mods.	LARP_NO_MODS=1 désactive les mods.
+Last known data	Últimos datos conocidos	Dernières données connues
+Leave lobby	Salir de la sala	Quitter le salon
+Library	Biblioteca	Bibliothèque
+Limit reached. Retry later. Registration limits may last until tomorrow.	Límite alcanzado. Vuelve a intentarlo más tarde. Los límites de registro pueden durar hasta mañana.	Limite atteinte. Réessayez plus tard. Les limites d’inscription peuvent rester en vigueur jusqu’à demain.
+Limit · 1–32	Límite · 1–32	Limite · 1–32
+List the public lobby	Publicar la sala en la lista	Répertorier le salon public
+Listed in the server browser.	Visible en la lista de servidores.	Visible dans la liste des serveurs.
+Load {0}	Cargar {0}	Charger {0}
+Loaded	Cargada	Chargée
+Loader	Cargador	Chargeur
+Loader files changed. Reinstall	Los archivos del cargador han cambiado. Vuelve a instalar	Les fichiers du chargeur ont changé. Réinstallez
+Loading from GitHub…	Cargando desde GitHub…	Chargement depuis GitHub…
+Loading your friends and active sessions.	Cargando tus amigos y las sesiones activas.	Chargement de vos amis et des sessions actives.
+Loading…	Cargando…	Chargement…
+Lobby	Sala	Salon
+Lobby name	Nombre de la sala	Nom du salon
+Local contacts	Contactos locales	Contacts locaux
+Local contacts stay here. Online friends see your online name and shared sessions. Direct connections reveal your network address to the other player.	Los contactos locales se quedan en este PC. Tus amigos en línea ven tu nombre en línea y las sesiones que compartes. En las conexiones directas, el otro jugador ve tu dirección de red.	Vos contacts locaux restent sur ce PC. Vos amis en ligne voient votre pseudo en ligne et les sessions que vous partagez. En connexion directe, l’autre joueur voit votre adresse réseau.
+Local profile	Perfil local	Profil local
+Local sixm_host.dll, sixm.dll and sixm-server.exe	Archivos locales sixm_host.dll, sixm.dll y sixm-server.exe	Fichiers locaux sixm_host.dll, sixm.dll et sixm-server.exe
+Logs (packed when sent):	Registros (se comprimen al enviarlos):	Journaux (compressés à l’envoi) :
+Manage local favorites	Gestionar favoritos locales	Gérer les favoris locaux
+Max players	Máximo de jugadores	Nombre maximal de joueurs
+Max players  ·  2–32	Máximo de jugadores  ·  2–32	Nombre maximal de joueurs  ·  2–32
+Max players: 2–32.	Máximo de jugadores: de 2 a 32.	Nombre maximal de joueurs : de 2 à 32.
+Message the lobby	Enviar un mensaje a la sala	Envoyer un message au salon
+Minimum 10 characters	Mínimo 10 caracteres	10 caractères minimum
+Missing SixM package or files. Select U6-SixM-p11.196.	Falta el paquete de SixM o alguno de sus archivos. Selecciona U6-SixM-p11.196.	Le paquet SixM ou certains fichiers sont introuvables. Sélectionnez U6-SixM-p11.196.
+Mods appear here with their description, creator and version.	Aquí verás los mods con su descripción, autor y versión.	Les mods apparaîtront ici avec leur description, leur auteur et leur version.
+Mods run third-party code in the game. Back up your saves.	Los mods ejecutan código de terceros en el juego. Haz una copia de seguridad de tus partidas.	Les mods exécutent du code tiers dans le jeu. Faites une copie de vos sauvegardes.
+More blocks	Más bloqueos	Plus de blocages
+More servers	Más servidores	Plus de serveurs
+Move the modified archive before installing.	Mueve el archivo comprimido modificado antes de instalar.	Déplacez l’archive modifiée avant l’installation.
+My friends	Mis amigos	Mes amis
+My server setups	Mis configuraciones de servidor	Mes configurations de serveur
+Names saved on this PC. Use a friend ID to connect.	Nombres guardados en este PC. Usa un ID de amigo para conectarte.	Noms enregistrés sur ce PC. Utilisez un identifiant d’ami pour vous connecter.
+New invitation · at least 12 characters	Nueva invitación · Mínimo 12 caracteres	Nouvelle invitation · 12 caractères minimum
+No SixM confirmation yet. Check F9.	SixM aún no ha confirmado la conexión. Comprueba la consola con F9.	SixM n’a pas encore confirmé la connexion. Consultez la console avec F9.
+No active IPv4 connection. Check your connection and start the lobby again.	No hay ninguna conexión IPv4 activa. Comprueba tu conexión y vuelve a abrir la sala.	Aucune connexion IPv4 active. Vérifiez votre connexion et rouvrez le salon.
+No connection	Sin conexión	Aucune connexion
+No contact list available.	No hay una lista de contactos disponible.	Aucune liste de contacts disponible.
+No favorites on this page.	No hay favoritos en esta página.	Aucun favori sur cette page.
+No friends or requests yet.	Aún no tienes amigos ni solicitudes.	Vous n’avez pas encore d’amis ni de demandes.
+No friends sharing a session.	Ningún amigo comparte una sesión.	Aucun ami ne partage de session.
+No import	No importado	Non importé
+No matches on this page.	Sin resultados en esta página.	Aucun résultat sur cette page.
+No matches. Try another name.	Sin resultados. Prueba con otro nombre.	Aucun résultat. Essayez un autre nom.
+No matching Windows download in release	No hay una descarga compatible con Windows en la versión	Aucun téléchargement Windows compatible dans la version
+No matching friends.	No hay amigos que coincidan.	Aucun ami ne correspond.
+No mods in the library yet	Aún no hay mods en la biblioteca	La bibliothèque ne contient pas encore de mods
+No mods installed	No hay mods instalados	Aucun mod installé
+No published checksum covers this download	No hay una suma de comprobación publicada para esta descarga	Aucune somme de contrôle publiée ne couvre ce téléchargement
+No recent hosts on this page.	No hay servidores recientes en esta página.	Aucun serveur récent sur cette page.
+No saved addresses	No hay direcciones guardadas	Aucune adresse enregistrée
+No saved setups yet.	Aún no hay configuraciones guardadas.	Aucune configuration enregistrée pour le moment.
+No server confirmation in time.	El servidor no ha respondido a tiempo.	Le serveur n’a pas répondu à temps.
+No servers are listed right now. Start your own or join with an invitation.	Ahora mismo no hay servidores en la lista. Inicia el tuyo o únete con una invitación.	Aucun serveur n’est répertorié pour le moment. Lancez le vôtre ou rejoignez une partie sur invitation.
+No shared sessions	No hay sesiones compartidas	Aucune session partagée
+No verified SixM package selected.	No se ha seleccionado ningún paquete de SixM verificado.	Aucun paquet SixM vérifié n’est sélectionné.
+No verified connection. Check the host, port and fingerprint.	No se pudo verificar la conexión. Comprueba el host, el puerto y la huella digital.	Connexion non vérifiée. Vérifiez l’hôte, le port et l’empreinte numérique.
+Not compatible with SixM by Ultimate 6. An x64 U6 runner with mod loader and separate data folders is required.	No es compatible con SixM by Ultimate 6. Se necesita un ejecutable de U6 x64 con cargador de mods y carpetas de datos separadas.	Incompatible avec SixM by Ultimate 6. Un exécutable U6 x64 avec chargeur de mods et dossiers de données distincts est nécessaire.
+ONLINE	EN LÍNEA	EN LIGNE
+Online friends	Amigos en línea	Amis en ligne
+Online lobby	Sala en línea	Salon en ligne
+Online profile	Perfil en línea	Profil en ligne
+Online profile inactive	Perfil en línea inactivo	Profil en ligne inactif
+Online profile required	Se necesita un perfil en línea	Profil en ligne requis
+Online profile required. Sign in to host a public lobby.	Se necesita un perfil en línea. Inicia sesión para alojar una sala pública.	Profil en ligne requis. Connectez-vous pour héberger un salon public.
+Online servers	Servidores en línea	Serveurs en ligne
+Online sessions can use your own compatible U6 runner and a separate game_scarlett_master.exe. Single player always keeps the installed U6 engine, its settings and saves. SixM by Ultimate 6 keeps its own data. Each file is bound to its SHA-256 and checked again before every start.	En las sesiones en línea puedes usar tu propio ejecutable compatible de U6 y un archivo game_scarlett_master.exe aparte. El modo para un jugador conserva siempre el motor de U6 instalado, sus ajustes y sus partidas guardadas. SixM by Ultimate 6 usa sus propios datos. Cada archivo se asocia a su hash SHA-256 y se vuelve a verificar antes de cada inicio.	Pour les sessions en ligne, vous pouvez utiliser votre propre exécutable U6 compatible et un fichier game_scarlett_master.exe distinct. Le mode solo conserve toujours le moteur U6 installé, ses paramètres et ses sauvegardes. SixM by Ultimate 6 utilise ses propres données. Chaque fichier est associé à son empreinte SHA-256 et vérifié avant chaque lancement.
+Only active listings. Check the host before connecting.	Solo se muestran anuncios activos. Comprueba quién es el anfitrión antes de conectarte.	Seules les annonces actives sont affichées. Vérifiez l’identité de l’hôte avant de vous connecter.
+Open import	Abrir importación	Ouvrir l’import
+Open the saved import to check its files before starting.	Abre la importación guardada para verificar los archivos antes de iniciar.	Ouvrez l’import enregistré pour vérifier ses fichiers avant le lancement.
+Open the story mode menu with F4. Uses the shared ViceHook loader without a second XInput proxy.	Abre el menú del modo historia con F4. Usa el cargador compartido ViceHook sin un segundo proxy XInput.	Ouvrez le menu du mode histoire avec F4. Utilise le chargeur partagé ViceHook sans second proxy XInput.
+Optional. Use a nickname. Your name, friend ID and connections are stored on Cloudflare. The sign-in key stays with this Windows user. No email or account recovery. Hosted lobbies are public.	Opcional. Usa un apodo. Tu nombre, tu ID de amigo y tus contactos se almacenan en Cloudflare. La clave de inicio de sesión se queda en esta cuenta de Windows. No se usa correo electrónico ni se puede recuperar la cuenta. Las salas que alojes serán públicas.	Facultatif. Utilisez un pseudo. Votre nom, votre identifiant d’ami et vos contacts sont stockés sur Cloudflare. La clé de connexion reste associée à ce compte Windows. Aucune adresse e-mail n’est demandée et le compte ne peut pas être récupéré. Les salons que vous hébergez sont publics.
+Other	Otro	Autre
+Other mods or a proxy are present in this runner.	Se han detectado otros mods o una DLL proxy junto a este ejecutable de U6.	D’autres mods ou une DLL proxy ont été détectés à côté de cet exécutable U6.
+Other servers	Otros servidores	Autres serveurs
+Our own engine with the Ultimate 6 rendering work. Default for single player and the engine SixM multiplayer always uses.	Nuestro motor con las mejoras gráficas de Ultimate 6. Es el predeterminado para un jugador y el que siempre usa el multijugador de SixM.	Notre moteur avec les améliorations de rendu d’Ultimate 6. Il est sélectionné par défaut en solo et toujours utilisé en multijoueur SixM.
+Package contents	Contenido del paquete	Contenu du paquet
+Package size or SHA-256 mismatch. Start blocked.	El tamaño del paquete o el hash SHA-256 no coincide. Inicio bloqueado.	La taille du paquet ou son empreinte SHA-256 ne correspond pas. Lancement bloqué.
+Package verified · not connected	Paquete verificado · Sin conexión	Paquet vérifié · Non connecté
+Paste the entire invitation here	Pega aquí la invitación completa	Collez ici l’invitation complète
+Paste your invitation and confirm the fingerprint with the host. Only grant trust if you recognize the server.	Pega la invitación y confirma la huella digital con el anfitrión. Solo marca el servidor como de confianza si lo reconoces.	Collez votre invitation et vérifiez l’empreinte numérique auprès de l’hôte. N’accordez votre confiance au serveur que si vous le reconnaissez.
+Play as Mandy. Use only one protagonist swap at a time. Settings are in protagonist-swap.ini.	Juega como Mandy. Usa un solo cambio de protagonista a la vez. Los ajustes están en protagonist-swap.ini.	Incarnez Mandy. N’utilisez qu’un remplacement de personnage à la fois. Les réglages se trouvent dans protagonist-swap.ini.
+Play as Vicky. Use only one protagonist swap at a time. Settings are in protagonist-swap.ini.	Juega como Vicky. Usa un solo cambio de protagonista a la vez. Los ajustes están en protagonist-swap.ini.	Incarnez Vicky. N’utilisez qu’un remplacement de personnage à la fois. Les réglages se trouvent dans protagonist-swap.ini.
+Play together	Jugar juntos	Jouer ensemble
+Player name	Nombre de jugador	Nom du joueur
+Player name, host settings and IDs for favorites and recent servers stay here. Clear the name and save to remove it.	Tu nombre de jugador, los ajustes de alojamiento y los ID de los servidores favoritos y recientes se guardan aquí. Para eliminar el nombre, deja el campo en blanco y guarda los cambios.	Votre nom de joueur, vos paramètres d’hébergement et les identifiants des serveurs favoris et récents restent ici. Pour supprimer votre nom, effacez-le puis enregistrez.
+Players can also paste this invitation under Direct connect. Stop the lobby to end hosting.	Los jugadores también pueden pegar esta invitación en Conexión directa. Cierra la sala para dejar de alojar la partida.	Les joueurs peuvent aussi coller cette invitation dans Connexion directe. Fermez le salon pour mettre fin à l’hébergement.
+Players can find and join your lobby from the server list.	Los jugadores pueden encontrar tu sala en la lista de servidores y unirse desde allí.	Les joueurs peuvent trouver et rejoindre votre salon depuis la liste des serveurs.
+Please wait	Espera un momento	Veuillez patienter
+Please wait …	Espera un momento…	Veuillez patienter…
+Port	Puerto	Port
+Port: 1024–65535.	Puerto: 1024–65535.	Port : 1024–65535.
+Portable map and checklist. Open the folder under Installed and run LootGoblinTracker.exe. Configure sync in Setup. The author lists VODKA and LARPCity. U6 live sync is unverified.	Mapa portátil y lista de tareas. Abre la carpeta en Instalados y ejecuta LootGoblinTracker.exe. Configura la sincronización en Setup. El autor indica VODKA y LARPCity. La sincronización en vivo con U6 no está verificada.	Carte portable et liste de suivi. Ouvrez le dossier sous Installés et lancez LootGoblinTracker.exe. Réglez la synchronisation dans Setup. L’auteur mentionne VODKA et LARPCity. La synchronisation en direct avec U6 reste à vérifier.
+Portable third-party app. Open its folder under Installed for setup.	Aplicación portátil de terceros. Para configurarla, abre su carpeta en la pestaña Instalado.	Application portable tierce. Pour la configurer, ouvrez son dossier dans l’onglet Installé.
+Preparing the lobby …	Preparando la sala…	Préparation du salon…
+Previous local contacts	Contactos locales anteriores	Anciens contacts locaux
+Primary	Principal	Principal
+Privacy	Privacidad	Confidentialité
+Private session	Sesión privada	Session privée
+Public	Pública	Publique
+Public IPv4 mismatch. Check VPN and router.	La IPv4 pública no coincide. Comprueba la VPN y el router.	L’adresse IPv4 publique ne correspond pas. Vérifiez le VPN et le routeur.
+Public IPv4 missing or changed. Check the router and restart.	La IPv4 pública no está disponible o ha cambiado. Comprueba el router y reinicia el servidor.	L’adresse IPv4 publique est indisponible ou a changé. Vérifiez le routeur et redémarrez le serveur.
+Public listing expired. Restart your lobby.	El anuncio público ha caducado. Reinicia tu sala.	La publication du salon a expiré. Relancez votre salon.
+Public listing lost. Lobby stopped. Start it again to reconnect.	La sala ya no aparece en la lista pública y se ha cerrado. Vuelve a abrirla para reconectarte.	Le salon n’apparaît plus dans la liste publique et a été fermé. Rouvrez-le pour vous reconnecter.
+Public lobby	Sala pública	Salon public
+Public lobby listed · external join not tested	Sala publicada · Acceso externo sin probar	Salon publié · Accès externe non testé
+Public lobby · Players can see your IP address.	Sala pública · Los jugadores pueden ver tu dirección IP.	Salon public · Les joueurs peuvent voir votre adresse IP.
+Public online lobby	Sala pública en línea	Salon public en ligne
+Public servers	Servidores públicos	Serveurs publics
+Quit U6 before closing.	Sal de U6 antes de cerrar.	Quittez U6 avant de fermer.
+Quit U6 in the game or use F9 → disconnect.	Sal de U6 desde el juego o usa F9 → disconnect.	Quittez U6 depuis le jeu ou utilisez F9 → disconnect.
+Quit U6 in the game.	Sal de U6 desde el juego.	Quittez U6 depuis le jeu.
+Quit the game and wait for the current step first.	Primero cierra el juego y espera a que termine el paso actual.	Quittez d’abord le jeu et attendez la fin de l’étape en cours.
+Quit the game before changing mods.	Cierra el juego antes de cambiar los mods.	Quittez le jeu avant de modifier les mods.
+Quit the game before closing.	Sal del juego antes de cerrar.	Quittez le jeu avant de fermer.
+RP name	Nombre de rol	Nom RP
+RP name already reserved.	Ese nombre de rol ya está reservado.	Ce nom RP est déjà réservé.
+Reading checksums…	Leyendo sumas de verificación…	Lecture des sommes de contrôle…
+Ready to host	Listo para alojar una partida	Prêt à héberger une partie
+Ready to join locally.	Listo para conectarse en local.	Prêt pour une connexion locale.
+Recently played	Recientes	Récents
+Recently played  ·	Reciente  ·	Récent  ·
+Reconnect	Volver a conectar	Se reconnecter
+Reconnect in U6	Volver a conectar en U6	Se reconnecter dans U6
+Redirect without target	Redirección sin destino	Redirection sans destination
+Refresh	Actualizar	Actualiser
+Refresh catalog	Actualizar catálogo	Actualiser le catalogue
+Refresh to connect.	Actualiza para conectarte.	Actualisez pour vous connecter.
+Refresh to see friends.	Actualiza la lista para ver a tus amigos.	Actualisez la liste pour voir vos amis.
+Reimport files	Volver a importar archivos	Réimporter les fichiers
+Reimport the selected edition? Existing binaries will be backed up. Your profile stays in place.	¿Volver a importar la edición seleccionada? Se hará una copia de seguridad de los archivos binarios existentes. Tu perfil se conservará.	Réimporter l’édition sélectionnée ? Une copie de sauvegarde des fichiers binaires existants sera créée. Votre profil sera conservé.
+Release no longer contains	Esta versión ya no contiene	Cette version ne contient plus
+Reload the catalog to load	Vuelve a cargar el catálogo para obtener	Actualisez le catalogue pour charger
+Removal unconfirmed. Expires within two minutes.	Retirada sin confirmar. El anuncio caducará en un máximo de dos minutos.	Retrait non confirmé. L’annonce expirera dans les deux minutes.
+Remove IP addresses.	Elimina las direcciones IP.	Supprimez les adresses IP.
+Remove addresses and codes.	Elimina las direcciones y los códigos.	Supprimez les adresses et les codes.
+Remove all local favorites for this profile?	¿Eliminar todos los favoritos locales de este perfil?	Supprimer tous les favoris locaux de ce profil ?
+Remove codes, keys and fingerprints.	Elimina los códigos, las claves y las huellas digitales.	Supprimez les codes, les clés et les empreintes numériques.
+Remove control characters and line breaks.	Elimina los caracteres de control y los saltos de línea.	Supprimez les caractères de contrôle et les sauts de ligne.
+Remove favorite	Quitar de favoritos	Retirer des favoris
+Remove first:	Elimina primero:	À supprimer d’abord :
+Remove links and domain names.	Elimina los enlaces y los nombres de dominio.	Supprimez les liens et les noms de domaine.
+Remove selected	Eliminar el seleccionado	Supprimer la sélection
+Remove {0}	Eliminar {0}	Supprimer {0}
+Remove {0} {1}? Files you changed stay in place.	¿Eliminar {0} {1}? Los archivos que hayas modificado se quedarán donde están.	Supprimer {0} {1} ? Les fichiers que vous avez modifiés resteront en place.
+Removed	Eliminada	Supprimée
+Report number	Número de informe	Numéro du rapport
+Request	Solicitud	Demande
+Request unavailable or already handled.	Solicitud no disponible o ya tramitada.	Demande indisponible ou déjà traitée.
+Requires	Requiere	Nécessite
+Reset server ID	Restablecer ID del servidor	Réinitialiser l’identifiant du serveur
+Reset your server ID? Players who saved your server will have to favorite it again. Your friend ID stays the same.	¿Restablecer el ID de tu servidor? Los jugadores que lo hayan guardado tendrán que volver a añadirlo a favoritos. Tu ID de amigo no cambiará.	Réinitialiser l’identifiant de votre serveur ? Les joueurs qui l’avaient enregistré devront le remettre dans leurs favoris. Votre identifiant d’ami restera le même.
+Resolve code	Consultar código	Vérifier le code
+Resolve the code, then check the host.	Consulta el código y comprueba quién es el anfitrión.	Vérifiez le code, puis l’identité de l’hôte.
+Restored	Restaurada	Restaurée
+Router forwarding unavailable. Check UPnP and restart the server.	No se puede redirigir el puerto en el router. Comprueba UPnP y reinicia el servidor.	Redirection de port indisponible sur le routeur. Vérifiez UPnP et redémarrez le serveur.
+SHA-256 from signed catalog	SHA-256 del catálogo firmado	SHA-256 du catalogue signé
+SHA-256 from the release	SHA-256 de la versión publicada	SHA-256 de la version publiée
+Save	Guardar	Enregistrer
+Save current	Guardar la actual	Enregistrer
+Save favorite	Añadir a favoritos	Ajouter aux favoris
+Save the current server setup	Guardar la configuración actual del servidor	Enregistrer la configuration actuelle du serveur
+Saved	Guardada	Enregistrée
+Saved host	Servidor guardado	Serveur enregistré
+Saved on this PC	Guardado en este PC	Enregistré sur ce PC
+Saved on this PC.	Guardado en este PC.	Enregistré sur ce PC.
+Saved servers	Servidores guardados	Serveurs enregistrés
+Saved setups are unreadable. Saving keeps a .bak copy.	No se pueden leer las configuraciones guardadas. Al guardar se conserva una copia .bak.	Les configurations enregistrées sont illisibles. Une copie .bak sera conservée lors de l’enregistrement.
+Saves name, description, max players and port on this PC only. Never addresses, codes or keys.	Guarda el nombre, la descripción, el límite de jugadores y el puerto solo en este PC. Nunca guarda direcciones, códigos ni claves.	Enregistre le nom, la description, le nombre maximal de joueurs et le port uniquement sur ce PC. Les adresses, codes et clés ne sont jamais enregistrés.
+Script extender	Extensión de scripts	Extension de scripts
+Script hook	Enlace de scripts	Interface de scripts
+Search	Buscar	Rechercher
+Search and filters apply to this page.	La búsqueda y los filtros se aplican a esta página.	La recherche et les filtres s’appliquent à cette page.
+Search mods	Buscar mods	Rechercher des mods
+Search servers	Buscar servidores	Rechercher des serveurs
+Select Spotify on the radio wheel. Requires the Windows Spotify desktop app. The mod updates itself by default.	Elige Spotify en la rueda de radio. Requiere la aplicación de escritorio de Spotify para Windows. El mod se actualiza automáticamente por defecto.	Sélectionnez Spotify dans la roue des radios. L’application de bureau Spotify pour Windows est requise. Par défaut, le mod se met à jour automatiquement.
+Select U6-SixM-p11.196	Seleccionar U6-SixM-p11.196	Sélectionner U6-SixM-p11.196
+Selected session is not listed here. Choose a server.	La sesión seleccionada no aparece aquí. Elige un servidor.	La session sélectionnée ne figure pas ici. Choisissez un serveur.
+Selection unchanged.	La selección no ha cambiado.	Sélection inchangée.
+Send	Enviar	Envoyer
+Send request	Enviar solicitud	Envoyer une demande
+Sending …	Enviando…	Envoi…
+Sent	Enviada	Envoyée
+Separate tools folder	Carpeta de herramientas aparte	Dossier d’outils distinct
+Server ID reset.	Se ha restablecido el ID del servidor.	Identifiant du serveur réinitialisé.
+Server full.	Servidor lleno.	Serveur complet.
+Server list	Lista de servidores	Liste des serveurs
+Server log	Registro del servidor	Journal du serveur
+Server lost its UDP port.	El servidor ha perdido su puerto UDP.	Le serveur a perdu son port UDP.
+Server name	Nombre del servidor	Nom du serveur
+Server name: 2–32 letters, numbers, spaces or . - _	Nombre del servidor: de 2 a 32 caracteres (letras, números, espacios o . - _)	Nom du serveur : 2 à 32 caractères (lettres, chiffres, espaces ou . - _)
+Server preview	Vista previa del servidor	Aperçu du serveur
+Server ready · UDP and certificate verified	Servidor listo · UDP y certificado verificados	Serveur prêt · UDP et certificat vérifiés
+Server running	Servidor en marcha	Serveur en cours d’exécution
+Server stopped	Servidor detenido	Serveur arrêté
+Server stopped. Quit U6 to host again.	Servidor detenido. Sal de U6 para volver a alojar una partida.	Serveur arrêté. Quittez U6 pour héberger une nouvelle partie.
+Servers	Servidores	Serveurs
+Session expired or unavailable.	Sesión caducada o no disponible.	Session expirée ou indisponible.
+Session refused or invalid data.	Sesión rechazada o datos no válidos.	Session refusée ou données non valides.
+Set up	Configurar	Configurer
+Set up internet access	Configurar el acceso a Internet	Configurer l’accès à Internet
+Set up online profile	Configurar perfil en línea	Configurer le profil en ligne
+Set up your profile to exchange friend requests.	Configura tu perfil para enviar y recibir solicitudes de amistad.	Configurez votre profil pour envoyer et recevoir des demandes d’ami.
+Setup	Configuración	Configuration
+Share privately. Guests paste the full line under Join. Anyone who can reach the server can join.	Compártela en privado. Los invitados deben pegar la línea completa en Unirse. Cualquiera que tenga acceso al servidor podrá unirse.	Partagez-la en privé. Les invités doivent coller la ligne entière dans Rejoindre. Toute personne pouvant accéder au serveur peut rejoindre la partie.
+Shared sessions	Sesiones compartidas	Sessions partagées
+Sharing status unknown. Stop the host to prevent new connections. The listing expires within two minutes.	No se sabe si la sesión sigue compartida. Detén el servidor para evitar nuevas conexiones. El anuncio caducará en un máximo de dos minutos.	État du partage inconnu. Arrêtez le serveur pour empêcher de nouvelles connexions. L’annonce expirera dans les deux minutes.
+Show	Mostrar	Afficher
+Sign in	Iniciar sesión	Se connecter
+Sign in to host a public lobby.	Inicia sesión para alojar una sala pública.	Connectez-vous pour héberger un salon public.
+Sign in, name your lobby and start hosting. SixM sets up the internet connection and lists the lobby publicly. Players can see your IP address.	Inicia sesión, ponle un nombre a tu sala y ábrela. SixM configurará la conexión a Internet y publicará la sala en la lista. Los jugadores podrán ver tu dirección IP.	Connectez-vous, nommez votre salon et lancez-le. SixM configurera la connexion Internet et publiera le salon dans la liste publique. Les joueurs pourront voir votre adresse IP.
+Sign out	Cerrar sesión	Se déconnecter
+Signed catalog · SHA-256 verification	Catálogo firmado · Verificación SHA-256	Catalogue signé · Vérification SHA-256
+Signed out	Sesión cerrada	Déconnecté
+Single player only	Solo para un jugador	Jeu solo uniquement
+SixM by Ultimate 6 ({0}) required	Se necesita SixM de Ultimate 6 ({0})	SixM par Ultimate 6 ({0}) requis
+SixM checks the server certificate and loads the host’s scripts.	SixM verifica el certificado del servidor y carga los scripts del anfitrión.	SixM vérifie le certificat du serveur et charge les scripts de l’hôte.
+SixM client loaded · waiting for the game world	Cliente de SixM cargado · Esperando a que se cargue el mundo	Client SixM chargé · En attente du chargement du monde
+SixM client unavailable. Check package and VC++ x64.	Cliente de SixM no disponible. Comprueba el paquete y VC++ x64.	Client SixM indisponible. Vérifiez le paquet et VC++ x64.
+SixM disconnected	SixM desconectado	SixM déconnecté
+SixM files · verified	Archivos de SixM · Verificados	Fichiers SixM · Vérifiés
+SixM game files	Archivos de juego de SixM	Fichiers de jeu SixM
+SixM initialization failed. Quit U6.	No se pudo inicializar SixM. Sal de U6.	Échec de l’initialisation de SixM. Quittez U6.
+SixM initialized · waiting for the game world	SixM inicializado · Esperando a que se cargue el mundo	SixM initialisé · En attente du chargement du monde
+SixM is locked while the loader is installed.	SixM permanece bloqueado mientras el cargador esté instalado.	SixM reste bloqué tant que le chargeur est installé.
+SixM join failed	No se pudo conectar a la sesión de SixM	Échec de la connexion à la session SixM
+SixM keeps online data separate from single player.	SixM guarda los datos del modo en línea por separado de los del modo para un jugador.	SixM sépare les données du mode en ligne de celles du mode solo.
+SixM log unavailable. Check F9.	Registro de SixM no disponible. Comprueba la consola con F9.	Journal SixM indisponible. Consultez la console avec F9.
+SixM reconnecting …	SixM está volviendo a conectarse…	Reconnexion de SixM…
+SixM reports a connection	SixM indica que hay conexión	SixM signale une connexion
+SixM server exited.	El servidor de SixM se ha cerrado.	Le serveur SixM s’est arrêté.
+SixM server unavailable.	Servidor de SixM no disponible.	Serveur SixM indisponible.
+SixM uses the installed U6 engine and game folder.	SixM usa el motor de U6 instalado y la carpeta del juego.	SixM utilise le moteur U6 installé et le dossier du jeu.
+Size mismatch for	El tamaño no coincide para	Taille incorrecte pour
+Skipped {0} invalid entries. Saving keeps a backup.	Se han omitido {0} entradas no válidas. Al guardar se conserva una copia de seguridad.	Entrées non valides ignorées ({0}). Une copie de sauvegarde sera conservée.
+Sprint inside buildings and use hotel fast travel with Ctrl + F. Existing INI files are kept.	Corre en interiores y viaja rápido a hoteles con Ctrl + F. Conserva los archivos INI existentes.	Sprintez en intérieur et voyagez rapidement vers les hôtels avec Ctrl + F. Les fichiers INI existants sont conservés.
+Standalone loader for ASI mods such as Kerosene. Installs the hook only, without ViceMenu. Use separately from VISE.	Cargador independiente para mods ASI como Kerosene. Instala solo el enlace, sin ViceMenu. Úsalo por separado de VISE.	Chargeur autonome pour les mods ASI comme Kerosene. Installe uniquement l’interface, sans ViceMenu. Utilisez-le séparément de VISE.
+Start U6 and join	Iniciar U6 y unirse	Lancer U6 et rejoindre
+Start a public lobby? SixM will request a temporary UDP port on your router. Registered players can see the lobby details and request your public IP, port and certificate fingerprint. Anyone with the invitation can connect.	¿Abrir una sala pública? SixM solicitará a tu router la apertura temporal de un puerto UDP. Los jugadores registrados podrán ver los detalles de la sala y consultar tu IP pública, el puerto y la huella digital del certificado. Cualquiera que tenga la invitación podrá conectarse.	Ouvrir un salon public ? SixM demandera à votre routeur d’ouvrir temporairement un port UDP. Les joueurs inscrits pourront voir les détails du salon et obtenir votre IP publique, le port et l’empreinte du certificat. Toute personne disposant de l’invitation pourra se connecter.
+Start game	Iniciar el juego	Lancer le jeu
+Start lobby	Abrir sala	Ouvrir le salon
+Start server	Iniciar servidor	Démarrer le serveur
+Start server and verify certificate	Iniciar el servidor y verificar el certificado	Démarrer le serveur et vérifier le certificat
+Started	Iniciado	Démarré
+Stop lobby	Cerrar sala	Fermer le salon
+Stop server	Detener servidor	Arrêter le serveur
+Stop the server and the game first.	Detén el servidor y cierra el juego primero.	Arrêtez d’abord le serveur et quittez le jeu.
+Stopped	Detenido	Arrêté
+Stopping server …	Deteniendo el servidor…	Arrêt du serveur…
+Story	Historia	Histoire
+TLS or certificate failed.	Error de TLS o del certificado.	Échec de la connexion TLS ou de la vérification du certificat.
+Target outside its folder:	Destino fuera de su carpeta ·	Destination hors de son dossier ·
+Test & copy	Probar y copiar	Tester et copier
+Test ping	Probar ping	Tester le ping
+Testing connection…	Probando la conexión…	Test de la connexion…
+Thank you!	¡Gracias!	Merci !
+The download is incomplete	La descarga está incompleta	Le téléchargement est incomplet
+The download stalled	La descarga se ha detenido	Le téléchargement est bloqué
+The file could not be read.	No se pudo leer el archivo.	Impossible de lire le fichier.
+The game could not load sixm_host.dll. Check VC++ x64.	El juego no pudo cargar sixm_host.dll. Comprueba VC++ x64.	Le jeu n’a pas pu charger sixm_host.dll. Vérifiez VC++ x64.
+The game loaded the host DLL · waiting for SixM	El juego ha cargado la DLL del anfitrión · Esperando a SixM	DLL de l’hôte chargée par le jeu · En attente de SixM
+The installed game must support SixM.	El juego instalado debe ser compatible con SixM.	Le jeu installé doit être compatible avec SixM.
+The mod unpacks to more than 1 GB	El mod descomprimido supera 1 GB	Le mod décompressé dépasse 1 Go
+The mod was not installed.	No se ha instalado el mod.	Le mod n’a pas été installé.
+The release has no	Falta en esta versión	Élément absent de cette version
+The report is too large.	El informe es demasiado grande.	Le rapport est trop volumineux.
+The saved selection is unreadable or was modified. Start blocked. Choose again or use the installed files.	No se puede leer la selección guardada o se ha modificado. Inicio bloqueado. Vuelve a elegir los archivos o usa los instalados.	La sélection enregistrée est illisible ou a été modifiée. Lancement bloqué. Refaites votre sélection ou utilisez les fichiers installés.
+The server certificate does not match the fingerprint. Start blocked.	El certificado del servidor no coincide con la huella digital. Inicio bloqueado.	Le certificat du serveur ne correspond pas à l’empreinte numérique. Lancement bloqué.
+The server did not answer	El servidor no respondió	Le serveur n’a pas répondu
+The service accepts reports over IPv4 only.	El servicio solo acepta informes por IPv4.	Le service accepte uniquement les rapports envoyés via IPv4.
+The service did not accept the report. Check the text and try again.	El servicio ha rechazado el informe. Revisa el texto y vuelve a intentarlo.	Le service a refusé le rapport. Vérifiez le texte et réessayez.
+The service is not reachable right now. Your text stays here; try again later.	El servicio no está disponible en este momento. Tu texto se conserva. Vuelve a intentarlo más tarde.	Le service est momentanément inaccessible. Votre texte est conservé. Réessayez plus tard.
+The tunnel did not reach your verified server.	No se pudo acceder a tu servidor verificado a través del túnel.	Le tunnel n’a pas permis de joindre votre serveur vérifié.
+This PC only	Solo este PC	Ce PC uniquement
+This build has no online directory.	Esta versión no incluye el directorio en línea.	Cette version n’inclut pas d’annuaire en ligne.
+This build has no online service, so it cannot send reports.	Esta versión no incluye servicio en línea y no puede enviar informes.	Cette version ne dispose pas de service en ligne et ne peut donc pas envoyer de rapports.
+This identity is already connected.	Esta identidad ya está conectada.	Cette identité est déjà connectée.
+This is the game file from game-dir.txt. SixM uses it by default.	Este es el archivo del juego indicado en game-dir.txt. SixM lo usa de forma predeterminada.	Il s’agit du fichier du jeu indiqué dans game-dir.txt. SixM l’utilise par défaut.
+This is the installed U6 engine. SixM uses it by default.	Este es el motor de U6 instalado. SixM lo usa de forma predeterminada.	Il s’agit du moteur U6 installé. SixM l’utilise par défaut.
+This name is reserved or blocked. Choose another name.	Este nombre está reservado o bloqueado. Elige otro.	Ce nom est réservé ou bloqué. Choisissez-en un autre.
+This session only	Solo esta sesión	Cette session uniquement
+Timed out	Tiempo de espera agotado	Délai dépassé
+To stay in the game, use F9 → disconnect.	Para seguir en el juego, usa F9 → disconnect.	Pour rester en jeu, utilisez F9 → disconnect.
+Too many messages.	Demasiados mensajes.	Trop de messages.
+Too many redirects	Demasiadas redirecciones	Trop de redirections
+Try again or join with a direct invitation.	Vuelve a intentarlo o únete con una invitación directa.	Réessayez ou rejoignez une session avec une invitation directe.
+U6 RP v1 · Text chat only. No game connection.	U6 RP v1 · Solo chat de texto. Sin conexión al juego.	U6 RP v1 · Chat textuel uniquement. Aucune connexion au jeu.
+U6 code, invitation or SixM join command	Código U6, invitación o comando de conexión de SixM	Code U6, invitation ou commande de connexion SixM
+U6 exited · code	U6 se ha cerrado · Código	U6 s’est fermé · Code
+U6 invitation or SixM join command	Invitación de U6 o comando de conexión de SixM	Invitation U6 ou commande de connexion SixM
+U6 launched · waiting for SixM	U6 iniciado · Esperando a SixM	U6 lancé · En attente de SixM
+U6 runner	Ejecutable de U6	Exécutable U6
+UDP Port	Puerto UDP	Port UDP
+UDP port unavailable. Choose another.	Puerto UDP no disponible. Elige otro.	Port UDP indisponible. Choisissez-en un autre.
+Ultimate 6 loads .dll and .asi plugins from these folders when the game starts:	Al iniciar el juego, Ultimate 6 carga los complementos .dll y .asi de estas carpetas:	Au lancement du jeu, Ultimate 6 charge les extensions .dll et .asi depuis ces dossiers :
+Ultimate 6 · Single-player mods	Ultimate 6 · Mods para un jugador	Ultimate 6 · Mods solo
+Unable to read the profile. File preserved.	No se pudo leer el perfil. Se ha conservado el archivo.	Impossible de lire le profil. Le fichier a été conservé.
+Unblock	Desbloquear	Débloquer
+Undo	Deshacer	Annuler
+Unexpected file in the mod or server folder.	Hay un archivo inesperado en la carpeta de mods o del servidor.	Fichier inattendu dans le dossier des mods ou du serveur.
+Unknown backup	Copia de seguridad desconocida	Sauvegarde inconnue
+Unknown install target:	Destino de instalación desconocido ·	Destination d’installation inconnue ·
+Unlock hairstyles, tattoos and accessories at the original shops. Back up your save before playing.	Desbloquea peinados, tatuajes y accesorios en las tiendas originales. Haz una copia de tu partida antes de jugar.	Débloquez coiffures, tatouages et accessoires dans les boutiques d’origine. Faites une copie de votre sauvegarde avant de jouer.
+Unmanaged server configuration. Start blocked.	Configuración del servidor no gestionada por U6. Inicio bloqueado.	Configuration du serveur non gérée par U6. Lancement bloqué.
+Unreadable favorites preserved on disk.	Los favoritos que no se pudieron leer se conservan en el disco.	Les favoris illisibles sont conservés sur le disque.
+Update name	Actualizar nombre	Mettre à jour le nom
+Updated	Actualizada	Mise à jour
+Updating …	Actualizando…	Mise à jour…
+Use 2–32 letters, digits, spaces or . - _	Usa de 2 a 32 caracteres (letras, dígitos, espacios o . - _)	Utilisez 2 à 32 caractères (lettres, chiffres, espaces ou . - _)
+Use a SixM invitation to join your host.	Usa una invitación de SixM para unirte a la sesión del anfitrión.	Utilisez une invitation SixM pour rejoindre votre hôte.
+Use a friend ID to connect with other players.	Usa un ID de amigo para conectar con otros jugadores.	Utilisez un identifiant d’ami pour entrer en contact avec d’autres joueurs.
+Use a friend ID to exchange requests. Shared sessions appear here.	Usa un ID de amigo para intercambiar solicitudes. Las sesiones compartidas aparecerán aquí.	Utilisez un identifiant d’ami pour échanger des demandes. Les sessions partagées apparaîtront ici.
+Use a local folder containing only sixm_host.dll, sixm.dll and sixm-server.exe (p11.196).	Usa una carpeta local que solo contenga sixm_host.dll, sixm.dll y sixm-server.exe (p11.196).	Utilisez un dossier local contenant uniquement sixm_host.dll, sixm.dll et sixm-server.exe (p11.196).
+Use a public IPv4 address and a UDP port from 1024 to 65535.	Usa una dirección IPv4 pública y un puerto UDP entre 1024 y 65535.	Utilisez une adresse IPv4 publique et un port UDP compris entre 1024 et 65535.
+Use a separate local folder named U6-SixM-p11.196 without links.	Usa una carpeta local independiente llamada U6-SixM-p11.196, sin enlaces.	Utilisez un dossier local distinct nommé U6-SixM-p11.196, sans liens.
+Use at least 12 characters.	Usa al menos 12 caracteres.	Utilisez au moins 12 caractères.
+Use at least two characters.	Usa al menos dos caracteres.	Utilisez au moins deux caractères.
+Use at most 200 characters.	Usa un máximo de 200 caracteres.	Utilisez 200 caractères au maximum.
+Use installed files	Usar archivos instalados	Utiliser les fichiers installés
+Use letters, numbers, spaces or . - _	Usa letras, números, espacios o los caracteres . - _	Utilisez des lettres, des chiffres, des espaces ou les caractères . - _
+Use my own UDP tunnel	Usar mi propio túnel UDP	Utiliser mon propre tunnel UDP
+Use plain text without markup or emoji.	Usa texto sin formato, sin etiquetas ni emojis.	Utilisez du texte brut, sans balises ni émojis.
+Use this game file for SixM?	¿Usar este archivo del juego para SixM?	Utiliser ce fichier du jeu pour SixM ?
+Use this runner for SixM?	¿Usar este ejecutable de U6 para SixM?	Utiliser cet exécutable U6 pour SixM ?
+VODKA by skuza, a separate D3D12 compatibility layer with its own optimizations. Gets Microsoft's Direct3D 12 runtime it needs automatically.	VODKA de skuza es una capa de compatibilidad D3D12 con optimizaciones propias. Descarga automáticamente el componente de Direct3D 12 de Microsoft que necesita.	VODKA de skuza est une couche de compatibilité D3D12 dotée de ses propres optimisations. Elle télécharge automatiquement le composant Direct3D 12 de Microsoft requis.
+Verified	Verificado	Vérifié
+Verified against	Referencia de verificación	Référence de vérification
+Verified · No ping replies.	Verificado · Sin respuestas al ping.	Vérifié · Aucune réponse au ping.
+Verified · Tunnel invitation copied. Share privately.	Verificada · Invitación por túnel copiada. Compártela en privado.	Invitation par tunnel vérifiée et copiée. Partagez-la en privé.
+Verify SixM files	Verificar los archivos de SixM	Vérifier les fichiers de SixM
+Verify server files	Verificar los archivos del servidor	Vérifier les fichiers du serveur
+Version unknown	Versión desconocida	Version inconnue
+Visibility	Visibilidad	Visibilité
+What happened? What did you do just before?	¿Qué ha pasado? ¿Qué hiciste justo antes?	Que s’est-il passé ? Qu’avez-vous fait juste avant ?
+What is sent	Datos que se enviarán	Données à envoyer
+Where do you meet? What will you do?	¿Dónde será el encuentro? ¿Qué planes hay?	Où vous retrouvez-vous ? Qu’avez-vous prévu ?
+World not ready yet. Finish the start menu in U6. SixM joins automatically.	El mundo aún no está listo. Completa los pasos del menú de inicio de U6. SixM se conectará automáticamente.	Le monde n’est pas encore prêt. Terminez les étapes du menu de démarrage d’U6. SixM se connectera automatiquement.
+Yes · remember on this PC (protected for this Windows user)\nNo · this session only\nCancel · keep the current choice	Sí · recordar en este PC (protegido para este usuario de Windows)\nNo · solo esta sesión\nCancelar · conservar la selección actual	Oui · mémoriser sur ce PC (accès réservé à cet utilisateur Windows)\nNon · cette session uniquement\nAnnuler · conserver la sélection actuelle
+Your name in the game	Tu nombre en el juego	Votre nom en jeu
+Your report has arrived. If you are asked about it, give this number:	Hemos recibido tu informe. Si te preguntan por él, indica este número:	Nous avons reçu votre rapport. Si l’on vous pose des questions à son sujet, indiquez ce numéro :
+by	por	par
+details	detalles	détails
+display(s)	pantalla(s)	écran(s)
+driver	controlador	pilote
+files	archivos	fichiers
+game folder from game-dir.txt	carpeta del juego indicada en game-dir.txt	dossier du jeu indiqué dans game-dir.txt
+installed U6 engine	motor de U6 instalado	moteur U6 installé
+joined	Se ha unido	Arrivée de
+larp-more-better, the original package Ultimate 6 is built on. Starts with its own launch script and presets.	larp-more-better, el paquete original en el que se basa Ultimate 6. Usa su propio script de inicio y sus preajustes.	larp-more-better, le paquet d’origine sur lequel repose Ultimate 6. Utilise son propre script de démarrage et ses préréglages.
+left	Se ha ido	Départ de
+p11.196 · Folder with sixm_host.dll, sixm.dll and sixm-server.exe	p11.196 · Carpeta con sixm_host.dll, sixm.dll y sixm-server.exe	p11.196 · Dossier contenant sixm_host.dll, sixm.dll et sixm-server.exe
+players	jugadores	joueurs
+replies	respuestas	réponses
+slots	plazas	places
+·   Keep existing settings	·   Conservar los ajustes actuales	·   Conserver les paramètres actuels
+· SHA-256 verified	· SHA-256 verificado	· SHA-256 vérifié

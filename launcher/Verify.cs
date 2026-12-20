@@ -80,28 +80,41 @@ public partial class Shell
             Check(c[key]==value,"Selection "+key+" "+value);
         }
         Pick("lmb_profile","PS5 Pro");
-        Check(c["upscaler"]=="dlss-rr" && c["bvh_quality"]=="ultra" && c["frame_generator"]=="dlss","PS5 Pro values");
+        Check(c["upscaler"]=="off" && c["bvh_quality"]=="ultra" && c["frame_generation"]=="off","PS5 Pro values");
+        Check(!sh.rows.Any(r=>r.Setting.Key=="frame_generator"),"Generator hidden after profile disables FG");
+        Pick("frame_generation","2x");
         Pick("frame_generator","skodar");
         Check(!File.ReadAllText(settings).Contains("skodar"),"No early writes");
         Pick("frame_generation","off");
+        Check(!sh.rows.Any(r=>r.Setting.Key=="frame_generator") &&
+            c.PlayPlan().Environment["U6_PLAN_LARP_FRAME_GENERATION"]=="off","Skodar stopped and hidden");
+        sh.ResetPage(sh,new RoutedEventArgs());
+        Check(c["frame_generator"]==Catalog.Keys["frame_generator"].Initial,"Quick reset clears hidden generator");
+        Pick("frame_generation","2x");
         Pick("frame_generator","u6-hybrid");
         Check(c["frame_generation"]=="2x" && c["upscaler"]=="dlss-rr","Hybrid restores RR and generated frames");
         Check(!File.ReadAllText(settings).Contains("u6-hybrid"),"No early hybrid writes");
         sh.Undo(sh,new RoutedEventArgs());
         Check(c.Count==0 && c["frame_generator"]=="fsr","Undo draft profile");
+        sh.CheckXboxProfiles(output);
+        sh.CheckInternalResolution(output);
         foreach(var name in new[]{"High End PC","XSX","Default","Series S","Low-End (6 GB)","PS5 Pro"}) {
             Pick("lmb_profile",name);
             Check(c["console"]==(name is "Series S" or "Low-End (6 GB)"?"series-s":"series-x"),"Console "+name);
             if(name=="High End PC")Check(c["bvh_quality"]=="ultra+" && c["resolution"]=="3840x2160","High End PC values");
             if(name=="Low-End (6 GB)")Check(c["frame_generation"]=="off" && c["frame_rate"]=="30","Low end values");
+            Pick("frame_generation","2x");
             Pick("frame_generator",name=="High End PC"?"fsr":"skodar");
-            Check(c["frame_generation"]=="2x","Generator enables 2x");
+            Check(c["frame_generation"]=="2x","Generator respects 2x");
             c.Save();
             var plan=c.PlayPlan();
-            Check(plan.ArgumentList.Contains(name) && plan.ArgumentList.Contains("-Profile"),"Preset passed to LMB");
+            if(Configuration.IsConsoleProfile(name)) {
+                Check(!plan.ArgumentList.Contains("-Profile") && plan.ArgumentList.Contains("-SeriesS")==(name=="Series S"),
+                    "Use the selected Xbox model without the PC preset");
+            } else Check(plan.ArgumentList.Contains(name) && plan.ArgumentList.Contains("-Profile"),"Preset passed to LMB");
             var ini=new Ini(settings);ini.Read();
             Check(ini.Get("frame_generator")==(name=="High End PC"?"fsr":"skodar") && ini.Get("frame_generation")=="2x","Override persisted "+name);
-            Check(ini.Get("rr_mode")== (name is "PS5 Pro" or "High End PC"?"balanced":"default"),"Profile cleanup "+name);
+            Check(ini.Get("rr_mode")== (name=="High End PC"?"balanced":"default"),"Profile cleanup "+name);
             Check(ini.Get("language")=="de" && ini.Content.Contains("; preserve this"),"Preserved user settings");
             sh.LoadConfig();
         }
@@ -120,6 +133,7 @@ public partial class Shell
         var scale=c["panel_scale"];
         sh.SetMode(false);
         Pick("lmb_profile","High End PC");
+        Pick("frame_generation","2x");
         Pick("frame_generator","skodar");
         sh.OpenOnline(sh,new RoutedEventArgs());
         sh.CheckOnlineLayers();
@@ -564,6 +578,12 @@ public partial class Shell
         Click(sh.engineCards["fidelity"]);
         Check(c.Runtime?.Id=="fidelity" && sh.rows.Count==7 && c["@menu.console"]=="series-x" &&
             c["@menu.perf_overlay"]=="0" && sh.PlayText.Text=="Install","Fidelity quick start and installation");
+        c["@ini.frame_generator"]="skodar";
+        c["@ini.frame_generation"]="off";
+        var noFg=c.Native!.FidelityPlan(c.Game).Environment;
+        Check(noFg["LARP_FRAME_GENERATION"]=="off" && !noFg.ContainsKey("LARP_FRAME_WARP") &&
+            noFg["LARP_XESS_FG"]=="off" && !noFg.ContainsKey("LARP_STREAMLINE_DIR"),"Fidelity skips dormant Skodar");
+        c.Undo();
         sh.Render(Path.Combine(output,"fidelity-quick.png"),1280,800);
         Click(sh.EnginePrevious);
         Check(sh.firstEngine==0 && store.Chosen.Id=="fidelity","Browsing leaves Fidelity selected");
@@ -578,11 +598,18 @@ public partial class Shell
         sh.AdvancedSwitch.IsChecked=true;
         foreach(int index in Enumerable.Range(0,7)){
             sh.OpenCategory(index);
-            Check(sh.rows.Count>0 && sh.rows.All(r=>r.Setting.Key.StartsWith('@')),"Only Fidelity rows on "+index);
+            Check(sh.rows.Count>0 && sh.rows.All(r=>r.Setting.Key.StartsWith('@') || index==Gear && r.Setting.Key=="launcher_language"),"Fidelity settings on "+index);
             if(index==1)sh.Render(Path.Combine(output,"fidelity-graphics.png"),1440,900);
         }
         sh.AdvancedSwitch.IsChecked=false;
         // VODKA: choose, install from the release, start plan.
+        c["launcher_language"]="es";
+        Check(c.Count==1 && c.VisibleSettings.Any(s=>s.Key=="launcher_language"),"launcher choice while engine is missing");
+        c.Save();
+        Check(c.Count==0 && !Directory.Exists(store.FolderOf(c.Runtime!)) &&
+            File.ReadAllText(c.At("launcher.ini")).Contains("launcher_language = es"),"language without installing an engine");
+        c["launcher_language"]="en";
+        c.Save();
         Click(sh.engineCards["vodka"]);
         Check(c.Runtime?.Id=="vodka" && store.Chosen.Id=="vodka" && sh.rows.Count==7 &&
             c["@launch.console"]=="series-s" && c["@launch.resolution"]=="default" && c["@launch.skipIntro"]=="true","VODKA quick defaults");
@@ -605,6 +632,12 @@ public partial class Shell
         Check(plan.FileName==Path.Combine(vf,"vodka-launcher.exe") && plan.WorkingDirectory==vf &&
             args.SequenceEqual(new[]{"--play"}) && venv["LOCALAPPDATA"]==Path.Combine(vf,"data","Local") &&
             !venv.Keys.Any(k=>new[]{"U6_","LARP_","LMB_","VODKA_","SIXM_"}.Any(k.StartsWith)),"VODKA native launch");
+        c["@ini.frame_generation"]="off";
+        c["@ini.frame_warp"]="on";
+        var vodkaOff=c.PlayPlan().Environment;
+        Check(vodkaOff["LARP_FRAME_GENERATION"]=="off" && !vodkaOff.ContainsKey("LARP_FRAME_WARP") &&
+            c["@ini.frame_warp"]=="on","VODKA FG disabled independently of Frame Warp");
+        c.Undo();
         var original=File.ReadAllBytes(c.At("options.ini"));
         c["@launch.resolution"]="1920x1080";c["@launch.perfOverlay"]="true";c["@ini.upscaler"]="dlss";
         c["@ini.upscaler_mode"]="ultra quality";c["@launch.mipBias"]="-0.5";
@@ -621,7 +654,7 @@ public partial class Shell
         sh.AdvancedSwitch.IsChecked=true;
         foreach(var index in Enumerable.Range(0,7)){
             sh.OpenCategory(index);
-            Check(sh.rows.Count>0 && sh.rows.All(r=>r.Setting.Key.StartsWith('@')),"Only VODKA rows on "+index);
+            Check(sh.rows.Count>0 && sh.rows.All(r=>r.Setting.Key.StartsWith('@') || index==Gear && r.Setting.Key=="launcher_language"),"VODKA settings on "+index);
         }
         sh.AdvancedSwitch.IsChecked=false;
         File.WriteAllText(Path.Combine(vf,"data","slot1.sav"),"save");
@@ -652,7 +685,8 @@ public partial class Shell
         Check(store.Record(vodka)?.Tag=="v0.7.8","Back on the latest release");
         // LMB: a wrong checksum leaves nothing behind, the right one installs.
         Click(sh.engineCards["lmb"]);
-        Check(sh.rows.Count==7 && sh.rows[0].Setting.Key=="@meta.profile","LMB 0.7 preview before installation");
+        Check(sh.rows.Count==6 && sh.rows[0].Setting.Key=="@meta.profile" &&
+            sh.rows.All(r=>r.Setting.Key!="@graphics.frame_generator"),"LMB 0.7 preview with FG off");
         fixture.BreakLmbSums=true;
         Await(sh.InstallEngine(lmb));
         Check(!Directory.Exists(store.FolderOf(lmb)) && store.Record(lmb)==null && !Directory.EnumerateDirectories(store.Dir,".u6-install-*").Any() &&
@@ -682,13 +716,31 @@ public partial class Shell
         plan=c.PlayPlan();
         Check(plan.FileName==Path.Combine(lf,"larp-launcher.exe") && plan.WorkingDirectory==lf && plan.ArgumentList.SequenceEqual(new[]{"--play"}) &&
             File.ReadAllText(Path.Combine(lf,"game-dir.txt")).Trim()==File.ReadAllText(c.At("game-dir.txt")).Trim(),"LMB 0.7 starts through its own launcher");
-        Check(sh.rows.Count==7 && sh.rows.First().Setting.Key=="@meta.profile" && c.Native!.All.Length>=190,"LMB native settings");
+        Check(sh.rows.Count==6 && sh.rows.First().Setting.Key=="@meta.profile" && c.Native!.All.Length>=190 &&
+            c["@graphics.frame_generation"]=="off" && sh.rows.All(r=>r.Setting.Key!="@graphics.frame_generator"),"LMB native settings");
+        Check(plan.Environment["LARP_FRAME_GENERATION"]=="off" && plan.Environment["LARP_XESS_FG"]=="off","LMB FG disabled");
+        c["@graphics.frame_warp"]="on";
+        var lmbOff=c.PlayPlan().Environment;
+        Check(lmbOff["LARP_FRAME_GENERATION"]=="off" && !lmbOff.ContainsKey("LARP_FRAME_WARP") &&
+            c["@graphics.frame_warp"]=="on","LMB FG disabled independently of Frame Warp");
+        c.Undo();
         var configPath=Path.Combine(lf,"lmb.toml");
+        var beforeOff=c.CopyPreset();
+        c.Save(true);
+        string offFile=File.ReadAllText(configPath);
+        Check(offFile.Contains("frame_generation = \"off\"") && c.CopyPreset()==beforeOff,
+            "LMB persists implicit FG off even when the external launcher clears its environment");
+        var offStamp=File.GetLastWriteTimeUtc(configPath);
+        c.Save(true);
+        Check(offFile==File.ReadAllText(configPath) && File.GetLastWriteTimeUtc(configPath)==offStamp,
+            "unchanged LMB off does not rewrite the profile");
         File.WriteAllText(configPath,"[controls.bindings]\nY = \"G\"\n[graphics]\nupscaler = \"fsr\"\n[overrides]\nCUSTOM = \"local\"\n");
         c.InvalidateEngine(lmb);
         c["@meta.profile"]="high-end";c["@ui.perf_overlay"]="medium";c["@graphics.prewarm_tier"]="fast";
         var lmbCode=c.CopyPreset();
         Check(lmbCode.StartsWith("LMB-P1-") && c["@graphics.frame_generation"]=="2x","LMB profile materialized");
+        sh.RedrawHere();
+        Check(sh.rows.Any(r=>r.Setting.Key=="@graphics.frame_generator"),"LMB generator visible when enabled");
         c.Save();
         var toml=File.ReadAllText(configPath);
         Check(toml.Contains("perf_overlay = \"medium\"") && toml.Contains("prewarm_tier = \"fast\"") && toml.Contains("Y = \"G\"") &&
@@ -708,7 +760,7 @@ public partial class Shell
         foreach(var index in Enumerable.Range(0,7)){
             sh.OpenCategory(index);
             if(index==1)sh.Render(Path.Combine(output,"lmb-graphics.png"),1440,900);
-            Check(sh.rows.Count>0 && sh.rows.All(r=>r.Setting.Key.StartsWith('@')),"Only LMB rows on "+index);
+            Check(sh.rows.Count>0 && sh.rows.All(r=>r.Setting.Key.StartsWith('@') || index==Gear && r.Setting.Key=="launcher_language"),"LMB settings on "+index);
         }
         sh.AdvancedSwitch.IsChecked=false;
         Check(sh.EngineVersionsNow(lmb).SequenceEqual(new[]{"v0.7.0-experimental · Installed","v0.6.3 · Latest"}),"LMB menu marks 0.7 installed");
@@ -1069,6 +1121,7 @@ public partial class Shell
             Hit(rows[^1].Field);
         }
         if(advanced)foreach(var tab in nav)Hit(tab);
+        if(BetaTab.Visibility==Visibility.Visible && showAdvanced)Hit(BetaTab);
         if(rows.Count>0 && Scroller.VerticalOffset<1 && selected==0){
             Hit(rows[0].Field);
             if(rows[0].Scale==null && rows[0].Options.Length>1){Hit(rows[0].Previous);Hit(rows[0].Next);}
@@ -1446,6 +1499,13 @@ public partial class Shell
         File.WriteAllBytes(Path.Combine(output,"online-first-frame.png"),Png(browser.Layout,1280,800));
         browser.CheckOnlineLayers();
         var directory=(OnlineWindow)browser.OnlinePage.Content;
+        string entered=directory.SixName.Text;
+        foreach(var locale in new[]{"es","fr","de"}){
+            Loc.SetLocale(locale);
+            browser.ApplyTexts();
+            Check(directory.SixName.Text==entered && directory.PortCaption.Content as string==
+                (locale=="es"?"Puerto UDP":locale=="fr"?"Port UDP":"UDP-Port"),"online locale preserves edits "+locale);
+        }
         browser.Fit(1280,800);
         var onlineTab=Place(directory.DirectoryTab);
         var onlineTitle=Place(directory.SixTitleBand);
@@ -1551,7 +1611,7 @@ public partial class Shell
         browser.CheckOnlineLayers();
         Loc.German=false;
         MakeIcon(Path.Combine(output,"launcher.ico"));
-        Check(!sh.advanced && sh.rows.Select(r=>r.Setting.Key).SequenceEqual(new[]{"lmb_profile","resolution","frame_generation","frame_generator","upscaler","ray_tracing","profile"}),"Simple must be the default");
+        Check(!sh.advanced && c["frame_generation"]=="off" && sh.rows.Select(r=>r.Setting.Key).SequenceEqual(new[]{"lmb_profile","resolution","frame_generation","upscaler","ray_tracing","profile"}),"Quick start hides the inactive generator");
         Check(sh.rows[0].Setting.Name=="Profile" && sh.rows[0].Name.Text.StartsWith("Profile") && Catalog.Keys["lmb_profile"].Label("Default")=="U6 Default","Quick Start profile without engine name");
         sh.Render(Path.Combine(output,"simple.png"),1440,900);
         CheckEngines(sh,c,output);
@@ -1571,22 +1631,29 @@ public partial class Shell
             rt["ray_tracing"]=level;rt.Save();rt.Load();
             Check(rt["ray_tracing"]==level && !rt.Plan().Environment.ContainsKey("U6_PLAN_LARP_RT_OFF"),"RT enable "+level);
             var expected=level=="on"?"default":level;
-            Check(rt["bvh_quality"]==expected && rt["rt_directional_shadows"]==expected && rt["rt_local_shadows"]==expected,"RT quality "+level);
+            Check(rt["bvh_quality"]==expected && rt["rt_directional_shadows"]==(level=="on"?"default":level=="ultra"?"medium":"low") && rt["rt_local_shadows"]==(level=="on"?"default":level=="ultra"?"medium":"low"),"RT quality "+level);
             Check(rt["rt_dynamic_shadows"]==(level=="on"?"default":level=="low"?"off":"on") &&
                   rt["rt_lod_light_shadows"]==(level=="on"?"default":level is "high" or "ultra"?"on":"off"),"RT shadows "+level);
         }
         rt["ray_tracing"]="high";rt.Export(rt.At("profile.json"));
         rt["bvh_quality"]="low";Check(rt["ray_tracing"]=="on","Custom quality unlinks preset");
         rt.Import(rt.At("profile.json"));Check(rt["ray_tracing"]=="high" && rt["bvh_quality"]=="high","RT profile round trip");
-        sh.Select(5);sh.Choose(0);
+        sh.Select(sh.rows.FindIndex(r=>r.Setting.Key=="ray_tracing"));sh.Choose(0);
         Check(c["ray_tracing"]=="off" && sh.Play.IsEnabled,"RT off selection");
         Check(c["engine"]=="lmb063" && sh.rows.All(r=>r.Options.Length>1),"Only editable choices in Quick Start");
-        sh.Select(5);sh.Choose(1);
+        sh.Select(sh.rows.FindIndex(r=>r.Setting.Key=="ray_tracing"));sh.Choose(1);
         Check(c.Count==0 && sh.Play.IsEnabled && sh.Notice.Visibility!=Visibility.Visible,"RT on and engine restored");
         sh.Select(0);
         sh.Select(1);sh.Choose(4);sh.Step(2,1);
         sh.Select(4);sh.Choose(Array.FindIndex(sh.rows[4].Options,o=>o.Value=="dlss" && o.Mode=="quality"));
         Check(c["console"]=="series-x" && c["resolution"]=="2560x1440" && c["frame_generation"]=="2x" && c["upscaler"]=="dlss" && c["upscaler_mode"]=="quality","Simple options");
+        var rrQuick=sh.rows.Single(r=>r.Setting.Key=="upscaler");
+        c["rr_mode"]="balanced";
+        sh.Apply(rrQuick,Array.FindIndex(rrQuick.Options,x=>x.Value=="dlss-rr" && x.Mode=="quality"));
+        Check(c["upscaler"]=="dlss-rr" && c["rr_mode"]=="quality" &&
+            rrQuick.Options[sh.Current(rrQuick)].Mode=="quality","Quick Start replaces a saved RR scale");
+        sh.Apply(rrQuick,Array.FindIndex(rrQuick.Options,x=>x.Value=="dlss" && x.Mode=="quality"));
+        c["rr_mode"]="default";
         (int w,int h)[] sizes=[(480,360),(640,480),(800,600),(960,540),(1024,768),(1280,720),(1366,768),(1440,900),(1536,864),(1920,1080),(2560,1440),(3440,1440),(3840,2160),(5120,1440),(1080,1920),(2560,1392),(1920,1032),(1536,816),(1280,672),(3840,2112),(3440,1392)];
         double uiScale=0;
         for(int width=480;width<=5120;width+=16){
@@ -1628,12 +1695,17 @@ public partial class Shell
         Check(sh.Scroller.VerticalOffset==0,"Keyboard scroll to first");
         sh.MoveRow(sh.rows.Count);sh.Fit(1440,900);
         Check(sh.Scroller.VerticalOffset==sh.Scroller.ScrollableHeight && sh.selected==sh.rows.Count-1,"Keyboard scroll to last");
-        sh.Step(0,1);
-        Check(c["graphics_preset"]=="balanced","Changed advanced setting");
+        Check(!c.Supported(Catalog.Keys["graphics_preset"]) && !c.Supported(Catalog.Keys["texture_quality"]) &&
+              !c.Choices(Catalog.Keys["alpha_transmission"]).Contains("ultra") &&
+              !c.Choices(Catalog.Keys["language"]).Contains("it") &&
+              c.Choices(Catalog.Keys["water_quality"]).Contains("ultra"),"Offer only backed choices");
+        c["reflection_quality"]="ultra";
+        Check(c["reflection_quality"]=="ultra","Changed advanced setting");
         Click(sh.Simple);sh.Fit(1280,720);
         Check(sh.rows.Count==sh.Quick.Length && sh.Scroller.VerticalOffset==0 && sh.rows[4].Value.Text=="DLSS · Quality","Switch back to Simple");
-        Click(sh.ResetTool);Check(c.Count==1 && c["graphics_preset"]=="balanced","Simple reset leaves advanced values alone");
+        Click(sh.ResetTool);Check(c.Count==1 && c["reflection_quality"]=="ultra","Simple reset leaves advanced values alone");
         Click(sh.UndoButton);Click(sh.Advanced);
+        c["frame_generation"]="2x"; // make the conditional method reachable for enumeration
         var keys=new HashSet<string>();
         for(int i=0;i<Catalog.Pages.Length;i++){
             Click(sh.nav[i]);
@@ -1657,7 +1729,8 @@ public partial class Shell
         keys.UnionWith(sh.rows.Select(r=>r.Setting.Key));
         sh.Navigate(0);
         keys.UnionWith(sh.rows.Select(r=>r.Setting.Key));
-        Check(keys.SetEquals(Catalog.Keys.Values.Where(c.Supported).Select(s=>s.Key)),"Unreachable option");
+        var supported=Catalog.Keys.Values.Where(c.Supported).Select(s=>s.Key).ToHashSet();
+        Check(keys.SetEquals(supported),"Option mismatch · "+string.Join(", ",supported.Except(keys).Concat(keys.Except(supported))));
         c.Undo();sh.Navigate(Gear);
         sh.Step(sh.rows.FindIndex(r=>r.Setting.Key=="engine"),1);
         Check(c["engine"]=="lmb063" && sh.rows.Count(r=>r.Setting.Key.StartsWith("subrender_"))==2,"Installed engine render settings");
@@ -1666,7 +1739,7 @@ public partial class Shell
         sh.Search.Text="nonsense1234";Check(sh.rows.Count==0,"No hits");
         sh.Navigate(0);Check(sh.Search.Text=="" && sh.rows[1].Setting.Key=="resolution","Navigate from search");
         sh.Select(1);sh.Choose(4);
-        Check(c.Count==1 && sh.SaveButton.IsEnabled && c["resolution"]=="2560x1440","Change");
+        Check(c.Count==2 && c.Pinned && sh.SaveButton.IsEnabled && c["resolution"]=="2560x1440","Change output and hold render target");
         Click(sh.UndoButton);Check(c.Count==0 && !sh.SaveButton.IsEnabled,"Undo");
         sh.Navigate(OverlayPage);
         int scale=sh.rows.FindIndex(r=>r.Setting.Key=="panel_scale");sh.Step(scale,1);sh.Step(scale,1);sh.Step(scale,1);
@@ -1719,7 +1792,7 @@ public partial class Shell
         c["perf_overlay"]="1";c["hdr"]="1";c["paper_white"]="180";
         var profile=c.At("profile.json"); c.Export(profile);c.Undo();c.Import(profile);
         Check(c["frame_rate"]=="40","Profile");
-        File.WriteAllText(c.At("broken.json"),"{\"frame_rate\":\"120\"}");
+        File.WriteAllText(c.At("broken.json"),"{\"frame_rate\":\"123\"}");
         try { c.Import(c.At("broken.json"));throw new Exception("Invalid profile accepted"); } catch(InvalidDataException){}
         c.Save(true);
         var text=File.ReadAllText(settings);
@@ -1761,8 +1834,15 @@ public partial class Shell
         sh.Select(sh.rows.FindIndex(r=>r.Setting.Key=="launcher_language"));
         sh.Step(sh.selected,1);
         Check(Loc.German && (string)sh.Simple.Content=="Schnellstart" && Catalog.Pages[0]=="Anzeige","German on choice");
+        sh.Step(sh.selected,1);
+        Check(Loc.ActiveLocale=="es" && (string)sh.Simple.Content=="Inicio rápido" && Catalog.Pages[0]=="Pantalla" &&
+            Catalog.Keys["frame_generation"].Label("off")=="Desactivado","Spanish on choice");
+        sh.Step(sh.selected,1);
+        Check(Loc.ActiveLocale=="fr" && (string)sh.Simple.Content=="Démarrage rapide" && Catalog.Pages[0]=="Affichage" &&
+            Catalog.Keys["frame_generation"].Label("off")=="Désactivé","French on choice");
         Click(sh.UndoButton);
-        Check(!Loc.German && (string)sh.Simple.Content=="Quick start","English after undo");
+        Check(Loc.ActiveLocale=="en" && sh.Title=="Ultimate 6 Launcher" &&
+            (string)sh.Simple.Content=="Quick start","English after undo");
         // A key layout switch clears the bindings so the engine applies the layout.
         File.WriteAllText(c.At("controls.ini"),"; mine\r\nsensitivity = 1.5\r\nmove_up = UP\r\nMoveDown = DOWN\r\njump = B\r\nprofile = custom\r\n");
         c.Load();

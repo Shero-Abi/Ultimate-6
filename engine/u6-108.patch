@@ -1,0 +1,2761 @@
+diff --git a/apps/larp/u6.rc b/apps/larp/u6.rc
+index e859dde..7d8a7df 100644
+--- a/apps/larp/u6.rc
++++ b/apps/larp/u6.rc
+@@ -1,8 +1,8 @@
+ 1 ICON "u6.ico"
+ 
+ 1 VERSIONINFO
+-FILEVERSION 1,0,7,0
+-PRODUCTVERSION 1,0,7,0
++FILEVERSION 1,0,8,0
++PRODUCTVERSION 1,0,8,0
+ FILEOS 0x40004L
+ FILETYPE 0x1L
+ BEGIN
+@@ -12,11 +12,11 @@ BEGIN
+     BEGIN
+       VALUE "CompanyName", "Ultimate 6\0"
+       VALUE "FileDescription", "Ultimate 6 Engine\0"
+-      VALUE "FileVersion", "1.0.7.0\0"
++      VALUE "FileVersion", "1.0.8.0\0"
+       VALUE "InternalName", "u6\0"
+       VALUE "OriginalFilename", "u6.exe\0"
+       VALUE "ProductName", "Ultimate 6\0"
+-      VALUE "ProductVersion", "1.0.7\0"
++      VALUE "ProductVersion", "1.0.8\0"
+     END
+   END
+   BLOCK "VarFileInfo"
+diff --git a/crates/larp-gpu/src/barriers.rs b/crates/larp-gpu/src/barriers.rs
+index 3dc3213..628ee7e 100644
+--- a/crates/larp-gpu/src/barriers.rs
++++ b/crates/larp-gpu/src/barriers.rs
+@@ -633,6 +633,25 @@ fn texture_sides(
+     })
+ }
+ 
++/// Title lists can be batched in one ExecuteCommandLists. UNDEFINED is a
++/// layout on either side of alias reuse, not proof of first or last use
++/// in that execution. Keep NO_ACCESS and the exact subresources. The next
++/// owner can be a different stage, including a depth/stencil writer.
++#[inline]
++fn allow_alias_reuse(t: &mut Texture) {
++    if t.sync.contains(&SYNC_SPLIT) {
++        return;
++    }
++    let i = match t.layout {
++        [LAYOUT_UNDEFINED, to] if to != LAYOUT_UNDEFINED => 0,
++        [from, LAYOUT_UNDEFINED] if from != LAYOUT_UNDEFINED => 1,
++        _ => return,
++    };
++    if t.sync[i] == SYNC_NONE && t.access[i] == ACCESS_NO_ACCESS {
++        t.sync[i] = SYNC_ALL;
++    }
++}
++
+ /// The layout a title texture's host texture is made in for the layout the
+ /// title creates it with ([`side`]'s; a texture the title creates in no
+ /// layout, a member of its alias pool, in the common one: the first
+@@ -902,9 +921,13 @@ fn around_for(
+         ACCESS_SHADER_RESOURCE => (LAYOUT_SHADER_RESOURCE, SYNC_ALL_SHADING),
+         _ => (LAYOUT_COPY_SOURCE, SYNC_COPY),
+     };
+-    // (UNDEFINED holds no access, and is left and entered with no sync;
+-    // restore barriers use the exact stage/access of the restored layout.)
+-    let (sync, held) = layout_sync_access_for(layout, narrow);
++    // An injected copy can occur inside an existing execution scope.
++    // Leaving or restoring UNDEFINED cannot promise first or last use.
++    let (sync, held) = if layout == LAYOUT_UNDEFINED {
++        (SYNC_ALL, ACCESS_NO_ACCESS)
++    } else {
++        layout_sync_access_for(layout, narrow)
++    };
+     // These layouts previously entered a bracket with ALL. The caller may
+     // be in a title list with a wider preceding barrier (including an H2
+     // restore), so keep that coverage on entry and scope the restore.
+@@ -932,6 +955,12 @@ fn around_for(
+     ]
+ }
+ 
++/// Sample the colour target's first subresource between the two skin
++/// guide passes. Return it to the title in its original render-target layout.
++pub(crate) fn target_read(texture: &ID3D12Resource) -> [Texture; 2] {
++    around(texture, [0; 6], LAYOUT_RENDER_TARGET, ACCESS_SHADER_RESOURCE)
++}
++
+ /// Diagnostics (the pass recorder's and the capture's copies inside a
+ /// title list): the two barriers around a copy out of the first
+ /// subresource of title texture `texture` where a command of the title's
+@@ -1282,6 +1311,27 @@ pub(crate) struct Read {
+     ranged_named: Vec<usize>,
+ }
+ 
++/// Invalidate a remembered colour target on a barrier for that texture.
++/// A batch we cannot inspect cannot establish that the target stayed put.
++pub(crate) fn names(count: u32, groups: *const u8, resource: usize) -> bool {
++    if groups.is_null() || count > MOST_GROUPS {
++        return true;
++    }
++    // SAFETY: the title supplies count groups, subject to the same bounds as read().
++    let groups = unsafe { std::slice::from_raw_parts(groups.cast::<Group>(), count as usize) };
++    groups.iter().any(|group| {
++        if group.kind != GROUP_TEXTURE || group.count == 0 {
++            return false;
++        }
++        if group.records.is_null() || group.count > MOST_RECORDS {
++            return true;
++        }
++        // SAFETY: a texture group contains count texture barrier records.
++        let records = unsafe { std::slice::from_raw_parts(group.records.cast::<TextureRecord>(), group.count as usize) };
++        records.iter().any(|r| r.resource == resource)
++    })
++}
++
+ /// The groups of a title call `(count, groups)`, read into `read` (emptied
+ /// first). A group of an unknown type or with a record count outside
+ /// 1..=1024, a call of more than 256 groups, and an entry with a value
+@@ -1702,14 +1752,20 @@ impl Read {
+             if !elided_known_zero {
+                 copy.clear_known_zero_at_birth();
+             }
+-            self.textures.push(Texture {
++            let mut entry = Texture {
+                 sync: [before.2, after.2],
+                 access: [before.1, after.1],
+                 layout: [before.0, after.0],
+                 resource: copy.texture.as_raw(),
+                 sub: r.sub,
+                 flags: r.flags,
+-            });
++            };
++            // Injected clears and copies need to see the original entry scope
++            // when deciding whether to drain aliasing writes.
++            if !zeros {
++                allow_alias_reuse(&mut entry);
++            }
++            self.textures.push(entry);
+             self.says.push((at, zeros || written_layout(r.layout[1])));
+         });
+         if found.is_none() {
+@@ -3835,6 +3891,9 @@ fn zero_textures(list: &HostList, read: &mut Read, base_idx: usize) {
+         // transitions. Copies still run when their zero buffer is available.
+         let first = if planned.is_some() { &mut scratch.first } else { &mut read.textures };
+         prepare_copy_transitions(first, &scratch.to_copy);
++        // The alias drain has been planned. Widen remaining NONE entries
++        // now, including fallback clears and the zero-copy path.
++        first.iter_mut().for_each(allow_alias_reuse);
+         record(&list.list7, &read.kept, first);
+         for &i in &scratch.cleared {
+             let t = &read.textures[i];
+@@ -5327,6 +5386,33 @@ mod tests {
+         assert_eq!((SYNC_RENDER_TARGET, ACCESS_RENDER_TARGET), (0x40, 0x8));
+     }
+ 
++    #[test]
++    fn skin_target_tracking_excludes_buffers_and_fails_closed_for_unreadable_textures() {
++        let texture = |resource| TextureRecord {
++            sync: [SYNC_RENDER_TARGET, SYNC_ALL_SHADING],
++            access: [ACCESS_RENDER_TARGET, ACCESS_SHADER_RESOURCE],
++            layout: [LAYOUT_RENDER_TARGET, LAYOUT_SHADER_RESOURCE],
++            resource,
++            sub: WHOLE,
++            flags: 0,
++            _pad: 0,
++        };
++        let textures = [texture(0x10), texture(0x20)];
++        let buffer = BufferRecord { sync: [SYNC_ALL; 2], access: [ACCESS_COMMON; 2], resource: 0x30, offset: 0, size: 64 };
++        let groups = [
++            Group { kind: GROUP_BUFFER, count: 1, records: std::ptr::from_ref(&buffer).cast() },
++            Group { kind: GROUP_TEXTURE, count: 2, records: textures.as_ptr().cast() },
++            Group { kind: GROUP_TEXTURE, count: 1, records: std::ptr::null() },
++        ];
++        let at = groups.as_ptr().cast();
++        assert!(names(2, at, 0x20));
++        assert!(!names(2, at, 0x30));
++        assert!(!names(1, at, 0x20));
++        assert!(names(3, at, 0x40));
++        assert!(names(MOST_GROUPS + 1, at, 0x40));
++        assert!(names(1, std::ptr::null(), 0x40));
++    }
++
+     #[test]
+     fn sync_none_is_kept_only_with_no_access() {
+         let cases = [
+@@ -5351,6 +5437,46 @@ mod tests {
+         );
+     }
+ 
++    #[test]
++    fn alias_release_and_reentry_cover_sampled_and_depth_planes() {
++        for (layout, access, stage) in [
++            (LAYOUT_GENERIC_READ, ACCESS_SHADER_RESOURCE | ACCESS_COPY_SOURCE, SYNC_ALL_SHADING | SYNC_COPY),
++            (LAYOUT_DEPTH_STENCIL_WRITE, ACCESS_DEPTH_STENCIL_WRITE, SYNC_DEPTH_STENCIL),
++            (LAYOUT_RENDER_TARGET, ACCESS_RENDER_TARGET, SYNC_RENDER_TARGET),
++        ] {
++            for plane in [0, 1] {
++                let mut release = tex(1, plane, layout, LAYOUT_UNDEFINED, 0);
++                release.sync = [stage, SYNC_NONE];
++                release.access = [access, ACCESS_NO_ACCESS];
++                let mut entry = tex(1, plane, LAYOUT_UNDEFINED, layout, BARRIER_FLAG_DISCARD);
++                entry.sync = [SYNC_NONE, stage];
++                entry.access = [ACCESS_NO_ACCESS, access];
++                let sub = release.sub;
++                allow_alias_reuse(&mut release);
++                allow_alias_reuse(&mut entry);
++                assert_eq!(release.sync, [stage, SYNC_ALL]);
++                assert_eq!(entry.sync, [SYNC_ALL, stage]);
++                assert_eq!(release.access, [access, ACCESS_NO_ACCESS]);
++                assert_eq!(entry.access, [ACCESS_NO_ACCESS, access]);
++                assert_eq!(entry.sub, sub);
++                assert_eq!(release.sub, sub);
++                assert_eq!(entry.flags, BARRIER_FLAG_DISCARD);
++                assert!(texture_legal(&release) && texture_legal(&entry));
++            }
++        }
++        let mut present = tex(1, 0, LAYOUT_RENDER_TARGET, LAYOUT_COMMON, 0);
++        present.sync = [SYNC_RENDER_TARGET, SYNC_NONE];
++        present.access = [ACCESS_RENDER_TARGET, ACCESS_NO_ACCESS];
++        allow_alias_reuse(&mut present);
++        assert_eq!(present.sync[1], SYNC_NONE);
++        present.layout[1] = LAYOUT_UNDEFINED;
++        for scope in [SYNC_SPLIT, SYNC_COPY] {
++            present.sync[1] = scope;
++            allow_alias_reuse(&mut present);
++            assert_eq!(present.sync[1], scope);
++        }
++    }
++
+     #[test]
+     fn sync_all_is_never_combined_with_other_scopes() {
+         let (_, _, sync) = side(
+@@ -5465,12 +5591,12 @@ mod tests {
+             assert_eq!(restore_off.sync, [SYNC_COPY, SYNC_ALL], "off layout={layout}");
+             assert_eq!(restore_off.access, [ACCESS_COPY_SOURCE, ACCESS_COMMON], "off layout={layout}");
+         }
+-        // UNDEFINED stays SYNC_NONE/ACCESS_NO_ACCESS in both modes.
++        // Both sides of an injected alias copy permit reuse in this execution.
+         for narrow in [true, false] {
+             let [enter, restore] = around_for(dummy, WHOLE, LAYOUT_UNDEFINED, ACCESS_COPY_DEST, narrow);
+-            assert_eq!(enter.sync, [SYNC_NONE, SYNC_COPY]);
++            assert_eq!(enter.sync, [SYNC_ALL, SYNC_COPY]);
+             assert_eq!(enter.access, [ACCESS_NO_ACCESS, ACCESS_COPY_DEST]);
+-            assert_eq!(restore.sync, [SYNC_COPY, SYNC_NONE]);
++            assert_eq!(restore.sync, [SYNC_COPY, SYNC_ALL]);
+             assert_eq!(restore.access, [ACCESS_COPY_DEST, ACCESS_NO_ACCESS]);
+         }
+     }
+diff --git a/crates/larp-gpu/src/descriptor/host.rs b/crates/larp-gpu/src/descriptor/host.rs
+index e44793e..7732141 100644
+--- a/crates/larp-gpu/src/descriptor/host.rs
++++ b/crates/larp-gpu/src/descriptor/host.rs
+@@ -792,6 +792,19 @@ const PORTABLE_VIEWS: u32 = 1_000_000;
+ /// or past it reads.
+ const UNCAPPED_VIEWS: u32 = 1 << 21;
+ 
++fn can_probe_wide(limit: Option<u32>, amd: bool) -> bool {
++    limit.map_or(amd, |size| size >= UNCAPPED_VIEWS)
++}
++
++#[test]
++fn view_heap_probe_respects_known_limits_and_legacy_amd() {
++    for amd in [true, false] {
++        assert!(!can_probe_wide(Some(1_000_000), amd));
++        assert!(can_probe_wide(Some(UNCAPPED_VIEWS), amd));
++        assert_eq!(can_probe_wide(None, amd), amd);
++    }
++}
++
+ /// Picks, once, the null slot at the end of every host view heap and tells
+ /// the translator now (`set_view_heap_limit`) instead of when the title's
+ /// heap is made: a shader keeps the limit it was translated with, and the
+@@ -823,7 +836,21 @@ pub(crate) fn probe_view_limit() {
+             made.is_ok()
+         };
+         let missing_wide_variants = crate::shader_replace::missing_wide_variants();
+-        let views = if missing_wide_variants == 0 && fits(UNCAPPED_VIEWS) {
++        // Creating a known-oversized heap as a probe triggers D3D12 #645.
++        // Query the adapter before attempting the optional wide allocation.
++        let mut limits = D3D12_FEATURE_DATA_D3D12_OPTIONS19::default();
++        // SAFETY: OPTIONS19 and the exact size of its output structure.
++        let query = unsafe {
++            host.device.CheckFeatureSupport(
++                D3D12_FEATURE_D3D12_OPTIONS19, (&raw mut limits).cast(),
++                std::mem::size_of_val(&limits) as u32,
++            )
++        };
++        // Older runtimes may not expose OPTIONS19. Preserve the existing
++        // wide-heap allocation probe on AMD in that case only.
++        let wide = can_probe_wide(query.ok().map(|_| limits.MaxViewDescriptorHeapSize),
++                                  larp_shader::emit::host_is_amd());
++        let views = if missing_wide_variants == 0 && wide && fits(UNCAPPED_VIEWS) {
+             UNCAPPED_VIEWS
+         } else {
+             PORTABLE_VIEWS
+diff --git a/crates/larp-gpu/src/dlss.rs b/crates/larp-gpu/src/dlss.rs
+index 8eb2427..ee87248 100644
+--- a/crates/larp-gpu/src/dlss.rs
++++ b/crates/larp-gpu/src/dlss.rs
+@@ -56,6 +56,8 @@ use windows::core::Interface;
+ 
+ use crate::object::This;
+ 
++mod continuity;
++
+ /// The title's upscaler is answered by DLSS or FSR where the host has one
+ /// (checked when the title loads; with neither, the title keeps its own).
+ /// `LARP_UPSCALER=off` (or `0`, its number) leaves the title's own, unhooked.
+@@ -1164,8 +1166,8 @@ const RR_PRESET_F: u32 = 6;
+ 
+ fn rr_render_preset(preset: u32, performance_mode: bool) -> u32 {
+     match (preset, performance_mode) {
+-        (0, false) => RR_PRESET_E,
+-        (0, true) => RR_PRESET_F,
++        (0, false) if !crate::rrdecode::fidelity() => RR_PRESET_E,
++        (0, _) => RR_PRESET_F,
+         (preset, _) => preset,
+     }
+ }
+@@ -1248,9 +1250,8 @@ pub(crate) fn transformer_upscaler_active() -> bool {
+ }
+ 
+ /// Maps `LARP_DLSS_RR_PRESET` (`0` = default, or explicit `4`=D / `5`=E / `6`=F) to the 6 NGX
+-/// Ray Reconstruction render preset hints. When `preset == 0`, explicitly selects Preset E (`5`)
+-/// for DLAA/UltraQuality/Quality/Balanced and Preset F (`6`) for Performance/UltraPerformance so
+-/// `nvngx_dlssd.dll` does not override higher quality modes to `Preset_F`.
++/// Ray Reconstruction hints. Default to F across all quality modes. The legacy
++/// guide path keeps its original split between E and F.
+ fn rr_preset_hints(preset: u32) -> [(&'static std::ffi::CStr, u32); 6] {
+     let hi = rr_render_preset(preset, false);
+     let lo = rr_render_preset(preset, true);
+@@ -1833,6 +1834,7 @@ struct Context {
+     max_upscale: [u32; 2],
+     feature: Mutex<FeatureSlot>,
+     rr_feature: Mutex<FeatureSlot>,
++    continuity: Mutex<continuity::Tracker>,
+     /// Includes dispatches for which the title's list or inputs were unavailable.
+     dispatches: AtomicU64,
+     /// Made for FSR: the runtime's side ([`crate::fsr`]); none, for DLSS.
+@@ -2001,6 +2003,7 @@ pub extern "system" fn create_context(context: *mut *mut c_void, desc: *const u8
+         max_upscale: [read(desc, 0x1C), read(desc, 0x20)],
+         feature: Mutex::default(),
+         rr_feature: Mutex::default(),
++        continuity: Mutex::new(continuity::Tracker::new()),
+         dispatches: AtomicU64::new(0),
+         fsr,
+         xess,
+@@ -2175,6 +2178,9 @@ pub extern "system" fn destroy_context(context: *mut *mut c_void, _alloc: *const
+     unregister_live_context(ctx as usize);
+     // SAFETY: made by create_context; the title destroys it once.
+     let mut ctx = unsafe { Box::from_raw(ctx.cast::<Context>()) };
++    if ctx.rr {
++        ctx.continuity.get_mut().unwrap_or_else(|e| e.into_inner()).report(true);
++    }
+     for slot in [&mut ctx.feature, &mut ctx.rr_feature] {
+         if let Some(feature) = slot.get_mut().unwrap_or_else(|e| e.into_inner()).feature.take() {
+             retire_feature(feature);
+@@ -2980,6 +2986,18 @@ impl<F: Fn(u32, u32)> Drop for RestoreMask<F> {
+     }
+ }
+ 
++fn title_mask_source(rr: bool, reactive: bool, transparency: impl FnOnce() -> bool) -> Option<usize> {
++    if reactive { Some(0) } else if rr && transparency() { Some(1) } else { None }
++}
++
++#[test]
++fn composition_is_only_a_fallback_for_reconstruction() {
++    assert_eq!(title_mask_source(true, true, || panic!("redundant query")), Some(0));
++    assert_eq!(title_mask_source(true, false, || true), Some(1));
++    assert_eq!(title_mask_source(true, false, || false), None);
++    assert_eq!(title_mask_source(false, false, || panic!("SR checks reactive only")), None);
++}
++
+ fn reactive_input<T, F: Fn(u32, u32)>(
+     state: Option<u32>,
+     placed_alias: bool,
+@@ -3186,11 +3204,16 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
+         }
+         return panel_result(code, XESS);
+     }
++    let dispatch = ctx.dispatches.fetch_add(1, Relaxed).wrapping_add(1);
++    let stamp = ctx.rr.then(|| continuity::Stamp::new(dispatch, render, upscale));
+     let Some(ngx) = NGX.get() else {
++        if let Some(stamp) = stamp {
++            ctx.continuity.lock().unwrap_or_else(|e| e.into_inner())
++                .finish(stamp, None, Some("NGX unavailable"));
++        }
+         crate::list::with_state(title_list, |_, _| crate::dlssfg::missed_upscale(Some(title_list)));
+         return panel_result(FFX_ERROR, OWN);
+     };
+-    let dispatch = ctx.dispatches.fetch_add(1, Relaxed).wrapping_add(1);
+     // After a pause the history is of another moment ([`PAUSE_US`]).
+     let paused = pause(&ctx.last_dispatch_us, crate::host::now_us());
+     if let Some(gap_us) = paused
+@@ -3204,6 +3227,12 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
+         );
+     }
+     let reset = reset || paused.is_some();
++    let (reset, waiting) = if let Some(stamp) = stamp {
++        ctx.continuity.lock().unwrap_or_else(|e| e.into_inner()).begin(stamp, reset)
++    } else {
++        (reset, false)
++    };
++    let mut rr_reason = Some("no host command list");
+     let mut code = FFX_ERROR;
+     let mut ran = false;
+     let mut rendered = OWN;
+@@ -3217,6 +3246,7 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
+         ran = true;
+         let found = (input(list, color), input(list, depth), input(list, vectors), output(list, out));
+         let (Some(color), Some(depth), Some(vectors), Some(out)) = found else {
++            rr_reason = Some("missing upscaler input or output");
+             SKIPPED.fetch_add(1, Relaxed);
+             static SAID: AtomicBool = AtomicBool::new(false);
+             if !SAID.swap(true, Relaxed) {
+@@ -3238,8 +3268,13 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
+         list.mark_work();
+         let raw = list.list.as_raw();
+         let wanted_render = [ctx.max_render[0].max(render[0]), ctx.max_render[1].max(render[1])];
+-        let rr_inputs = ctx.rr.then(|| rr_inputs(render, planes, fov, depth_inverted, title_vectors, title_depth));
+-        let rr_reason = rr_inputs.as_ref().and_then(|inputs| inputs.as_ref().err().copied());
++        let rr_inputs = ctx.rr.then(|| {
++            if waiting {
++                return Err(continuity::RETRY);
++            }
++            rr_inputs(render, planes, fov, depth_inverted, title_vectors, title_depth)
++        });
++        rr_reason = rr_inputs.as_ref().and_then(|inputs| inputs.as_ref().err().copied());
+         let rr_inputs = rr_inputs.and_then(Result::ok);
+         let rr_targets = rr_inputs.as_ref().map(|(guides, _)| guides.targets.map(|t| input_resource(list, t)));
+         let guide_sizes = rr_targets.unwrap_or([None; 3]).map(|target| target.map(|target| {
+@@ -3247,21 +3282,26 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
+             let desc = unsafe { target.GetDesc() };
+             [desc.Width, u64::from(desc.Height)]
+         }));
+-        let fail_rr = |why: &'static str, result: Option<u32>| {
+-            if !RR_BROKEN.swap(true, Relaxed) {
++        let fail_rr = |why: &'static str, result: u32| {
++            if !continuity::permanent(result) {
++                static TRANSIENT: AtomicU64 = AtomicU64::new(0);
++                if TRANSIENT.fetch_add(1, Relaxed) < 3 {
++                    tracing::warn!(why, ngx = %result_text(result), "DLSS RR: recoverable failure");
++                }
++            } else if !RR_BROKEN.swap(true, Relaxed) {
+                 tracing::warn!(
+                     active = ?render,
+                     create = ?wanted_render,
+                     output = ?upscale,
+                     guides = ?guide_sizes,
+-                    ngx = ?result.map(result_text),
++                    ngx = %result_text(result),
+                     "{}", rr_broke_message(why, rr_rt_blend_active())
+                 );
+             }
+         };
+         let try_rr = rr_inputs.is_some() && crate::gbuffer::guides_cover(guide_sizes, render);
+-        if ctx.rr {
+-            rr_fell_back(rr_reason.or_else(|| (!try_rr).then_some("a guide is missing or smaller than the scene")));
++        if ctx.rr && !try_rr {
++            rr_reason.get_or_insert("a guide is missing or smaller than the scene");
+         }
+         if rr_inputs.is_some() && !try_rr {
+             static SAID: AtomicBool = AtomicBool::new(false);
+@@ -3277,7 +3317,10 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
+         let mask_transition = |res: This| {
+             move |from, to| crate::barriers::title_transition(list, res as usize, u32::MAX, from, to)
+         };
+-        let fuse_scale = reactive_mask_scale();
++        // DLSSD uses the title's current-colour mask directly, when supplied.
++        // Keep the calibrated two-input U6 mask for Super Resolution.
++        let rr_guides = try_rr && crate::rrdecode::fidelity();
++        let fuse_scale = if rr_guides { 0.0 } else { reactive_mask_scale() };
+         let mut restore_reactive = None;
+         let mut restore_trans = None;
+         let mask: Option<*mut c_void> = if fuse_scale > 0.0 {
+@@ -3353,23 +3396,28 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
+                 crate::barriers::flush(list);
+                 None
+             }
+-        } else if reactive_on() {
+-            let mask_state = (!reactive_raw.is_null() && crate::resource::host_side(reactive_raw).is_some())
+-                .then_some(reactive_state);
+-            let mask_alias = mask_state.and_then(|_| crate::resource::alias_of(reactive_raw));
+-            let (raw_mask, restore) = reactive_input(
+-                mask_state,
+-                mask_alias.is_some(),
+-                mask_transition(reactive_raw),
+-                || resolved_input(list, reactive_raw, mask_alias).map(ID3D12Resource::as_raw),
+-            );
+-            restore_reactive = restore;
+-            {
+-                static GIVEN: AtomicBool = AtomicBool::new(false);
+-                if raw_mask.is_some() && !GIVEN.swap(true, Relaxed) {
+-                    tracing::info!("DLSS: the title's reactive mask is passed on (opt-in via LARP_DLSS_REACTIVE=1)");
++        } else if rr_guides || reactive_on() {
++            let sources = [(reactive_raw, reactive_state), (trans_raw, trans_state)];
++            let present = |(res, state): (This, u32)| {
++                !res.is_null() && crate::ffx::texture_legacy_state(state).is_some()
++                    && crate::resource::host_side(res).is_some()
++            };
++            let source = title_mask_source(rr_guides, present(sources[0]), || present(sources[1]));
++            let raw_mask = source.and_then(|slot| {
++                let (res, state) = sources[slot];
++                let alias = crate::resource::alias_of(res);
++                let (texture, restore) = reactive_input(
++                    Some(state), alias.is_some(), mask_transition(res),
++                    || resolved_input(list, res, alias).map(ID3D12Resource::as_raw),
++                );
++                if slot == 0 { restore_reactive = restore; } else { restore_trans = restore; }
++                static GIVEN: [AtomicBool; 2] = [const { AtomicBool::new(false) }; 2];
++                if texture.is_some() && !GIVEN[slot].swap(true, Relaxed) {
++                    tracing::info!(rr_guides, source = ["reactive", "transparency and composition"][slot],
++                        "DLSS: using the title's current-frame mask");
+                 }
+-            }
++                texture
++            });
+             crate::barriers::flush(list);
+             raw_mask
+         } else {
+@@ -3378,6 +3426,14 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
+         };
+         let evaluated = evaluate_with_sr_fallback(try_rr, |rr| {
+             let wanted_preset = current_preset(ngx, rr);
++            // RR has no dynamic subrect contract. Match the live raster and
++            // use pre-exposure alone, like Fidelity. A same-frame SR retry
++            // retains both the original exposure input and the maximum size.
++            let (wanted_render, auto_exposure) = feature_inputs(
++                rr && rr_guides, render, wanted_render,
++                ctx.flags & FFX_AUTO_EXPOSURE != 0 || exposure.is_none(),
++            );
++            let exposure = exposure.filter(|_| !(rr && rr_guides));
+             let (feature, old, recreate) = {
+                 // A transient SR fallback must leave the RR allocation alone. When RR
+                 // resumes, the history tracker still resets across missing motion vectors.
+@@ -3389,7 +3445,6 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
+                 } else {
+                     sr_dispatched(&mut slot, dispatch);
+                 }
+-                let auto_exposure = ctx.flags & FFX_AUTO_EXPOSURE != 0 || exposure.is_none();
+                 let size_ok = |made: [u32; 2], asked: [u32; 2]| {
+                     if rr {
+                         made == asked
+@@ -3407,7 +3462,7 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
+                 let asked = (wanted_render, upscale, auto_exposure, wanted_preset);
+                 if fits {
+                     (slot.feature.clone(), None, None)
+-                } else if slot.refused == Some(asked) {
++                } else if !rr && slot.refused == Some(asked) {
+                     (None, slot.feature.take(), None)
+                 } else {
+                     if !rr && sr_still_draining(&slot.idle.draining, dispatch) {
+@@ -3480,6 +3535,7 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
+                             retire_feature(old_sr);
+                         }
+                         if waiting {
++                            rr_reason = Some("SR handoff draining");
+                             sr_drain_notice();
+                             return None;
+                         }
+@@ -3499,7 +3555,8 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
+                         Ok(feature) => Some(Arc::new(feature)),
+                         Err((why, result)) => {
+                             if rr {
+-                                fail_rr(why, Some(result));
++                                rr_reason = Some(continuity::CREATE);
++                                fail_rr(why, result);
+                             } else {
+                                 once_failed(why, result);
+                             }
+@@ -3524,45 +3581,73 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
+                 // R8-16c: the decode under a zone of its own (it shared "layer: upscaler (DLSS)"
+                 // with the barrier flush before it, which waits for the title's earlier work).
+                 crate::cardzones::own(list, CARD_RR_DECODE);
+-                // Resolve only against the last successful dispatch of this same
+-                // feature. With jittered or output-sized vectors, let NGX derive
+-                // motion from the hit distance and supplied camera instead.
+-                let motion = if ctx.flags & (FFX_DISPLAY_RESOLUTION_MV | FFX_MV_JITTERED) == 0
+-                    && !feature.history.needs_reset(dispatch, reset)
+-                    && crate::rrhit::full_grid()
+-                {
+-                    let (previous_render, previous) = *feature.camera.lock().unwrap_or_else(|e| e.into_inner());
+-                    if previous_render == render {
+-                        input_resource(list, title_vectors).map(|vectors| crate::rrdecode::Motion { vectors, scale, previous })
+-                    } else {
+-                        None
++                if crate::rrdecode::fidelity() {
++                    match crate::rrdecode::advanced(
++                        list, [albedo, normals, specular], guides.albedo_srgb,
++                        [title_depth, title_vectors], render, upscale,
++                        input_resource(list, title_depth), input_resource(list, title_vectors),
++                        scale, ctx.flags & FFX_DISPLAY_RESOLUTION_MV != 0, ctx.flags & FFX_MV_JITTERED != 0,
++                        depth_inverted, *camera, native_jitter, feature.handle,
++                        feature.history.needs_reset(dispatch, reset),
++                    ) {
++                        Ok(outputs) => Some(outputs),
++                        Err(why) => {
++                            rr_reason = Some(continuity::rejection(&why));
++                            // A size transition or a skipped producer only affects this dispatch.
++                            static SAID: AtomicU64 = AtomicU64::new(0);
++                            if SAID.fetch_add(1, Relaxed) < 3 {
++                                tracing::warn!(%why, "U6 RR: temporary guide rejection");
++                            }
++                            state.after_foreign(list);
++                            return None;
++                        }
+                     }
+                 } else {
+-                    None
+-                };
+-                match crate::rrdecode::record(
+-                    list,
+-                    [albedo, normals, specular],
+-                    guides.albedo_srgb,
+-                    [title_depth, title_vectors],
+-                    render,
+-                    input_resource(list, title_depth),
+-                    planes,
+-                    depth_inverted,
+-                    camera,
+-                    native_jitter,
+-                    motion,
+-                ) {
+-                    Ok(outputs) => Some(outputs),
+-                    Err(why) => {
+-                        fail_rr(why, None);
+-                        state.after_foreign(list);
+-                        return None;
++                    // Resolve only against the last successful dispatch of this same
++                    // feature. With jittered or output-sized vectors, let NGX derive
++                    // motion from the hit distance and supplied camera instead.
++                    let motion = if ctx.flags & (FFX_DISPLAY_RESOLUTION_MV | FFX_MV_JITTERED) == 0
++                        && !feature.history.needs_reset(dispatch, reset)
++                        && crate::rrhit::full_grid()
++                    {
++                        let (previous_render, previous) = *feature.camera.lock().unwrap_or_else(|e| e.into_inner());
++                        if previous_render == render {
++                            input_resource(list, title_vectors).map(|vectors| crate::rrdecode::Motion { vectors, scale, previous })
++                        } else {
++                            None
++                        }
++                    } else {
++                        None
++                    };
++                    match crate::rrdecode::record(
++                        list,
++                        [albedo, normals, specular],
++                        guides.albedo_srgb,
++                        [title_depth, title_vectors],
++                        render,
++                        input_resource(list, title_depth),
++                        planes,
++                        depth_inverted,
++                        &[camera.world_to_view, camera.view_to_clip],
++                        native_jitter,
++                        motion,
++                    ) {
++                        Ok(outputs) => Some(crate::rrdecode::Guides::legacy(outputs)),
++                        Err(why) => {
++                            rr_reason = Some(why);
++                            state.after_foreign(list);
++                            return None;
++                        }
+                     }
+                 }
+             } else {
+                 None
+             };
++            if rr && !stamp.is_some_and(continuity::Stamp::current) {
++                rr_reason = Some(continuity::CHANGED);
++                state.after_foreign(list);
++                return None;
++            }
+             let map = Map { params: feature.params as *mut Params, layout: ngx.layout };
+             crate::cardzones::own(list, CARD_UPSCALING);
+             let (result, reset) = {
+@@ -3578,19 +3663,21 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
+                     }
+                 }
+                 let reset = feature.history.needs_reset(dispatch, reset);
+-                if let (Some((outputs, has_hit, has_motion)), Some((_, camera))) = (&guides, &rr_inputs) {
++                if let (Some(outputs), Some((_, camera))) = (&guides, &rr_inputs) {
+                     let mut kept = feature.camera.lock().unwrap_or_else(|e| e.into_inner());
+-                    *kept = (render, *camera);
++                    *kept = (render, [camera.world_to_view, camera.view_to_clip]);
++                    let raw = |r: Option<&ID3D12Resource>| r.map_or(std::ptr::null_mut(), ID3D12Resource::as_raw);
+                     bind_rr_guide_params(
+                         &map,
+-                        [outputs.albedo.as_raw(), outputs.specular.as_raw(), outputs.normal_roughness.as_raw()],
+-                        outputs.hit_distance.as_raw(),
+-                        outputs.specular_mv.as_ref().filter(|_| *has_motion && !reset)
+-                            .map_or(std::ptr::null_mut(), ID3D12Resource::as_raw),
++                        [outputs.albedo.as_raw(), outputs.specular.as_raw(), outputs.normals.as_raw()],
++                        raw(outputs.hit.as_ref()),
++                        raw(outputs.motion.as_ref().filter(|_| !reset)),
+                         crate::rrhit::wanted(),
+-                        *has_hit,
++                        outputs.hit.is_some(),
+                         &kept.1,
+                     );
++                    map.set_resource(c"DLSSD.ResponsivityMask", raw(outputs.mask.as_ref()));
++                    map.set_resource(c"DLSSD.ScreenSpaceSubsurfaceScatteringGuide", raw(outputs.skin.as_ref()));
+                 }
+                 map.set_resource(c"Color", color);
+                 map.set_resource(c"Output", out);
+@@ -3620,7 +3707,8 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
+                 Some((rr, reset))
+             } else {
+                 if rr {
+-                    fail_rr("DLSSD evaluation failed", Some(result));
++                    rr_reason = Some(continuity::EVALUATE);
++                    fail_rr("DLSSD evaluation failed", result);
+                 } else {
+                     once_failed("evaluating", result);
+                 }
+@@ -3637,9 +3725,6 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
+         // Restore the reactive/transparency masks to the title's state before sharpening/FG.
+         drop(restore_trans);
+         drop(restore_reactive);
+-        // The reflection denoisers' word follows who took this dispatch (`crate::rrraw`): Ray
+-        // Reconstruction, or Super Resolution in its place (or nothing at all).
+-        crate::rrraw::upscaled(matches!(evaluated, Some((true, _))));
+         if let Some((rr, reset)) = evaluated {
+             rendered = if rr { DLSS_RR } else { DLSS };
+             EVALUATED.fetch_add(1, Relaxed);
+@@ -3702,6 +3787,15 @@ pub extern "system" fn dispatch(context: *mut *mut c_void, desc: *const u8) -> u
+             );
+         }
+     }
++    if let Some(stamp) = stamp {
++        let outcome = (code == FFX_OK).then_some(rendered == DLSS_RR);
++        ctx.continuity.lock().unwrap_or_else(|e| e.into_inner()).finish(stamp, outcome, rr_reason);
++        if let Some(rr) = outcome {
++            rr_fell_back(if rr { None } else { rr_reason.or(Some("RR unavailable")) });
++        }
++    } else {
++        crate::rrraw::upscaled(false);
++    }
+     if code != FFX_OK {
+         crate::dlssfg::missed_upscale(ran.then_some(title_list));
+     }
+@@ -3716,7 +3810,9 @@ static RECONSTRUCTED: AtomicU64 = AtomicU64::new(0);
+ 
+ fn rr_fell_back(why: Option<&'static str>) {
+     let was = std::mem::replace(&mut *RR_FELL_BACK.lock().unwrap_or_else(|e| e.into_inner()), why);
+-    if was != why {
++    // Totals above are exact. Bound per-transition logging under repeated misses.
++    static CHANGES: AtomicU64 = AtomicU64::new(0);
++    if was != why && CHANGES.fetch_add(1, Relaxed) < 12 {
+         match why {
+             Some(why) => tracing::info!("DLSS Ray Reconstruction: Super Resolution fallback ({why})"),
+             None => tracing::info!("DLSS Ray Reconstruction: active"),
+@@ -3748,7 +3844,7 @@ fn rr_inputs(
+     depth_inverted: bool,
+     vectors: crate::object::This,
+     depth: crate::object::This,
+-) -> Result<(crate::gbuffer::Guides, [[[f32; 4]; 4]; 2]), &'static str> {
++) -> Result<(crate::gbuffer::Guides, crate::dlssfg::RrCamera), &'static str> {
+     if RR_BROKEN.load(Relaxed) {
+         return Err("a ray reconstruction call failed earlier in the run");
+     }
+@@ -3760,11 +3856,26 @@ fn rr_inputs(
+         return Err("the guide decode pass is not compiled yet");
+     }
+     let guides = crate::gbuffer::guides(render, vectors, depth)?;
+-    let camera = crate::dlssfg::camera_matrices(planes, fov, depth_inverted)
++    let camera = crate::dlssfg::rr_camera(planes, fov, depth_inverted)
+         .ok_or(RR_NO_CAMERA)?;
+     Ok((guides, camera))
+ }
+ 
++fn feature_inputs(
++    reconstructed: bool, active: [u32; 2], maximum: [u32; 2], auto: bool,
++) -> ([u32; 2], bool) {
++    if reconstructed { (active, false) } else { (maximum, auto) }
++}
++
++#[test]
++fn dlssd_uses_its_exact_extent_and_pre_exposure_but_sr_keeps_the_context() {
++    let internal = [1488, 832];
++    let maximum = [2560, 1440];
++    assert_eq!(feature_inputs(true, internal, maximum, true), (internal, false));
++    assert_eq!(feature_inputs(false, internal, maximum, true), (maximum, true));
++    assert_eq!(feature_inputs(false, internal, maximum, false), (maximum, false));
++}
++
+ fn evaluate_with_sr_fallback<T>(
+     rr: bool,
+     mut attempt: impl FnMut(bool) -> Option<T>,
+@@ -4235,15 +4346,15 @@ mod rr_tests {
+     }
+ 
+     #[test]
+-    fn rr_preset_hints_select_preset_e_on_balanced_and_above_and_honor_explicit_override() {
++    fn rr_preset_hints_select_f_across_all_modes_and_honor_explicit_override() {
+         let default_hints = rr_preset_hints(0);
+         assert_eq!(
+             default_hints,
+             [
+-                (c"RayReconstruction.Hint.Render.Preset.DLAA", 5),
+-                (c"RayReconstruction.Hint.Render.Preset.UltraQuality", 5),
+-                (c"RayReconstruction.Hint.Render.Preset.Quality", 5),
+-                (c"RayReconstruction.Hint.Render.Preset.Balanced", 5),
++                (c"RayReconstruction.Hint.Render.Preset.DLAA", 6),
++                (c"RayReconstruction.Hint.Render.Preset.UltraQuality", 6),
++                (c"RayReconstruction.Hint.Render.Preset.Quality", 6),
++                (c"RayReconstruction.Hint.Render.Preset.Balanced", 6),
+                 (c"RayReconstruction.Hint.Render.Preset.Performance", 6),
+                 (c"RayReconstruction.Hint.Render.Preset.UltraPerformance", 6),
+             ]
+@@ -4428,12 +4539,12 @@ mod rr_tests {
+         for cnn in [3, 4, 5] {
+             assert!(!is_transformer_mode(DLSS, cnn, Some(310), 0, 0.58), "cnn {cnn}");
+         }
+-        // DLSS-RR: explicit Preset F active at all scales; Preset D/E inactive; Auto active at Perf/UltraPerf.
++        // DLSS-RR: automatic and explicit F use the transformer floor at all scales.
+         assert!(is_transformer_mode(DLSS_RR, PRESET_M, Some(310), RR_PRESET_F, 1.0));
+         assert!(is_transformer_mode(DLSS_RR, PRESET_M, Some(310), RR_PRESET_F, 0.58));
+         assert!(!is_transformer_mode(DLSS_RR, PRESET_M, Some(310), RR_PRESET_E, 0.58));
+         assert!(!is_transformer_mode(DLSS_RR, PRESET_M, Some(310), 4, 0.58));
+-        assert!(!is_transformer_mode(DLSS_RR, PRESET_M, Some(310), 0, 0.58));
++        assert!(is_transformer_mode(DLSS_RR, PRESET_M, Some(310), 0, 0.58));
+         assert!(is_transformer_mode(DLSS_RR, PRESET_M, Some(310), 0, 0.50));
+         // Non-DLSS upscalers stay on legacy mip-bias curve.
+         for other in [OWN, FSR, XESS] {
+diff --git a/crates/larp-gpu/src/dlssfg.rs b/crates/larp-gpu/src/dlssfg.rs
+index 2428d99..3f242e3 100644
+--- a/crates/larp-gpu/src/dlssfg.rs
++++ b/crates/larp-gpu/src/dlssfg.rs
+@@ -1627,12 +1627,48 @@ impl View {
+ 
+ /// World-to-view and unjittered view-to-clip matrices (row-major, row vectors) for DLSS Ray
+ /// Reconstruction (`crate::dlss`), or `None` if no matching camera record is available.
+-pub(crate) fn camera_matrices(planes: [f32; 2], fov: f32, depth_inverted: bool) -> Option<[[[f32; 4]; 4]; 2]> {
++// Adapted from Fidelity 1.5.1 (808squigg/Fidelity, 7816e711), GPL-3.0-or-later.
++#[derive(Clone, Copy, Debug)]
++pub(crate) struct RrCamera {
++    pub eye: [f64; 3],
++    pub world_to_view: [[f32; 4]; 4],
++    pub view_to_clip: [[f32; 4]; 4],
++    pub right: [f32; 3],
++    pub up: [f32; 3],
++    pub back: [f32; 3],
++    pub tan_half: [f32; 2],
++    pub planes: [f32; 2],
++}
++
++/// The camera of the upscaler dispatch being recorded on this thread, if
++/// the camera source has one and it fits the dispatch's planes (either way
++/// round) and field of view (radians), as frame generation checks it
++/// ([`View::of_parts`]); `depth_inverted`: the dispatch's depth runs from
++/// 1 at the near plane to 0 at the far one.
++pub(crate) fn rr_camera(planes: [f32; 2], fov: f32, depth_inverted: bool) -> Option<RrCamera> {
+     let camera = CAMERA_SOURCE.get().and_then(|read| read())?;
+     let view = View::of_parts(&camera, planes, fov, depth_inverted)?;
+-    Some([single(&view.from_world), single(&view.to_clip)])
++    Some(RrCamera::of(&view))
++}
++
++impl RrCamera {
++    fn of(view: &View) -> RrCamera {
++        let axis = |i: usize| [0, 1, 2].map(|j| view.to_world[i][j] as f32);
++        let tan_y = (f64::from(view.fov) / 2.0).tan();
++        RrCamera {
++            eye: [0, 1, 2].map(|j| f64::from(view.to_world[3][j])),
++            world_to_view: single(&view.from_world),
++            view_to_clip: single(&view.to_clip),
++            right: axis(0),
++            up: axis(1),
++            back: axis(2),
++            tan_half: [(tan_y * f64::from(view.aspect)) as f32, tan_y as f32],
++            planes: [view.near, view.far],
++        }
++    }
+ }
+ 
++
+ /// A list of ours and its allocator, and our fence's value behind its
+ /// last run.
+ struct OwnList {
+@@ -3732,6 +3768,8 @@ pub(crate) fn present(
+                                 render: inputs.render,
+                                 vectors_size: inputs.vectors_size,
+                                 vectors_scale: inputs.vectors_scale,
++                                jitter: inputs.jitter,
++                                vectors_jittered: inputs.vectors_jittered,
+                                 planes: inputs.planes,
+                                 depth_inverted: inputs.depth_inverted,
+                                 reset,
+@@ -3765,6 +3803,8 @@ pub(crate) fn present(
+                                 render: inputs.render,
+                                 vectors_size: inputs.vectors_size,
+                                 vectors_scale: inputs.vectors_scale,
++                                jitter: inputs.jitter,
++                                vectors_jittered: inputs.vectors_jittered,
+                                 planes: inputs.planes,
+                                 depth_inverted: inputs.depth_inverted,
+                                 reset,
+@@ -3793,6 +3833,8 @@ pub(crate) fn present(
+                                 render: inputs.render,
+                                 vectors_size: inputs.vectors_size,
+                                 vectors_scale: inputs.vectors_scale,
++                                jitter: inputs.jitter,
++                                vectors_jittered: inputs.vectors_jittered,
+                                 planes: inputs.planes,
+                                 depth_inverted: inputs.depth_inverted,
+                                 reset,
+diff --git a/crates/larp-gpu/src/draw.rs b/crates/larp-gpu/src/draw.rs
+index a3071fa..694ab8b 100644
+--- a/crates/larp-gpu/src/draw.rs
++++ b/crates/larp-gpu/src/draw.rs
+@@ -752,9 +752,8 @@ pub(crate) struct State {
+     scratch: Scratch,
+     /// Host copies the list's draws found by address ([`Memo`]).
+     memo: Memo,
+-    /// Where the host list's root SRVs of table constant views read ([`DirectMemo`]).
+-    /// Boxed to keep `State` within its 3584-byte inline budget.
+-    direct: Option<Box<DirectMemo>>,
++    /// Keep infrequent list state out of the 3584-byte inline budget.
++    extra: Option<Box<ListExtras>>,
+     /// What the host list's vertex buffers and its index buffer were recorded
+     /// from ([`InputKey`]); none: the next draw that reads them records them.
+     input_vertex: Option<InputKey>,
+@@ -782,6 +781,15 @@ pub(crate) struct State {
+ 
+ const _: () = assert!(std::mem::size_of::<State>() <= 3584);
+ 
++#[derive(Default)]
++struct ListExtras {
++    direct: DirectMemo,
++    skin: Option<crate::rrhit::skin::Run>,
++    /// A successful binding of the opaque trace. Published only by a real
++    /// dispatch, after the remaining views and indirect arguments were bound.
++    opaque_top: Option<u64>,
++}
++
+ #[derive(Clone, Copy)]
+ struct HostInputViews {
+     vertex: [D3D12_VERTEX_BUFFER_VIEW; 32],
+@@ -4805,7 +4813,7 @@ impl State {
+             scratch_lease,
+             scratch,
+             memo,
+-            direct,
++            extra,
+             input_vertex,
+             input_index,
+             input_copies,
+@@ -4905,8 +4913,10 @@ impl State {
+         *scratch_lease = ScratchLease::default();
+         scratch.clear();
+         memo.clear();
+-        if let Some(d) = direct.as_mut() {
+-            d.clear();
++        if let Some(e) = extra.as_mut() {
++            e.direct.clear();
++            e.skin = None;
++            e.opaque_top = None;
+         }
+         *input_vertex = None;
+         *input_index = None;
+@@ -5747,6 +5757,9 @@ impl State {
+             // Its geometry stage would turn each triangle into a rectangle.
+             once!("rectangle pipeline: drawn with another topology");
+         }
++        if p.skin_resolve || crate::rrhit::skin::running() {
++            self.skin_guide(list, p);
++        }
+         let p = self.quad_pipeline(p);
+         if !self.bind(list, p, false) {
+             return false;
+@@ -5765,6 +5778,47 @@ impl State {
+         true
+     }
+ 
++    /// Finish on the first different writer to this target. Unrelated draws
++    /// using other targets can occur between tiles of the same resolve.
++    fn skin_guide(&mut self, list: &HostList, p: &HostPipeline) {
++        let running = self.extra.as_ref().and_then(|e| e.skin.as_ref()).map(|r| r.target);
++        if !p.skin_resolve {
++            if running.is_some_and(|t| self.targets.contains(&t)) {
++                self.skin_finish(list, true);
++            }
++            return;
++        }
++        // `targets` omits typed null views. Never substitute slot 1 for RTV 0.
++        let target = self.target_views.first().map_or(0, |v| v.resource as usize);
++        if running.is_some_and(|t| t != target) {
++            self.skin_finish(list, true);
++        }
++        if target != 0 && self.targets.first() == Some(&target) && running != Some(target)
++            && crate::dlss::rr_active() && crate::rrdecode::fidelity()
++            && let Some(run) = crate::rrhit::skin::before(list, target)
++        {
++            self.extra.get_or_insert_with(Default::default).skin = Some(run);
++            self.after_foreign(list);
++        }
++    }
++
++    /// The helper dispatch replaces heaps, roots and the PSO. Replay the
++    /// title's state except at Close, where there are no subsequent draws.
++    pub(crate) fn skin_finish(&mut self, list: &HostList, again: bool) {
++        if let Some(run) = self.extra.as_mut().and_then(|e| e.skin.take())
++            && crate::rrhit::skin::after(list, run)
++            && again
++        {
++            self.after_foreign(list);
++        }
++    }
++
++    pub(crate) fn skin_barrier(&mut self, list: &HostList, names: impl Fn(usize) -> bool) {
++        if self.extra.as_ref().and_then(|e| e.skin.as_ref()).is_some_and(|run| names(run.target)) {
++            self.skin_finish(list, true);
++        }
++    }
++
+     /// The vertex buffers the pipeline's input layout reads (`slots`) and,
+     /// for an indexed draw, the index buffer, on the host list, each brought
+     /// up to date when the list is submitted. Recorded where the title set
+@@ -6256,6 +6310,9 @@ impl State {
+         let ci = usize::from(compute);
+         #[cfg(feature = "diagnostics")]
+         let _ = fast_bind;
++        if compute && let Some(extra) = self.extra.as_mut() {
++            extra.opaque_top = None;
++        }
+         let use_bind_plan = bind_plan_enabled();
+         for (stage_i, stage) in p.stages.iter().enumerate() {
+             let plan = &stage.plan;
+@@ -6403,6 +6460,7 @@ impl State {
+             } else {
+                 None
+             };
++            let mut opaque_trace = false;
+             if let Some((param, dwords)) = stage.user_data {
+                 let n = dwords as usize;
+                 let mut stack_values = [0u32; 32];
+@@ -6434,6 +6492,11 @@ impl State {
+                 } else if stage.plan.rr_sun {
+                     crate::rrsun::bind(values);
+                 }
++                if compute && plan.structures && stage.shader.hash == crate::rrhit::objects::TRACE
++                    && crate::rrhit::objects::active()
++                {
++                    opaque_trace = crate::rrhit::objects::opaque(values);
++                }
+                 // SAFETY: an open list; `values` covers the parameter.
+                 unsafe { self.sent.constants(list, compute, param, values) };
+                 #[cfg(not(feature = "diagnostics"))]
+@@ -6531,7 +6594,7 @@ impl State {
+                     unsafe { self.sent.set(list, compute, param, Arg::Cbv, zero_va) };
+                 }
+             }
+-            if !self.bind_stage_root_views(list, stage, compute, memory.as_ref(), list_view, writes) {
++            if !self.bind_stage_root_views(list, stage, compute, memory.as_ref(), list_view, writes, opaque_trace) {
+                 return false;
+             }
+         }
+@@ -6636,6 +6699,7 @@ impl State {
+     }
+ 
+     // Leave the stage's root-view loop outside table and constant binding.
++    #[allow(clippy::too_many_arguments)]
+     fn bind_stage_root_views(
+         &mut self,
+         list: &HostList,
+@@ -6644,6 +6708,7 @@ impl State {
+         memory: Option<&crate::memory::Ready>,
+         list_view: Option<D3D12_GPU_DESCRIPTOR_HANDLE>,
+         writes: bool,
++        opaque_trace: bool,
+     ) -> bool {
+         let plan = &stage.plan;
+         // The instance arrays of the top levels bound to the structure views (`crate::rt`).
+@@ -6672,6 +6737,9 @@ impl State {
+                     };
+                     // (its instance array, from the same look-up, for `u<SLOT_INSTANCES + k>`)
+                     arrays[k as usize] = Some(array);
++                    if opaque_trace && k == crate::rrhit::objects::VIEW {
++                        self.extra.get_or_insert_with(Default::default).opaque_top = Some(gpu);
++                    }
+                     // SAFETY: an open list; the structure lives while the list holds it.
+                     unsafe { self.sent.set(list, compute, param, Arg::Srv, gpu) };
+                     continue;
+@@ -9125,8 +9193,8 @@ impl State {
+         }
+         let key = (address, size, d.end);
+         let refresh = list.refresh_key();
+-        if let Some(memo) = self.direct.as_mut()
+-            && let Some(gpu) = memo.get(refresh, key)
++        if let Some(e) = self.extra.as_mut()
++            && let Some(gpu) = e.direct.get(refresh, key)
+         {
+             return gpu;
+         }
+@@ -9139,7 +9207,7 @@ impl State {
+             once!("table constant view: no memory for its root SRV's bytes, it reads zeros");
+         }
+         if keep {
+-            let memo = self.direct.get_or_insert_with(Default::default);
++            let memo = &mut self.extra.get_or_insert_with(Default::default).direct;
+             let _ = memo.get(refresh, key);
+             memo.put(key, gpu);
+         }
+@@ -12018,6 +12086,14 @@ impl State {
+         }
+         let Some(stage) = p.stages.first() else { return };
+         let hash = stage.shader.hash.as_str();
++        if hash == rrhit::objects::TRACE {
++            if let Some(top) = self.extra.as_ref().and_then(|e| e.opaque_top)
++                && let Some(words) = self.rr_view(rrhit::objects::WORDS)
++            {
++                rrhit::objects::traced(top, &words);
++            }
++            return;
++        }
+         let direct = hash == rrhit::ULTRA_RESOLVE;
+         if !direct && hash != rrhit::RESOLVE {
+             if rrhit::full_grid() && layers::notes(hash) {
+diff --git a/crates/larp-gpu/src/gbuffer.rs b/crates/larp-gpu/src/gbuffer.rs
+index 30207ef..db8ffeb 100644
+--- a/crates/larp-gpu/src/gbuffer.rs
++++ b/crates/larp-gpu/src/gbuffer.rs
+@@ -22,9 +22,9 @@
+ //! dispatch's placed over them in the title's memory,
+ //! `crate::resource::alias_of`): a pass of the same formats and a fitting
+ //! size that did not (a mirror's, a probe's, another view's) may be of
+-//! another camera. `LARP_RR_GBUFFER_PAIR` ([`pairing`]): `prefer` (the
+-//! default) takes that pass where one was seen and else the pass the layer
+-//! took before R13; `strict` gives the frame to Super Resolution instead;
++//! another camera. `LARP_RR_GBUFFER_PAIR` ([`pairing`]): `prefer`
++//! takes that pass where one was seen and else the pass the layer
++//! took before R13; `strict` (default) gives the frame to Super Resolution instead;
+ //! `off` is the pass the layer took before R13, alone.
+ 
+ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
+@@ -32,6 +32,8 @@ use std::sync::{Mutex, OnceLock};
+ 
+ use crate::object::This;
+ 
++mod strict;
++
+ // DXGI formats of the title's deferred pass.
+ const RGBA8_UNORM: u32 = 28;
+ const RGBA8_UNORM_SRGB: u32 = 29;
+@@ -44,7 +46,7 @@ const MOTION_SLOT: usize = 4;
+ /// specular.
+ const GUIDE_SLOTS: [usize; 3] = [0, 1, 2];
+ 
+-/// Frames a G-buffer seen stays good for the upscaling (its targets are the
++/// Legacy and Prefer only. Frames a G-buffer stays good (its targets are the
+ /// same textures from frame to frame; this drops a set the title stopped
+ /// binding: a menu, a load).
+ pub(crate) const FRESH_FRAMES: u64 = 8;
+@@ -153,15 +155,20 @@ pub(crate) fn targets_bound(formats: &[u32; 9], slots: &[usize; 8], depth: usize
+         size: [desc.Width as u32, desc.Height],
+         frame: crate::frame::current(),
+     };
+-    if pairing() != Pairing::Off {
+-        remember(Pass {
++    let mode = pairing();
++    if mode != Pairing::Off {
++        let pass = Pass {
+             slots: seen.slots,
+             albedo_srgb: seen.albedo_srgb,
+             size: seen.size,
+             frame: seen.frame,
+             vectors: slots[MOTION_SLOT],
+             depth,
+-        });
++        };
++        if mode == Pairing::Strict {
++            return strict::record(pass);
++        }
++        remember(pass);
+     }
+     let mut slot = SEEN.lock().unwrap_or_else(|e| e.into_inner());
+     if slot.is_none() {
+@@ -187,6 +194,7 @@ pub(crate) fn targets_bound(formats: &[u32; 9], slots: &[usize; 8], depth: usize
+ /// Forgets the G-buffer seen: at the title's frame reset and when its upscaler context goes, the
+ /// targets are made again (a stale one kept ray reconstruction off).
+ pub(crate) fn clear() {
++    strict::clear();
+     *SEEN.lock().unwrap_or_else(|e| e.into_inner()) = None;
+     PASSES.lock().unwrap_or_else(|e| e.into_inner()).clear();
+ }
+@@ -223,7 +231,11 @@ fn parse_pairing(value: Option<&str>) -> Result<Pairing, String> {
+ pub(crate) fn pairing() -> Pairing {
+     static MODE: OnceLock<Pairing> = OnceLock::new();
+     *MODE.get_or_init(|| {
+-        parse_pairing(std::env::var("LARP_RR_GBUFFER_PAIR").ok().as_deref()).unwrap_or_else(|v| {
++        let mode = std::env::var("LARP_RR_GBUFFER_PAIR").ok();
++        if mode.as_ref().is_none_or(|v| v.trim().is_empty()) && crate::rrdecode::fidelity() {
++            return Pairing::Strict;
++        }
++        parse_pairing(mode.as_deref()).unwrap_or_else(|v| {
+             tracing::warn!("LARP_RR_GBUFFER_PAIR=\"{v}\" is not prefer, strict or off: prefer");
+             Pairing::Prefer
+         })
+@@ -318,12 +330,14 @@ fn paired(render: [u32; 2], vectors: This, depth: This) -> Result<Guides, &'stat
+     // The dispatch's textures are alive; asked before the lock.
+     let alias = |this: This| crate::resource::alias_of(this).map(|a| a as usize);
+     let (vectors_alias, depth_alias) = (alias(vectors), alias(depth));
+-    let pass = {
++    let pass = if pairing() == Pairing::Strict {
++        strict::select(render, (vectors as usize, depth as usize), vectors_alias, depth_alias)?
++    } else {
+         let passes = PASSES.lock().unwrap_or_else(|e| e.into_inner());
+         pick(&passes, crate::frame::current(), render, (vectors as usize, depth as usize), vectors_alias, depth_alias)
+             .map(|at| passes[at])
+-    }
+-    .ok_or("no G-buffer pass seen lately wrote the dispatch's motion vectors and depth")?;
++            .ok_or("no G-buffer pass seen lately wrote the dispatch's motion vectors and depth")?
++    };
+     let targets = pass.slots.map(|s| s as This);
+     if targets.iter().any(|&t| !crate::resource::is_resource(t)) {
+         return Err("a G-buffer target of a guide is gone");
+diff --git a/crates/larp-gpu/src/heapfeed.rs b/crates/larp-gpu/src/heapfeed.rs
+index 30976ee..7151f50 100644
+--- a/crates/larp-gpu/src/heapfeed.rs
++++ b/crates/larp-gpu/src/heapfeed.rs
+@@ -3363,6 +3363,7 @@ pub(crate) fn send(host: &crate::host::Host, number: u64) {
+             .into_iter()
+             .map(|(i, offset, at, len)| CopyUp {
+                 class: CopyClass::Heap,
++                shared_geometry: false,
+                 to: buffer.clone(),
+                 from: queued[i].buffer.clone(),
+                 offset,
+@@ -3375,6 +3376,7 @@ pub(crate) fn send(host: &crate::host::Host, number: u64) {
+             .iter()
+             .map(|q| CopyUp {
+                 class: CopyClass::Heap,
++                shared_geometry: false,
+                 to: buffer.clone(),
+                 from: q.buffer.clone(),
+                 offset: q.offset,
+diff --git a/crates/larp-gpu/src/host.rs b/crates/larp-gpu/src/host.rs
+index d89c392..a50a6e3 100644
+--- a/crates/larp-gpu/src/host.rs
++++ b/crates/larp-gpu/src/host.rs
+@@ -313,6 +313,8 @@ const COPY_CLASSES: usize = 4;
+ /// card's memory.
+ pub(crate) struct CopyUp {
+     pub(crate) class: CopyClass,
++    /// The destination is a multi-piece arena, also writable by graphics.
++    pub(crate) shared_geometry: bool,
+     pub(crate) to: ID3D12Resource,
+     pub(crate) from: ID3D12Resource,
+     pub(crate) offset: u64,
+@@ -3016,6 +3018,9 @@ fn create() -> windows::core::Result<Host> {
+             ..Default::default()
+         })?;
+         let _ = crate::nvapi::notify_out_of_band_queue(&copy_queue, crate::nvapi::OutOfBandQueue::Ignore);
++        name(&queue, || "U6 graphics".into());
++        name(&compute, || "U6 compute".into());
++        name(&copy_queue, || "U6 uploads".into());
+         let copy_fence: ID3D12Fence = device.CreateFence(0, D3D12_FENCE_FLAG_NONE)?;
+         let tiles_fence: ID3D12Fence = device.CreateFence(0, D3D12_FENCE_FLAG_NONE)?;
+         let event = CreateEventW(None, false, false, None)?;
+@@ -11071,7 +11076,7 @@ impl Host {
+     #[inline(never)]
+     fn small_and_heap_send(&self, number: u64, queue: usize) {
+         let _zone = larp_tracy::zone!("small_and_heap_send");
+-        let pieces = crate::pieces::take();
++        let mut pieces = crate::pieces::take();
+         let owned_all = if crate::shadow::owned_sends_waiting() {
+             crate::shadow::owned_sends(number)
+         } else {
+@@ -11090,9 +11095,12 @@ impl Host {
+             let mut inline = false;
+             if !pieces.is_empty() {
+                 crate::sparse::send(self);
+-                inline = self.pieces_inline(number, queue, &pieces);
+-                if !inline {
+-                    self.copies_behind_tiles();
++                self.send_shared_geometry(number, &mut pieces);
++                if !pieces.is_empty() {
++                    inline = self.pieces_inline(number, queue, &pieces);
++                    if !inline {
++                        self.copies_behind_tiles();
++                    }
+                 }
+             }
+             let mut copies: Vec<CopyRef<'_>> = Vec::with_capacity(total);
+@@ -11789,12 +11797,16 @@ impl Host {
+     #[inline(never)]
+     fn pieces_send(&self, number: u64, queue: usize) {
+         let _zone = larp_tracy::zone!("pieces_send");
+-        let copies = crate::pieces::take();
++        let mut copies = crate::pieces::take();
+         if copies.is_empty() {
+             return;
+         }
+         crate::sparse::send(self);
+         crate::poolheap::send(self);
++        self.send_shared_geometry(number, &mut copies);
++        if copies.is_empty() {
++            return;
++        }
+         self.copies_behind_tiles();
+         if !self.pieces_inline(number, queue, &copies) {
+             self.copy_send(number, &copies);
+@@ -11817,10 +11829,48 @@ impl Host {
+         }
+     }
+ 
++    /// Sparse mappings were submitted first. Shared geometry can be written
++    /// via different aliases of the same physical buffer, even in disjoint
++    /// ranges. Keep its uploads on the graphics queue in both batching modes.
++    /// The existing graphics-send protocol orders prior compute work and
++    /// publishes this send to later compute lists. Private uploads stay apart.
++    fn send_shared_geometry(&self, number: u64, pieces: &mut Vec<CopyUp>) {
++        if !pieces.iter().any(|c| c.shared_geometry) {
++            return;
++        }
++        let shared = if pieces.iter().all(|c| c.shared_geometry) {
++            std::mem::take(pieces)
++        } else {
++            pieces.extract_if(.., |c| c.shared_geometry).collect()
++        };
++        self.graphics_send(crate::queues::SEND_COPIES, |_| false);
++        if !self.record_piece_uploads(number, &shared, true) {
++            // Nothing was submitted. An unavailable DIRECT list requires a
++            // fresh two-way handoff around this exceptional copy, including
++            // graphics work submitted since the last title fence.
++            self.geometry_tiles_sent();
++            let ready = self.tiles_sent.load(Ordering::Relaxed);
++            // SAFETY: the graphics signal above is already on its queue.
++            if let Err(e) = unsafe { self.copy_queue.Wait(&self.tiles_fence, ready) } {
++                fail_hr(e.code(), format_args!("shared geometry fallback could not follow graphics ({e})"));
++            }
++            self.tiles_waited.store(ready, Ordering::Relaxed);
++            self.copy_send(number, &shared);
++            self.behind_copies(crate::queues::GRAPHICS);
++        }
++        crate::pieces::sent(&shared);
++        let bytes = shared.iter().fold(0usize, |n, c| n.saturating_add(c.len as usize));
++        retire_release(bytes, shared);
++    }
++
+     fn pieces_inline(&self, number: u64, queue: usize, pieces: &[CopyUp]) -> bool {
+         if !pieces_go_inline(crate::perf_flags::inline_gfx_pieces(), queue) {
+             return false;
+         }
++        self.record_piece_uploads(number, pieces, false)
++    }
++
++    fn record_piece_uploads(&self, number: u64, pieces: &[CopyUp], shared: bool) -> bool {
+         let _zone = larp_tracy::zone!("pieces_inline");
+         let refs: Vec<CopyRef<'_>> = pieces
+             .iter()
+@@ -11870,7 +11920,9 @@ impl Host {
+                 }
+             }
+         }
+-        self.behind_copies(crate::queues::GRAPHICS);
++        if !shared {
++            self.behind_copies(crate::queues::GRAPHICS);
++        }
+         self.send_inline(&lists);
+         self.card_sent(crate::queues::GRAPHICS);
+         for small in closed {
+@@ -11880,7 +11932,9 @@ impl Host {
+         INLINE_PIECES[1].fetch_add(bytes, Ordering::Relaxed);
+         INLINE_PIECES[2].fetch_add(lists.len() as u64, Ordering::Relaxed);
+         self.sends_made.store(true, Ordering::Relaxed);
+-        self.geometry_tiles_sent();
++        if !shared {
++            self.geometry_tiles_sent();
++        }
+         true
+     }
+ 
+@@ -27182,6 +27236,7 @@ mod inline_pieces_tests {
+     fn piece(to: &ID3D12Resource, from: &ID3D12Resource, offset: u64, at: u64, len: u64) -> CopyUp {
+         CopyUp {
+             class: CopyClass::Pieces,
++            shared_geometry: false,
+             to: to.clone(),
+             from: from.clone(),
+             offset,
+@@ -27526,6 +27581,56 @@ mod inline_pieces_tests {
+         drop(submitted);
+     }
+ 
++    #[test]
++    fn mixed_geometry_orders_shared_writes_and_keeps_private_uploads_separate() {
++        let Some(host) = host() else {
++            eprintln!("skip: no D3D12 adapter available");
++            return;
++        };
++        let (source, upload) = source_upload(host, 71);
++        let mut submitted = host.submitted.lock().unwrap_or_else(|e| e.into_inner());
++        drop(crate::pieces::take());
++        for (batched, queue, fail_open) in [
++            (true, GRAPHICS, false),
++            (false, COMPUTE, false),
++            (true, COMPUTE, true),
++        ] {
++            let shared = sentinel_target(host);
++            let private = sentinel_target(host);
++            let mut first = piece(&shared, &upload, 0, 0, 96);
++            first.shared_geometry = true;
++            let mut second = piece(&shared, &upload, 120, 48, 32);
++            second.shared_geometry = true;
++            crate::pieces::queue_for_test(first);
++            crate::pieces::queue_for_test(piece(&private, &upload, 23, 16, 64));
++            crate::pieces::queue_for_test(second);
++            let sent = SENT_LISTS.load(Ordering::Relaxed);
++            let before = host.tiles_sent.load(Ordering::Relaxed);
++            {
++                let _failure = fail_open.then(|| failing_at(1));
++                with_forced(INLINE_GFX_PIECES, false, || {
++                    if batched {
++                        host.small_and_heap_send(u64::MAX, queue);
++                    } else {
++                        host.pieces_send(u64::MAX, queue);
++                    }
++                });
++            }
++            let direct = SENT_LISTS.load(Ordering::Relaxed) - sent;
++            assert_eq!(direct, if fail_open { 0 } else { 2 });
++            if fail_open {
++                assert!(host.tiles_sent.load(Ordering::Relaxed) > before);
++                assert_eq!(host.tiles_waited.load(Ordering::Relaxed), host.tiles_sent.load(Ordering::Relaxed));
++            }
++            host.behind_copies(GRAPHICS);
++            host.sends_signal(&mut submitted, true);
++            let fence = host.sends_at.load(Ordering::Acquire);
++            assert_eq!(read_on_compute_behind(host, &shared, fence), over_sentinel(&source, &[(0, 0, 96), (120, 48, 32)]));
++            assert_eq!(read_on_compute_behind(host, &private, fence), over_sentinel(&source, &[(23, 16, 64)]));
++            host.behind_copies(COMPUTE);
++        }
++    }
++
+     #[test]
+     fn a_send_whose_inline_run_does_not_open_copies_every_piece_once_on_the_copy_queue() {
+         let Some(host) = host() else {
+diff --git a/crates/larp-gpu/src/list.rs b/crates/larp-gpu/src/list.rs
+index f3181ba..f5929e9 100644
+--- a/crates/larp-gpu/src/list.rs
++++ b/crates/larp-gpu/src/list.rs
+@@ -1200,9 +1200,12 @@ extern "system" fn close(this: This) -> HRESULT {
+     let _zone = larp_tracy::zone!("list: close");
+     if let Some(host) = host_list(this) {
+         // SAFETY: the title passes one of our lists.
+-        unsafe { &(*this.cast::<List>()).state }
+-            .lifecycle()
+-            .flush_counts();
++        let mut state = unsafe { &(*this.cast::<List>()).state }.lifecycle();
++        if crate::rrhit::skin::running() {
++            state.skin_finish(host, false);
++        }
++        state.flush_counts();
++        drop(state);
+         crate::descriptor::host::clear_list_memo(std::ptr::from_ref(host) as usize);
+         host.close();
+     }
+@@ -1351,6 +1354,17 @@ extern "system" fn barrier(this: This, count: u32, barriers: *const Barrier) ->
+     {
+         // SAFETY: the title passes `count` barriers.
+         let barriers = unsafe { std::slice::from_raw_parts(barriers, count as usize) };
++        if crate::rrhit::skin::running() {
++            const TRANSITION: u32 = 0;
++            const ALIASING: u32 = 1;
++            with_state(this, |host, state| {
++                state.skin_barrier(host, |t| barriers.iter().any(|b| match b.kind {
++                    TRANSITION => b.first as usize == t,
++                    ALIASING => b.first.is_null() || b.first as usize == t || b.second as usize == t,
++                    _ => false,
++                }));
++            });
++        }
+         let mut inline = [UAV_BARRIER; 8];
+         let mut inline_len = 0usize;
+         let mut spilled: Vec<Barrier> = Vec::new();
+@@ -1585,6 +1599,7 @@ extern "system" fn copy_resource(this: This, dst: This, src: This) {
+         if crate::texture::title_written(from) {
+             crate::texture::used(src);
+         }
++        crate::rrhit::skin::overwrite(dst as usize);
+         uses(list, dst, COPY_DEST);
+         uses(list, src, COPY_SOURCE);
+         crate::texture::host_written(dst);
+@@ -1727,6 +1742,7 @@ extern "system" fn copy_texture_region(
+         uses(list, src.resource, COPY_SOURCE);
+         from.resource = texture.as_raw().cast_const().cast();
+     }
++    crate::rrhit::skin::overwrite(dst.resource as usize);
+     uses(list, dst.resource, COPY_DEST);
+     crate::texture::host_written(dst.resource);
+     let mut to_location = dst;
+@@ -2128,6 +2144,7 @@ extern "system" fn clear_rtv(
+     list.mark_work();
+     // SAFETY: an open list, a fresh view of a live texture.
+     unsafe {
++        crate::rrhit::skin::overwrite(record.resource as usize);
+         uses(list, record.resource, RENDER_TARGET);
+         list.list.ClearRenderTargetView(rtv, color, rects);
+     }
+@@ -3035,6 +3052,9 @@ extern "system" fn barrier_groups(this: This, count: u32, groups: *const u8) {
+     if count > 0
+         && let Some(list) = host_list(this)
+     {
++        if crate::rrhit::skin::running() {
++            with_state(this, |host, state| state.skin_barrier(host, |t| crate::barriers::names(count, groups, t)));
++        }
+         let _orders = crate::barriers::title_groups(list, count, groups);
+         #[cfg(feature = "diagnostics")]
+         if _orders {
+diff --git a/crates/larp-gpu/src/mvfg.hlsl b/crates/larp-gpu/src/mvfg.hlsl
+index 7ec1271..9c68281 100644
+--- a/crates/larp-gpu/src/mvfg.hlsl
++++ b/crates/larp-gpu/src/mvfg.hlsl
+@@ -14,8 +14,8 @@
+ 
+ cbuffer Constants : register(b0)
+ {
+-    uint2 rsz;      // the size of B's motion and depth in use (render pixels)
+-    uint2 rszA;     // A's
++    uint2 packedB;  // low halves: depth extent, high halves: signed MV correction
++    uint2 packedA;  // previous extent, correction already converted to B's pixels
+     uint2 osz;      // the picture's size
+     float2 vscale;  // B's motion vectors to render pixels
+     float2 vscaleA; // A's motion vectors to B's render pixels, including any DRS change
+@@ -27,6 +27,11 @@ cbuffer Constants : register(b0)
+     uint vector_grid; // packed vector width and height, 0 when each frame uses its depth grid
+ };
+ 
++// The root table stays at 16 DWORDs. Unjittered inputs have zero high halves.
++#define rsz (packedB & 65535u)
++#define rszA (packedA & 65535u)
++float2 mv_correction(uint2 grid) { return float2(asint(grid) >> 16) * (1.0 / 4096.0); }
++
+ // flags
+ #define F_DEPTH_INVERTED 1u
+ #define F_HDR 2u       // the picture is linear scRGB (half float), not display-encoded
+@@ -78,6 +83,11 @@ float meters(float rz)
+     const float finite = n * f / (n + max(rz, 0.0) * (f - n));
+     return rz <= 0.0 ? 1e5 : ((f > 1e6 || f <= n) ? far_inf : finite);
+ }
++float2 load_motion(Texture2D<float4> tex, int2 q, float2 s)
++{
++    const float2 m = tex.Load(int3(q, 0)).xy * s;
++    return (flags & F_MVFLIP) != 0u ? -m : m;
++}
+ float2 mv_of(Texture2D<float4> tex, int2 q, float2 s, uint2 depth_grid)
+ {
+     // FFX_DISPLAY_RESOLUTION_MV keeps depth at render resolution. Use the
+@@ -87,13 +97,12 @@ float2 mv_of(Texture2D<float4> tex, int2 q, float2 s, uint2 depth_grid)
+         const uint2 size = uint2(vector_grid & 65535u, vector_grid >> 16);
+         q = int2((uint2(q) * 2u + 1u) * size / (2u * depth_grid));
+     }
+-    const float2 m = tex.Load(int3(q, 0)).xy * s;
+-    return (flags & F_MVFLIP) != 0u ? -m : m;
++    return load_motion(tex, q, s);
+ }
+ float rzB(int2 q) { return rz_of(depthB.Load(int3(clamp(q, int2(0, 0), int2(rsz) - 1), 0)).x); }
+ float rzA(int2 q) { return rz_of(depthA.Load(int3(clamp(q, int2(0, 0), int2(rszA) - 1), 0)).x); }
+-float2 mB(int2 q) { return mv_of(mvB, clamp(q, int2(0, 0), int2(rsz) - 1), vscale, rsz); }
+-float2 mA(int2 q) { return mv_of(mvA, clamp(q, int2(0, 0), int2(rszA) - 1), vscaleA, rszA); }
++float2 mB(int2 q) { return mv_of(mvB, clamp(q, int2(0, 0), int2(rsz) - 1), vscale, rsz) + mv_correction(packedB); }
++float2 mA(int2 q) { return mv_of(mvA, clamp(q, int2(0, 0), int2(rszA) - 1), vscaleA, rszA) + mv_correction(packedA); }
+ 
+ // Level zero stores an address into the immutable full-precision prep texture. D3D12 Texture2D axes
+ // have at most 14 bits each. The four high bits rank the splat footprint, 0 is reserved for holes.
+@@ -219,7 +228,15 @@ float2 probe(uint index, int2 base)
+     [branch] if (track)
+     {
+         const float2 point0 = probe(gidx, base);
+-        [branch] if (all(point0 >= 1.5) && all(point0 <= float2(osz)-1.5) && dot(bm0,bm0) < 0.01)
++        // The highlight lattice is in display pixels and spans neighbouring
++        // tiles. Test the surface under the colour probe, not the dispatch lane.
++        // Map straight to the vector grid. A detour through depth centres
++        // selects the neighbouring motion at some display-resolution edges.
++        const uint2 probe_grid = vector_grid == 0u ? rsz : uint2(vector_grid & 65535u, vector_grid >> 16);
++        const int2 probe_texel = clamp(int2(floor(point0 * (float2(probe_grid) / float2(osz)))),
++                                       int2(0, 0), int2(probe_grid) - 1);
++        const float2 probe_motion = load_motion(mvB, probe_texel, vscale) + mv_correction(packedB);
++        [branch] if (all(point0 >= 1.5) && all(point0 <= float2(osz)-1.5) && dot(probe_motion,probe_motion) < 0.01)
+         {
+             const float3 a = rgb_at(frameA, point0);
+             const float3 b = rgb_at(frameB, point0);
+@@ -771,7 +788,11 @@ float3 refine_light(float3 original, float2 qA, float2 qB, float3 ca, float3 cb,
+     const float detail = smoothstep(5.0, 28.0, max(a.z, b.z));
+     const float isolated = 1.0 - smoothstep(5.0, 24.0, min(a.z, b.z));
+     const float reject = confidence * smoothstep(48.0, 112.0, error) * detail * isolated;
+-    const float prior = weight / max(weight + 12.0 * (1.0 - weight), 1.0);
++    // Where a sharp peak exists in only one frame and the gradients
++    // cannot align it, keep a single dominant endpoint. Reuse the probes
++    // above. A successful alignment below still wins over this fallback.
++    const float unresolved = (1.0 - agreement) * isolated * smoothstep(80.0, 144.0, error);
++    const float prior = weight / max(weight + lerp(12.0, 48.0, unresolved) * (1.0 - weight), 1.0);
+     float3 result = lerp(original, lerp(cb, ca, prior), reject);
+     [branch] if (agreement > 0.0)
+     {
+@@ -1059,7 +1080,14 @@ bool static_patch(int2 p, float3 centre, float tolerance, bool require_detail)
+             const float m_bad = saturate((m_err - m_tol) / max(m_tol * 0.5, 1.0));
+             const float z_err = abs(zA - zP) / max(zP, 0.5);
+             const float z_bad = saturate((z_err - 0.06) / 0.14);
+-            const float badA = max(m_bad, z_bad);
++            // Opposite velocities at a fast, high-contrast spoke can slip
++            // under the render-grid tolerance at low internal resolutions.
++            // Compare display displacements and never promote rejected history.
++            const float2 old_motion = mA_land * sc;
++            const float opposed = dot(old_motion, m) < 0.0
++                ? smoothstep(4.0, 16.0, min(dot(m,m), dot(old_motion,old_motion))) * smoothstep(72.0, 144.0, dw)
++                : 0.0;
++            const float badA = max(max(m_bad, z_bad), opposed);
+             // Keep the temporal weights continuous across t=1/2. Rejected A samples must never
+             // be restored just because the generated frame is closer to A.
+             weight = wA * (1.0 - smoothstep(24.0, 60.0, dw) * badA);
+diff --git a/crates/larp-gpu/src/mvfg.rs b/crates/larp-gpu/src/mvfg.rs
+index c931650..9759b48 100644
+--- a/crates/larp-gpu/src/mvfg.rs
++++ b/crates/larp-gpu/src/mvfg.rs
+@@ -166,6 +166,8 @@ pub(crate) struct Frame<'a> {
+     /// The active motion grid and the vectors' scale in that grid's pixels.
+     pub vectors_size: [u32; 2],
+     pub vectors_scale: [f32; 2],
++    pub jitter: [f32; 2],
++    pub vectors_jittered: bool,
+     /// The two plane distances, in the title's order.
+     pub planes: [f32; 2],
+     pub depth_inverted: bool,
+@@ -326,6 +328,9 @@ struct History {
+     render: [u32; 2],
+     vector_grid: u32,
+     vectors_scale: [f32; 2],
++    jitter: [f32; 2],
++    vectors_jittered: bool,
++    correction: [f32; 2],
+     valid: bool,
+     epoch: u16,
+ }
+@@ -425,6 +430,26 @@ fn history_scale(scale: [f32; 2], previous: [u32; 2], current: [u32; 2]) -> [f32
+     std::array::from_fn(|i| scale[i] * (current[i].max(1) as f32 / previous[i].max(1) as f32))
+ }
+ 
++// FidelityFX subtracts (previous - current) / motionVectorTargetSize
++// from normalized backwards vectors. The shader works in B's render pixels.
++fn motion_correction(
++    active: bool, previous: [f32; 2], current: [f32; 2], vectors: [u32; 2], render: [u32; 2],
++) -> [f32; 2] {
++    if !active || !previous.into_iter().chain(current).all(|j| j.is_finite() && j.abs() <= 1.0) {
++        return [0.0; 2];
++    }
++    history_scale([current[0] - previous[0], current[1] - previous[1]], vectors, render)
++}
++
++// D3D12 caps texture axes at 16384. The spare upper half carries signed
++// fixed-point motion with less than 1/4096 render pixel error per axis.
++fn motion_grid(size: [u32; 2], correction: [f32; 2]) -> [u32; 2] {
++    std::array::from_fn(|i| {
++        let q = (correction[i] * 4096.0).round() as i16;
++        size[i] | ((q as u16 as u32) << 16)
++    })
++}
++
+ fn groups8(size: [u32; 2]) -> (u32, u32) {
+     (size[0].div_ceil(8), size[1].div_ceil(8))
+ }
+@@ -583,6 +608,9 @@ impl Context {
+                 render: [0, 0],
+                 vector_grid: 0,
+                 vectors_scale: [0.0, 0.0],
++                jitter: [0.0; 2],
++                vectors_jittered: false,
++                correction: [0.0; 2],
+                 valid: false,
+                 epoch: 0,
+             }),
+@@ -648,7 +676,9 @@ impl Context {
+         // grid for both endpoints. On a grid switch show B once and refresh A.
+         let grid = vector_grid(f.render, f.vectors_size);
+         let scale = history_scale(f.vectors_scale, f.vectors_size, f.render);
+-        let show_b = !history.valid || f.reset || history.borrowed != f.borrowed.is_some() || history.vector_grid != grid;
++        let show_b = !history.valid || f.reset || history.borrowed != f.borrowed.is_some()
++            || history.vector_grid != grid || history.vectors_jittered != f.vectors_jittered;
++        let correction = motion_correction(f.vectors_jittered && !show_b, history.jitter, f.jitter, f.vectors_size, f.render);
+         let mut flags = switches();
+         if sharp_enabled() {
+             flags |= F_SHARP;
+@@ -668,8 +698,8 @@ impl Context {
+         let a_render = if history.valid { history.render } else { f.render };
+         let a_scale = if history.valid { history.vectors_scale } else { scale };
+         let base = Constants {
+-            rsz: [f.render[0].max(1), f.render[1].max(1)],
+-            rsz_a: [a_render[0].max(1), a_render[1].max(1)],
++            rsz: motion_grid(f.render, correction),
++            rsz_a: motion_grid(a_render, history_scale(history.correction, a_render, f.render)),
+             osz: f.size,
+             vscale: scale,
+             vscale_a: history_scale(a_scale, a_render, f.render),
+@@ -776,7 +806,7 @@ impl Context {
+                     dispatch(SHOW_B, table, &base, groups8(f.size));
+                 }
+             } else {
+-                dispatch(PREP, tables[0], &base, prep_groups(base.rsz));
++                dispatch(PREP, tables[0], &base, prep_groups(f.render));
+                 let full_render = [self.render[0].max(1), self.render[1].max(1)];
+                 for (k, &table) in tables.iter().enumerate() {
+                     let (ep, needs_clear) = next_epoch(epoch);
+@@ -798,12 +828,12 @@ impl Context {
+                     let mut c = base;
+                     c.t = (k + 1) as f32 / (count + 1) as f32;
+                     c.epoch = u32::from(ep) << 16;
+-                    dispatch(KEYS, table, &c, groups8(base.rsz));
++                    dispatch(KEYS, table, &c, groups8(f.render));
+                     // KEYS also clears the active rectangle of the owner texture before SCATTER's atomics.
+                     list.ResourceBarrier(&[transition(&self.keys, UAV, SRV), uav_barrier(&self.levels[0])]);
+-                    dispatch(SCATTER, table, &c, groups8(base.rsz));
++                    dispatch(SCATTER, table, &c, groups8(f.render));
+                     list.ResourceBarrier(&[transition(&self.levels[0], UAV, SRV)]);
+-                    dispatch(DOWN, table, &c, down_groups(base.rsz));
++                    dispatch(DOWN, table, &c, down_groups(f.render));
+                     let lvl_to_srv: [D3D12_RESOURCE_BARRIER; LEVELS] =
+                         std::array::from_fn(|i| transition(&self.levels[i + 1], UAV, SRV));
+                     list.ResourceBarrier(&lvl_to_srv);
+@@ -862,6 +892,9 @@ impl Context {
+         history.render = f.render;
+         history.vector_grid = grid;
+         history.vectors_scale = scale;
++        history.jitter = f.jitter;
++        history.vectors_jittered = f.vectors_jittered;
++        history.correction = correction;
+         history.valid = true;
+         Ok(())
+     }
+@@ -1069,6 +1102,25 @@ mod tests {
+         assert_eq!(LEVELS, 6);
+     }
+ 
++    #[test]
++    fn jittered_vectors_cancel_static_motion_before_comparing_history() {
++        let a = [-0.25, 0.375];
++        let b = [0.25, -0.125];
++        let render = [1280, 720];
++        let display = [2560, 1440];
++        let offset = motion_correction(true, a, b, display, render);
++        assert_eq!(offset, [0.25, -0.25]);
++        let static_motion = history_scale([a[0] - b[0], a[1] - b[1]], display, render);
++        assert_eq!([static_motion[0] + offset[0], static_motion[1] + offset[1]], [0.0; 2]);
++        assert_eq!(history_scale(offset, render, [1920, 720]), [0.375, -0.25]);
++        assert_eq!(motion_correction(false, a, b, display, render), [0.0; 2]);
++        assert_eq!(motion_correction(true, [f32::NAN; 2], b, render, render), [0.0; 2]);
++        assert_eq!(motion_grid(render, [0.0; 2]), render);
++        let packed = motion_grid([16384, 832], offset);
++        assert_eq!(packed.map(|v| v & 65535), [16384, 832]);
++        assert_eq!(packed.map(|v| ((v as i32) >> 16) as f32 / 4096.0), offset);
++    }
++
+     #[test]
+     fn history_motion_uses_the_current_render_grid_even_when_drs_changes_one_axis() {
+         let previous = [1920, 1080];
+diff --git a/crates/larp-gpu/src/pieces.rs b/crates/larp-gpu/src/pieces.rs
+index 85a2a4c..afc4539 100644
+--- a/crates/larp-gpu/src/pieces.rs
++++ b/crates/larp-gpu/src/pieces.rs
+@@ -1373,14 +1373,18 @@ fn go_up(address: u64, id: u64, system: usize, len: usize, at: u64) {
+     }
+     let mut g = state();
+     let s = g.get_or_insert_with(State::default);
+-    let Some(to) = s.pieces.get(&address).filter(|p| p.id == id).and_then(|p| Some((s.buffers.get(&p.slot)?.resource.clone(), p.offset)))
+-    else {
++    let Some((to, offset_in, shared_geometry)) = s.pieces.get(&address).filter(|p| p.id == id).and_then(|p| {
++        let buffer = s.buffers.get(&p.slot)?;
++        // Both committed and sparse large arenas have a suballocation free
++        // list. A private buffer has none, regardless of its byte size.
++        Some((buffer.resource.clone(), p.offset, buffer.free.is_some()))
++    }) else {
+         release_room(g, &DRAINED, bytes);
+         return;
+     };
+-    let (to, offset_in) = to;
+     s.queue_upload(crate::host::CopyUp {
+         class: crate::host::CopyClass::Pieces,
++        shared_geometry,
+         to,
+         from: buffer.resource().clone(),
+         offset,
+@@ -1802,6 +1806,7 @@ mod upload_reservation_tests {
+         let buffer = host.uav_buffer(crate::hostmem::Pool::Geometry, 64).expect("test buffer");
+         let copy = |len| crate::host::CopyUp {
+             class: crate::host::CopyClass::Pieces,
++            shared_geometry: false,
+             to: buffer.clone(),
+             from: buffer.clone(),
+             offset: 0,
+diff --git a/crates/larp-gpu/src/pipeline/host.rs b/crates/larp-gpu/src/pipeline/host.rs
+index 2f2cac3..c6ed172 100644
+--- a/crates/larp-gpu/src/pipeline/host.rs
++++ b/crates/larp-gpu/src/pipeline/host.rs
+@@ -870,6 +870,8 @@ pub(crate) struct HostPipeline {
+     /// A quad mask variant (`super::quad_pipeline`) of a title pipeline with
+     /// no pixel stage, which it was given (`super::quad_mask_stage`).
+     pub(crate) quad_stage: bool,
++    /// Skin diffuse-light resolve. Classify once when creating graphics PSOs.
++    pub(crate) skin_resolve: bool,
+     /// True for exposure histogram sums (`214cae4f6e1ef745`), which the title
+     /// dispatches right after clearing the histograms without a barrier.
+     pub(crate) exposure_wait: bool,
+@@ -1901,6 +1903,7 @@ impl HostPipeline {
+                 indirect_split,
+                 fast_bind_const_only,
+                 quad_stage: false,
++                skin_resolve: false,
+                 exposure_wait: shaders.iter().any(|s| s.hash == "214cae4f6e1ef745"),
+                 card_name: std::sync::OnceLock::new(),
+             });
+@@ -2022,6 +2025,7 @@ impl HostPipeline {
+                 _shared_shadow: shared,
+                 compute: false,
+                 mesh: true,
++                skin_resolve: crate::rrhit::skin::resolves(&bound),
+                 pso,
+                 root,
+                 stages: bound,
+@@ -2213,6 +2217,7 @@ impl HostPipeline {
+             _shared_shadow: shared,
+             compute: false,
+             mesh: false,
++            skin_resolve: crate::rrhit::skin::resolves(&bound),
+             pso,
+             root,
+             stages: bound,
+@@ -3333,6 +3338,7 @@ impl HostPipeline {
+             indirect_split: Some(group_base),
+             fast_bind_const_only: true,
+             quad_stage: false,
++            skin_resolve: false,
+             exposure_wait: false,
+             card_name: std::sync::OnceLock::new(),
+         }
+diff --git a/crates/larp-gpu/src/rrdecode.rs b/crates/larp-gpu/src/rrdecode.rs
+index 8bb1925..9612a8a 100644
+--- a/crates/larp-gpu/src/rrdecode.rs
++++ b/crates/larp-gpu/src/rrdecode.rs
+@@ -20,6 +20,184 @@ use windows::Win32::Graphics::Direct3D12::*;
+ use windows::Win32::Graphics::Dxgi::Common::*;
+ use windows::core::s;
+ 
++// Adapted from Fidelity 1.5.1 (808squigg/Fidelity, 7816e711), GPL-3.0-or-later.
++mod alignment;
++pub(crate) mod convert;
++
++/// A launch-time rollback for diagnosis. Never mix histories within a run.
++pub(crate) fn fidelity() -> bool {
++    static ON: OnceLock<bool> = OnceLock::new();
++    *ON.get_or_init(|| !matches!(
++        std::env::var("LARP_RR_FIDELITY").unwrap_or_default().trim().to_ascii_lowercase().as_str(),
++        "0" | "off" | "false"
++    ))
++}
++
++/// `LARP_RR_RESPONSIVITY`'s value: on or off (unset, blank: off).
++fn parse_responsivity(value: Option<&str>) -> Result<bool, String> {
++    match value.map(|v| v.trim().to_ascii_lowercase()).as_deref() {
++        None | Some("" | "off" | "0") => Ok(false),
++        Some("on" | "1") => Ok(true),
++        Some(other) => Err(other.to_owned()),
++    }
++}
++
++/// `LARP_RR_RESPONSIVITY`, read once: whether the guide pass's
++/// responsivity mask is handed to Ray Reconstruction (`convert.hlsl`).
++pub(crate) fn responsivity() -> bool {
++    static ON: OnceLock<bool> = OnceLock::new();
++    *ON.get_or_init(|| {
++        parse_responsivity(std::env::var("LARP_RR_RESPONSIVITY").ok().as_deref()).unwrap_or_else(|v| {
++            tracing::warn!("LARP_RR_RESPONSIVITY=\"{v}\" is not off or on: off");
++            false
++        })
++    })
++}
++static SEQUENCE_SOURCE: OnceLock<fn() -> Option<u32>> = OnceLock::new();
++
++/// Installed only for a known title build alongside the resolution reader.
++pub fn set_sequence_source(source: fn() -> Option<u32>) {
++    let _ = SEQUENCE_SOURCE.set(source);
++}
++
++/// Carry the full counter plus one. A missing value cannot match phase zero.
++pub(crate) fn sequence(shift: u32) -> u32 {
++    if shift != 1 || !(alignment::options().phase || alignment::options().audit) {
++        return 0;
++    }
++    SEQUENCE_SOURCE.get().and_then(|read| read()).filter(|&n| n <= 0xffff).map_or(0, |n| n + 1)
++}
++
++static COMPILED: OnceLock<bool> = OnceLock::new();
++
++fn prepare_advanced() {
++    if STARTED.swap(true, Ordering::AcqRel) { return; }
++    let started = std::thread::Builder::new().name("u6-rr-guides".into()).spawn(|| {
++        let Some(host) = crate::host::host() else {
++            STARTED.store(false, Ordering::Release);
++            return;
++        };
++        let guides = convert::prewarm(&host.device);
++        let _ = COMPILED.set(guides);
++        let skin = guides && crate::rrhit::skin::prewarm(&host.device);
++        let objects = guides && crate::rrhit::wanted() && crate::rrhit::objects::prewarm();
++        tracing::info!(guides, skin, objects, responsivity = responsivity(), phase = alignment::options().phase,
++            "U6 RR: guide prewarm");
++    });
++    if let Err(why) = started {
++        tracing::warn!(%why, "U6 RR: guide prewarm unavailable");
++        let _ = COMPILED.set(false);
++    }
++}
++
++fn hit_shift(render: [u32; 2], size: [u32; 2]) -> Option<u32> {
++    if render.contains(&0) || size.contains(&0) { return None; }
++    if render == size { return Some(0); }
++    (render.map(|d| d.div_ceil(2)) == size).then_some(1)
++}
++
++#[test]
++fn phase_requires_a_native_or_exact_half_grid() {
++    assert_eq!(hit_shift([2560, 1440], [2560, 1440]), Some(0));
++    assert_eq!(hit_shift([1488, 832], [744, 416]), Some(1));
++    assert_eq!(hit_shift([1489, 833], [745, 417]), Some(1));
++    assert_eq!(hit_shift([1488, 832], [743, 416]), None);
++    assert_eq!(hit_shift([0, 0], [0, 0]), None);
++}
++
++/// Bundles the COM objects with the recorded list. The optional inputs
++/// are explicitly cleared at each evaluation of the persistent NGX map.
++pub(crate) struct Guides {
++    pub albedo: ID3D12Resource,
++    pub specular: ID3D12Resource,
++    pub normals: ID3D12Resource,
++    pub hit: Option<ID3D12Resource>,
++    pub motion: Option<ID3D12Resource>,
++    pub mask: Option<ID3D12Resource>,
++    pub skin: Option<ID3D12Resource>,
++}
++
++impl Guides {
++    pub(crate) fn legacy((o, hit, motion): (Arc<Outputs>, bool, bool)) -> Self {
++        Self {
++            albedo: o.albedo.clone(), specular: o.specular.clone(), normals: o.normal_roughness.clone(),
++            hit: hit.then(|| o.hit_distance.clone()), motion: o.specular_mv.clone().filter(|_| motion),
++            mask: None, skin: None,
++        }
++    }
++}
++
++#[allow(clippy::too_many_arguments)]
++pub(crate) fn advanced(
++    list: &crate::host::HostList,
++    inputs: [&ID3D12Resource; 3],
++    albedo_srgb: bool,
++    scene: [crate::object::This; 2],
++    render: [u32; 2],
++    upscale: [u32; 2],
++    depth: Option<&ID3D12Resource>,
++    vectors: Option<&ID3D12Resource>,
++    scale: [f32; 2],
++    at_output: bool,
++    jittered: bool,
++    inverted: bool,
++    camera: crate::dlssfg::RrCamera,
++    native: [f32; 2],
++    context: usize,
++    reset: bool,
++) -> Result<Guides, String> {
++    let frame = crate::rrhit::frame();
++    let generation = crate::rrhit::generation();
++    let views = convert::views()?;
++    let outputs = convert::outputs(render)?;
++    let [albedo, normals, specular] = inputs;
++    let albedo = (albedo, convert::read_format(albedo, if albedo_srgb { 29 } else { 28 })?);
++    let normals = (normals, convert::read_format(normals, 28)?);
++    let specular = (specular, convert::read_format(specular, 28)?);
++    let plan = crate::rrhit::Plan::new(frame, render, scene, depth.is_some());
++    let hit = plan.grid.and_then(|(size, mirror)| {
++        let shift = hit_shift(render, size)?;
++        Some(convert::HitCopy { ticket: crate::rrhit::ticket(frame), shift, mirror })
++    });
++    let shift = hit.as_ref().map(|h| h.shift);
++    let mask = responsivity();
++    // NGX records a fixed output now. Its volatile input is resolved
++    // in the submission FIFO with the hit, water and glass guides.
++    let skin = outputs.skin.clone();
++    if frame != crate::rrhit::frame() || generation != crate::rrhit::generation() {
++        return Err("view changed during RR guide lookup".to_owned());
++    }
++    let sample = alignment::Sample {
++        view: alignment::View {
++            context, targets: scene.map(|v| v as usize), output: upscale,
++            at_output, jittered, inverted, shift,
++        },
++        native,
++    };
++    let recorded = convert::record(list, &views, &outputs, convert::Inputs {
++        albedo, normals, specular, depth: depth.map(|d| (d, inverted)),
++        vectors: vectors.map(|texture| convert::Vectors { texture, scale, at_output }), hit, plan,
++    }, &convert::Settings {
++        render, upscale, specular: options().specular, camera: Some(camera), sample,
++        sequence: shift.map_or(0, sequence), strict: alignment::options().strict,
++        frame, generation, reset, responsivity: mask,
++    })?;
++    static SEEN: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
++    let flags = 1 | (u32::from(recorded.specular_mv) << 1) | (u32::from(skin.is_some()) << 2)
++        | (u32::from(shift.is_some()) << 3);
++    if SEEN.fetch_or(flags, Ordering::Relaxed) & flags != flags {
++        tracing::info!(frame, ?render, ?upscale, ?shift, motion = recorded.specular_mv,
++            skin_output = skin.is_some(), mask, readable = recorded.readable, "U6 RR: guides recorded");
++    }
++    let result = Guides {
++        albedo: outputs.albedo.clone(), specular: outputs.specular.clone(), normals: outputs.normals.clone(),
++        hit: shift.map(|_| outputs.hit.clone()), motion: recorded.specular_mv.then(|| outputs.specular_mv.clone()),
++        mask: mask.then(|| outputs.responsivity.clone()), skin,
++    };
++    list.hold(Box::new(outputs));
++    Ok(result)
++}
++
+ /// A side of the square of pixels a thread group decodes.
+ const GROUP: u32 = 8;
+ /// Descriptor heaps in turn: one per evaluation, none rewritten while a
+@@ -1078,16 +1256,22 @@ fn pass() -> Option<&'static Pass> {
+ 
+ /// Starts making the pass (the upscaler was set to ray reconstruction).
+ pub(crate) fn prepare() {
++    if fidelity() { return prepare_advanced(); }
+     let _ = pass();
+ }
+ 
+ /// Whether the pass is made.
+ pub(crate) fn ready() -> bool {
++    if fidelity() {
++        prepare_advanced();
++        return COMPILED.get() == Some(&true);
++    }
+     pass().is_some()
+ }
+ 
+ /// Whether background compilation finished and permanently failed.
+ pub(crate) fn failed() -> bool {
++    if fidelity() { return COMPILED.get() == Some(&false); }
+     MADE.get().is_some_and(Option::is_none)
+ }
+ 
+diff --git a/crates/larp-gpu/src/rrhit.rs b/crates/larp-gpu/src/rrhit.rs
+index 31959da..5a5fcec 100644
+--- a/crates/larp-gpu/src/rrhit.rs
++++ b/crates/larp-gpu/src/rrhit.rs
+@@ -22,6 +22,26 @@
+ 
+ pub(crate) mod layers;
+ mod order;
++pub(crate) use order::Receipt;
++
++pub(crate) fn history_receipt(list: &HostList) -> Receipt { Receipt::record(list) }
++
++pub(crate) mod objects;
++pub(crate) mod skin;
++
++pub(crate) fn generation() -> u64 { order::generation() }
++
++/// The title counter for the optional 2x2 subpixel phase. Never guess its
++/// value from the host frame: menus, cuts and skipped resolves desync it.
++pub fn set_sequence_source(source: fn() -> Option<u32>) {
++    crate::rrdecode::set_sequence_source(source);
++}
++
++pub(crate) fn ticket(frame: u64) -> u32 {
++    // Zero is reserved for an empty descriptor. A receipt also checks
++    // the full 64-bit frame and generation before exposing the copy.
++    (frame as u32).max(1)
++}
+ pub(crate) mod staging;
+ pub(crate) mod stats;
+ use stats::Reject;
+@@ -65,6 +85,7 @@ pub(crate) const REST: D3D12_RESOURCE_STATES = D3D12_RESOURCE_STATE_NON_PIXEL_SH
+ /// a per-slot in-flight lease that prevents ring wrap from overwriting the texture until
+ /// every producer and consumer command list referencing it has reset.
+ pub(crate) struct Snapshot {
++    pub(crate) marker: Option<ID3D12Resource>,
+     pub(crate) format: DXGI_FORMAT,
+     pub(crate) texture: ID3D12Resource,
+     pub(crate) _lease: Arc<()>,
+@@ -349,6 +370,7 @@ fn batch(frame: u64) -> Option<Arc<Batch>> {
+ 
+ #[derive(Clone)]
+ struct Captured {
++    marker: Option<ID3D12Resource>,
+     scene: Option<Scene>,
+     texture: ID3D12Resource,
+     format: DXGI_FORMAT,
+@@ -521,6 +543,8 @@ pub(crate) fn invalidate_for_frame(frame: u64) {
+ 
+ pub(crate) fn invalidate() {
+     order::reset();
++    objects::forget();
++    skin::forget();
+     crate::rrraw::upscaled(false);
+     invalidate_for_frame(frame());
+ }
+@@ -559,7 +583,11 @@ fn snapshot_texture(device: &ID3D12Device, size: [u32; 2], format: DXGI_FORMAT,
+     unsafe { device.CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &desc, REST, None, &mut made) }.ok()?;
+     let made = made?;
+     crate::hostmem::committed(crate::hostmem::Pool::Sharpen, &heap, &made);
+-    Some(Captured { texture: made, format, mirror, scene: None })
++    let marker = if crate::rrdecode::fidelity() {
++        Some(crate::rrdecode::convert::buffer(device, 8, D3D12_RESOURCE_FLAG_NONE, "RR hit ticket")
++            .map_err(|why| tracing::warn!(%why)).ok()?)
++    } else { None };
++    Some(Captured { marker, texture: made, format, mirror, scene: None })
+ }
+ 
+ /// At the resolve's dispatch on `list`: copies the active guide region of its hit-distance
+@@ -691,6 +719,7 @@ pub(crate) fn snapshot(
+     for old in &retired {
+         list.keep(&old.texture);
+     }
++    let marker = snap.marker;
+     let snap = snap.texture;
+     // Hold the per-slot busy lease on this command list so ring wrap never overwrites `snap`
+     // while this recording or GPU submission is still active (P1-RR2).
+@@ -714,6 +743,27 @@ pub(crate) fn snapshot(
+         list.list.CopyTextureRegion(&dst, 0, 0, 0, &src, Some(&region));
+         list.list.ResourceBarrier(&[crate::host::transition(&snap, D3D12_RESOURCE_STATE_COPY_DEST, REST)]);
+     }
++    // Every in-flight slot has a private pair of words, under the same
++    // lease as its texture. A null SRV can never confirm a ticket.
++    if let Some(marker) = marker {
++        let sequence = crate::rrdecode::sequence(u32::from(!full));
++        // SAFETY: private buffer held until reset. The copy precedes the
++        // marker-out write. A subsequent SRV read promotes it from common.
++        unsafe {
++            let at = marker.GetGPUVirtualAddress();
++            let words = [
++                D3D12_WRITEBUFFERIMMEDIATE_PARAMETER { Dest: at, Value: ticket(frame) },
++                D3D12_WRITEBUFFERIMMEDIATE_PARAMETER { Dest: at + 4, Value: sequence },
++            ];
++            let modes = [D3D12_WRITEBUFFERIMMEDIATE_MODE_MARKER_OUT; 2];
++            let common = D3D12_RESOURCE_STATE_COMMON;
++            let write = D3D12_RESOURCE_STATE_COPY_DEST;
++            list.list.ResourceBarrier(&[crate::host::transition(&marker, common, write)]);
++            list.list7.WriteBufferImmediate(2, words.as_ptr(), Some(modes.as_ptr()));
++            list.list.ResourceBarrier(&[crate::host::transition(&marker, write, common)]);
++        }
++        list.keep(&marker);
++    }
+     list.keep(&snap);
+     let scene = Scene {
+         inputs: [(inputs[0], Arc::downgrade(&depth)), (inputs[1], Arc::downgrade(&vectors))],
+@@ -752,6 +802,36 @@ pub(crate) fn snapshot(
+     }
+ }
+ 
++/// Only remember dimensions validated against an actual submitted resolve.
++/// No descriptor, resource or lease can cross frames through this hint.
++#[derive(Default)]
++struct HalfGrid {
++    last: Option<(u64, u64)>,
++    render: Option<[u32; 2]>,
++}
++
++impl HalfGrid {
++    fn observe(&mut self, frame: u64, generation: u64, render: [u32; 2], size: [u32; 2]) {
++        let stamp = (generation, frame);
++        let valid = (!render.contains(&0) && size != render && size == render.map(|n| n.div_ceil(2)))
++            .then_some(render);
++        if self.last == Some(stamp) {
++            // Different render rectangles or rates in one frame are ambiguous.
++            if self.render != valid { self.render = None; }
++        } else if self.last.is_none_or(|old| stamp > old) {
++            self.last = Some(stamp);
++            self.render = valid;
++        }
++    }
++
++    fn predict(&self, frame: u64, generation: u64, render: [u32; 2]) -> Option<([u32; 2], bool)> {
++        (self.render == Some(render) && self.last == Some((generation, frame.checked_sub(1)?)))
++            .then(|| (render.map(|n| n.div_ceil(2)), false))
++    }
++}
++
++static HALF_GRID: Mutex<HalfGrid> = Mutex::new(HalfGrid { last: None, render: None });
++
+ /// Only immutable shader configuration is fixed at recording. The SRVs
+ /// are chosen during submission. A shape prediction can never authorize a
+ /// read, or supply an earlier frame's texture.
+@@ -768,13 +848,20 @@ pub(crate) struct Plan {
+ impl Plan {
+     pub(crate) fn new(frame: u64, render: [u32; 2], inputs: [crate::object::This; 2], depth: bool) -> Self {
+         let batch = wanted().then(|| batch(frame)).flatten();
+-        let layers = batch.is_some() && depth && full_grid();
+-        let active = batch.as_ref().and_then(|b| b.hit.lock().unwrap_or_else(|e| e.into_inner()).clone().ok());
++        let full = full_grid();
++        let layers = batch.is_some() && depth && full;
++        let observed = batch.as_ref().map(|b| b.hit.lock().unwrap_or_else(|e| e.into_inner()).clone());
++        let pending = matches!(observed.as_ref(), Some(Err(Reject::Reason("missing opaque resolve"))));
++        let active = observed.and_then(Result::ok);
+         let early = batch.as_ref().map_or([false; 2], |b| b.notes.early());
+         let bias = batch.as_ref().map_or(0.0, |b| b.notes.bias());
+         let grid = match &active {
+             Some(a) if !a.captured.mirror => Some((a.size, false)),
+             _ if layers => Some((render, true)),
++            None if pending && depth && !full && crate::rrdecode::fidelity() => {
++                batch.as_ref().and_then(|b| HALF_GRID.lock().unwrap_or_else(|e| e.into_inner())
++                    .predict(b.frame, b.generation, render))
++            }
+             _ => None,
+         };
+         // Resolve title aliases while the dispatch owns its arguments.
+@@ -797,7 +884,8 @@ impl Plan {
+     }
+ 
+     pub(crate) fn hit(&self, list: &HostList, cursor: usize) -> Result<Snapshot, Reject> {
+-        let active = self.current()?.hit.lock().unwrap_or_else(|e| e.into_inner()).clone()?;
++        let batch = self.current()?;
++        let active = batch.hit.lock().unwrap_or_else(|e| e.into_inner()).clone()?;
+         let captured = active.captured;
+         let scene = captured.scene.ok_or(Reject::Reason("no scene"))?;
+         if !scene.receipt.ready() { return Err(Reject::Unsubmitted("opaque resolve")); }
+@@ -808,8 +896,17 @@ impl Plan {
+             return Err(Reject::Shape("opaque grid or path"));
+         }
+         let source = scene.source.upgrade().ok_or(Reject::Replaced("opaque source"))?;
++        if !captured.mirror && crate::rrdecode::fidelity() {
++            if captured.marker.is_none() || (!self.early[0] && full_grid()) {
++                return Err(Reject::Reason("missing hit ticket or changed reflection tier"));
++            }
++            if !full_grid() {
++                HALF_GRID.lock().unwrap_or_else(|e| e.into_inner())
++                    .observe(batch.frame, batch.generation, self.render, size);
++            }
++        }
+         let _ = list.rr_read(&source, cursor);
+-        Ok(Snapshot { texture: captured.texture, format: captured.format, _lease: active.lease })
++        Ok(Snapshot { marker: captured.marker, texture: captured.texture, format: captured.format, _lease: active.lease })
+     }
+ 
+     pub(crate) fn layers(
+@@ -831,6 +928,24 @@ impl Plan {
+ mod tests {
+     use super::*;
+ 
++    #[test]
++    fn late_half_rate_requires_an_unambiguous_preceding_extent() {
++        let render = [1489, 833];
++        let half = [745, 417];
++        let mut hint = HalfGrid::default();
++        assert_eq!(hint.predict(2, 1, render), None);
++        hint.observe(1, 1, render, half);
++        assert_eq!(hint.predict(2, 1, render), Some((half, false)));
++        assert_eq!(hint.predict(3, 1, render), None);
++        assert_eq!(hint.predict(2, 2, render), None);
++        assert_eq!(hint.predict(2, 1, [1490, 834]), None);
++        hint.observe(1, 1, render, render);
++        hint.observe(1, 1, render, half);
++        assert_eq!(hint.predict(2, 1, render), None);
++        hint.observe(2, 1, render, [744, 416]);
++        assert_eq!(hint.predict(3, 1, render), None);
++    }
++
+     #[test]
+     fn a_reused_title_address_is_not_the_same_dispatch() {
+         let first = Arc::new(0u8);
+diff --git a/crates/larp-gpu/src/rrraw.rs b/crates/larp-gpu/src/rrraw.rs
+index 21528f9..2c4523f 100644
+--- a/crates/larp-gpu/src/rrraw.rs
++++ b/crates/larp-gpu/src/rrraw.rs
+@@ -16,7 +16,7 @@
+ //! by a word in their user data ([`DWORD`]), which the draw state writes
+ //! where it fills a compute program's user data (`crate::draw`, the bind of a
+ //! stage whose [`crate::pipeline::host::Plan::rr_raw`] is set): [`ON`] while
+-//! the last upscaler dispatch was Ray Reconstruction's, 0 while it was Super
++//! two consecutive RR dispatches succeeded, 0 while the last was Super
+ //! Resolution's or Ray Reconstruction is not the upscaler. What the programs
+ //! do with it is in their rules (`crates/larp-shader`, "Raw reflections",
+ //! built by the R13 shader track): a pixel that has a ray of its own this
+@@ -73,8 +73,9 @@ fn descriptor(index: usize) -> (&'static str, u32, &'static str) {
+ /// a sample count or a weight shifted right by 31 is 0, and by 0 is itself.
+ pub(crate) const ON: u32 = 31;
+ 
+-/// The last upscaler dispatch was Ray Reconstruction's.
+-static TAKES: AtomicBool = AtomicBool::new(false);
++/// Last frame allowed to request raw inputs after consecutive RR successes.
++/// A missing dispatch cannot hold the next frame's bypass open indefinitely.
++static TAKES: AtomicU64 = AtomicU64::new(0);
+ /// Binds of the reflection programs given [`ON`], and given 0 while Ray
+ /// Reconstruction was the upscaler.
+ pub(crate) static RAW: AtomicU64 = AtomicU64::new(0);
+@@ -111,10 +112,30 @@ pub(crate) fn enabled() -> bool {
+     })
+ }
+ 
+-/// An upscaler dispatch was recorded (`crate::dlss`): by Ray
+-/// Reconstruction, or by Super Resolution in its place.
+-pub(crate) fn upscaled(by_ray_reconstruction: bool) {
+-    TAKES.store(by_ray_reconstruction, Relaxed);
++/// Only let consecutive successful evaluations authorize the next early passes.
++pub(crate) fn upscaled(permit: bool) {
++    permit_frame(if permit { crate::rrhit::frame() } else { 0 });
++}
++
++pub(crate) fn permit_frame(frame: u64) {
++    TAKES.store(frame, Relaxed);
++}
++
++fn fresh(accepted: u64, now: u64) -> bool {
++    accepted != 0 && matches!(now.checked_sub(accepted), Some(0 | 1))
++}
++
++fn takes_now() -> bool {
++    fresh(TAKES.load(Relaxed), crate::rrhit::frame())
++}
++
++#[test]
++fn raw_permission_expires_without_a_dispatch() {
++    assert!(!fresh(0, 0));
++    assert!(fresh(7, 7));
++    assert!(fresh(7, 8));
++    assert!(!fresh(7, 9));
++    assert!(!fresh(7, 6));
+ }
+ 
+ /// The word: [`ON`] where raw reflections are on, Ray Reconstruction is the
+@@ -170,7 +191,7 @@ static RULES: AtomicBool = AtomicBool::new(false);
+ /// (`crate::rrdecode`) before this frame's upscaler dispatch is recorded, so [`TAKES`] is still
+ /// the last frame's, the one the filters of this frame were given.
+ pub(crate) fn signs_now() -> bool {
+-    signs(enabled(), RULES.load(Relaxed), current_rr() && crate::rrhit::full_grid(), TAKES.load(Relaxed))
++    signs(enabled(), RULES.load(Relaxed), current_rr() && crate::rrhit::full_grid(), takes_now())
+ }
+ 
+ fn signs(enabled: bool, rules: bool, watching: bool, takes: bool) -> bool {
+@@ -186,7 +207,7 @@ fn current_rr() -> bool {
+ /// Last dispatch accepted RR, and the next frame still requests it.
+ /// Sun shadows do not depend on the resolution of the reflections.
+ pub(crate) fn takes_frame() -> bool {
+-    enabled() && current_rr() && TAKES.load(Relaxed)
++    enabled() && current_rr() && takes_now()
+ }
+ 
+ fn reflection_gate(enabled: bool, watching: bool, takes: bool, requested: bool, full: bool) -> bool {
+@@ -210,7 +231,7 @@ pub(crate) fn word(program: u8) -> u32 {
+         return 0;
+     }
+     let watching = crate::dlss::rr_active();
+-    let takes = TAKES.load(Relaxed);
++    let takes = takes_now();
+     let (hash, _, name) = descriptor(program);
+     let active = reflection_gate(
+         enabled(), watching, takes,
+diff --git a/crates/larp-gpu/src/rt.rs b/crates/larp-gpu/src/rt.rs
+index fbdb9ce..c841917 100644
+--- a/crates/larp-gpu/src/rt.rs
++++ b/crates/larp-gpu/src/rt.rs
+@@ -5845,6 +5845,21 @@ fn record_jobs(ready: &Ready, l: &HostList, mut jobs: Vec<Job>, rehydrate: bool,
+             return passes;
+         }
+     }
++    // The translated instance buffers, including any regenerated ones,
++    // are still held by this list in NON_PIXEL_SHADER_RESOURCE. In T4 this
++    // is the DIRECT producer, before the packet consumes its snapshot.
++    if !tops.is_empty() && crate::rrhit::objects::active() {
++        for (desc, k, _) in &descs {
++            if desc.Inputs.Type != D3D12_RAYTRACING_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL
++                || last_tlas_refusal.get(&jobs[*k].dest).is_some_and(|r| *k <= *r)
++            {
++                continue;
++            }
++            // SAFETY: only TLAS inputs use the contiguous InstanceDescs member.
++            let instances = unsafe { desc.Inputs.Anonymous.InstanceDescs };
++            passes |= crate::rrhit::objects::built(l, desc.DestAccelerationStructureData, instances, desc.Inputs.NumDescs);
++        }
++    }
+     let mut pending_tokens: Vec<(u64, u64)> = Vec::new();
+     for ((dest, resource, gpu, span, holds, build_gen), &top_k) in tops.iter().zip(&top_job_indices) {
+         if last_tlas_refusal.get(dest).is_none_or(|&rk| top_k > rk)
+diff --git a/crates/larp-hle/src/rtultra.rs b/crates/larp-hle/src/rtultra.rs
+index 5d74dec..781d150 100644
+--- a/crates/larp-hle/src/rtultra.rs
++++ b/crates/larp-hle/src/rtultra.rs
+@@ -4,7 +4,7 @@
+ //!
+ //! With Ray Reconstruction ready and chosen at startup, the reflection grid
+ //! can run at internal render resolution at any GI tier (Fidelity 1.5.1,
+-//! 7816e711, GPL-3.0-or-later). LARP_RR_FULL_RES=1 opts into full grids.
++//! 7816e711, GPL-3.0-or-later). Ready startup RR defaults to full grids.
+ //! The selected GI tier still controls probes and denoising.
+ //!
+ //! Three independent layers:
+@@ -307,7 +307,7 @@ static RESET_LOGS: AtomicU32 = AtomicU32::new(0);
+ fn rr_grid_requested(value: Option<&str>, rt_off: bool, startup_rr: bool) -> bool {
+     startup_rr && !rt_off && matches!(
+         value.map(|s| s.trim().to_ascii_lowercase()).as_deref(),
+-        Some("1" | "on" | "yes" | "true")
++        None | Some("1" | "on" | "yes" | "true" | "auto")
+     )
+ }
+ 
+@@ -330,10 +330,13 @@ unsafe fn prepare_rr_grids(base: usize, reset: bool, update: bool, destroy: bool
+         unsafe { write(base, row + GRID_SHIFT, [0i32; 3]) };
+     }
+     RR_GRIDS.store(true, Ordering::Release);
+-    // The full grid can also use the title's regular mixed SSR/RT pre-pass.
+-    // Ask for structure rays only with raw inputs, only at the verified pick.
++    // With RR ready at startup, use the scene acceleration structure
++    // for the opaque ray as well. This supplies the hit words needed for
++    // moving reflected objects outside the viewport. The mixed option
++    // preserves the old SSR/RT pre-pass without changing the denoiser.
++    let mixed = std::env::var("LARP_RR_MIXED").as_deref() == Ok("1");
+     let mut structure_rays = false;
+-    if mode() == 3 && larp_gpu::rrhit::raw_enabled() {
++    if !mixed && larp_gpu::rrhit::raw_enabled() {
+         // SAFETY: one whole instruction, compared by patch before any write.
+         match unsafe { larp_loader::patch(base + OPAQUE_SSR_PICK, &[0x0f, 0x93, 0xc0], &[0xb0, 0, 0x90]) } {
+             Ok(()) => structure_rays = true,
+@@ -576,8 +579,40 @@ unsafe extern "C" fn on_sr_destroy(_regs: *mut larp_loader::callhook::Regs) {
+ }
+ 
+ /// Installs always-on Q3 guards, SR_RESET/SR_FRAME_UPDATE/SR_DESTROY hooks, and optional Experimental RT / live preset.
++// Adapted from Fidelity 1.5.1 (808squigg/Fidelity, 7816e711), GPL-3.0-or-later.
++// Retail reflection constants producer at RVA 0x0358DF90. The two
++// enable bytes gate the block. At 0x0358ED29 it splits the low two
++// bits of this counter into X and Y at block offsets 0x200 and 0x204.
++const RR_TRACE_ENABLED: usize = 0x0876_E10C;
++const RR_REFLECT_ENABLED: usize = 0x0876_E1C0;
++const RR_REFLECT_SEQUENCE: usize = 0x0876_E1F0;
++
++fn rr_reflection_sequence() -> Option<u32> {
++    let base = BASE.load(Ordering::Acquire);
++    if base == 0 {
++        return None;
++    }
++    // SAFETY: these are aligned, fixed image data locations in the
++    // hash-checked retail build, like RT_ACTIVE_TIER below. No pointer
++    // from the title is followed. Reject an observed update mid-read.
++    unsafe {
++        let counter = (base + RR_REFLECT_SEQUENCE) as *const u32;
++        let seq = counter.read_volatile();
++        if seq <= 0xffff
++            && ((base + RR_TRACE_ENABLED) as *const u8).read_volatile() == 1
++            && ((base + RR_REFLECT_ENABLED) as *const u8).read_volatile() == 1
++            && counter.read_volatile() == seq
++        {
++            Some(seq)
++        } else {
++            None
++        }
++    }
++}
++
+ pub fn install(base: usize) {
+     BASE.store(base, Ordering::Release);
++    larp_gpu::rrhit::set_sequence_source(rr_reflection_sequence);
+     let guarded = unsafe { guard_q3(base) };
+     let upscale = unsafe { read::<u8>(base, SR_UPSCALE) };
+     UPSCALE_OK.store(upscale == 1, Relaxed);
+@@ -917,13 +952,12 @@ mod tests {
+ 
+     #[test]
+     fn rr_grids_require_a_ready_startup_and_all_guards() {
+-        assert!(!rr_grid_requested(None, false, true));
+-        for value in [Some("1"), Some("on"), Some("true")] {
++        for value in [None, Some("auto"), Some("1"), Some("on"), Some("true")] {
+             assert!(rr_grid_requested(value, false, true));
+             assert!(!rr_grid_requested(value, false, false));
+             assert!(!rr_grid_requested(value, true, true));
+         }
+-        for off in ["0", "off", "auto", "", " false ", "wrong"] {
++        for off in ["0", "off", "", " false ", "wrong"] {
+             assert!(!rr_grid_requested(Some(off), false, true));
+         }
+         for mask in 0u8..16 {
+diff --git a/crates/larp-hle/src/settings.rs b/crates/larp-hle/src/settings.rs
+index f23bbfd..3347183 100644
+--- a/crates/larp-hle/src/settings.rs
++++ b/crates/larp-hle/src/settings.rs
+@@ -20,6 +20,7 @@
+ 
+ mod controls;
+ mod profiles;
++mod render_options;
+ mod extra;
+ mod file;
+ mod look;
+@@ -1063,6 +1064,7 @@ pub struct StartRow {
+ pub fn start_rows() -> Vec<StartRow> {
+     extra::STARTS
+         .iter()
++        .filter(|s| s.store != extra::Store::Render)
+         .map(|s| StartRow {
+             key: s.key,
+             menu_file: s.store == extra::Store::Menu,
+diff --git a/crates/larp-hle/src/settings/extra.rs b/crates/larp-hle/src/settings/extra.rs
+index 41787c2..e3142c0 100644
+--- a/crates/larp-hle/src/settings/extra.rs
++++ b/crates/larp-hle/src/settings/extra.rs
+@@ -19,6 +19,8 @@ pub(super) enum Store {
+     Menu,
+     /// `controls.ini`, by its key.
+     Controls,
++    /// F2-only launch options handed off atomically in settings.ini.
++    Render,
+ }
+ 
+ /// A row the layer takes at its next start.
+@@ -164,6 +166,38 @@ pub(super) const STARTS: &[Start] = &[
+         ],
+         first: None,
+     },
++    Start {
++        key: "rr_reflections", store: Store::Render,
++        values: &[("auto", "Automatic"), ("full", "Hybrid · SSR + RT"), ("game", "Game filters")], first: None,
++    },
++    Start {
++        key: "rr_responsivity", store: Store::Render,
++        values: &[("off", "menu.choice.off"), ("on", "menu.choice.on")], first: None,
++    },
++    Start {
++        key: "rr_phase", store: Store::Render,
++        values: &[("off", "menu.choice.off"), ("on", "menu.choice.on")], first: None,
++    },
++    Start {
++        key: "rr_rt_blend", store: Store::Render,
++        values: &[("off", "menu.choice.off"), ("0.75", "0.75 (Crisp)"), ("0.5", "0.50 (Strong)")], first: None,
++    },
++    Start {
++        key: "rt_ultra", store: Store::Render,
++        values: &[("off", "menu.choice.off"), ("crisp", "Crisp"), ("max", "Max"), ("raw", "Raw")], first: None,
++    },
++    Start {
++        key: "sun_alpha_shadows", store: Store::Render,
++        values: &[("off", "menu.choice.off"), ("alpha", "1-ray alpha (foliage)"), ("4ray", "4-ray supersampled (Ultra)")], first: None,
++    },
++    Start {
++        key: "mvfg_sharp", store: Store::Render,
++        values: &[("on", "menu.choice.on"), ("off", "menu.choice.off")], first: None,
++    },
++    Start {
++        key: "mvfg_hudless", store: Store::Render,
++        values: &[("on", "menu.choice.on"), ("off", "menu.choice.off")], first: None,
++    },
+ ];
+ 
+ pub(super) fn start(key: &str) -> Option<usize> {
+@@ -296,6 +330,7 @@ pub(super) fn current(s: &State, i: usize) -> usize {
+                 .unwrap_or_else(|| default_of(o)),
+         };
+     }
++    if o.store == Store::Render { return super::render_options::current(s, o); }
+     let kept = menu::value(s, o.key);
+     kept.and_then(|k| o.values.iter().position(|(v, _)| *v == k)).unwrap_or_else(|| default_of(o))
+ }
+@@ -378,6 +413,7 @@ pub(super) fn set(s: &mut State, i: usize, to: usize) {
+         return;
+     }
+     match o.store {
++        Store::Render => return super::render_options::set(s, o, value),
+         Store::Menu => menu::set_value(s, o.key, (to != default_of(o) && !value.is_empty()).then_some(value)),
+         Store::Controls => {
+             use crate::modules::gameinput::mouse;
+@@ -546,6 +582,7 @@ pub(super) fn restart(s: &super::State) -> bool {
+     for var in SET_BY_MENU.lock().unwrap_or_else(|e| e.into_inner()).iter() {
+         cmd.env_remove(var);
+     }
++    super::render_options::restart(&mut cmd, s);
+     match cmd.spawn() {
+         Ok(_) => {
+             println!("settings       menu: restarting");
+diff --git a/crates/larp-hle/src/settings/launcher.tsv b/crates/larp-hle/src/settings/launcher.tsv
+index ee00e59..3f3738e 100644
+--- a/crates/larp-hle/src/settings/launcher.tsv
++++ b/crates/larp-hle/src/settings/launcher.tsv
+@@ -871,3 +871,40 @@ card_budget	12288	12288 MB	12288 MB
+ nvapi_cvv	@	CPU access to VRAM	CPU-Zugriff auf VRAM
+ nvapi_cvv	off	Off	Aus
+ nvapi_cvv	on	On	Ein
++rr_reflections	@	RR reflections	RR-Reflexionen
++rr_reflections	?	Full scene tracing, hybrid with screen-space tracing, or the original game grid. Requires DLSS RR at launch.	Szenen-Raytracing, Hybrid mit Bildschirmdaten oder Originalraster. Benötigt DLSS RR beim Start.
++rr_reflections	auto	Automatic	Automatisch
++rr_reflections	full	Hybrid · SSR + RT	Hybrid · SSR + RT
++rr_reflections	game	Game filters	Spielfilter
++rr_responsivity	@	RR response mask	RR-Reaktionsmaske
++rr_responsivity	?	Faster response to changing light with DLSS RR. May add noise.	Reagiert mit DLSS RR schneller auf Lichtwechsel. Kann Rauschen verstärken.
++rr_responsivity	off	Off	Aus
++rr_responsivity	on	On	Ein
++rr_phase	@	RR sample phase	RR-Abtastphase
++rr_phase	?	Only active with Game filters and confirmed half-resolution reflections.	Nur mit Spielfilter und bestätigtem halbem Reflexionsraster aktiv.
++rr_phase	off	Off	Aus
++rr_phase	on	On	Ein
++rr_rt_blend	@	RR reflection clarity	RR-Reflexionsschärfe
++rr_rt_blend	?	Limits the temporal filter before reconstruction.	Begrenzt den zeitlichen Filter vor der Rekonstruktion.
++rr_rt_blend	off	Off	Aus
++rr_rt_blend	0.75	0.75 (Crisp)	0,75 (Scharf)
++rr_rt_blend	0.5	0.50 (Strong)	0,50 (Stark)
++rt_ultra	@	RT denoiser preset	RT-Denoiser-Preset
++rt_ultra	?	Off keeps the original game filters. DLSS RR reconstructs separately.	Aus belässt die Originalfilter. DLSS RR rekonstruiert separat.
++rt_ultra	off	Off	Aus
++rt_ultra	crisp	Crisp	Crisp
++rt_ultra	max	Max	Max
++rt_ultra	raw	Raw	Raw
++sun_alpha_shadows	@	RT foliage sun shadows	RT-Laub-Sonnenschatten
++sun_alpha_shadows	?	Uses leaf and fence cutouts. Four rays reduce noise and cost more GPU time.	Berücksichtigt Lücken in Laub und Zäunen. Vier Strahlen verringern Rauschen und kosten mehr GPU-Zeit.
++sun_alpha_shadows	off	Off	Aus
++sun_alpha_shadows	alpha	1-ray alpha (foliage)	1-Ray Alpha (Laub)
++sun_alpha_shadows	4ray	4-ray supersampled (Ultra)	4-Ray Supersampled (Ultra)
++mvfg_sharp	@	Sharp MVFG resolve	Scharfes MVFG-Resolve
++mvfg_sharp	?	Preserves fine detail in MVFG intermediate frames.	Erhält Details in MVFG-Zwischenbildern.
++mvfg_sharp	on	On	Ein
++mvfg_sharp	off	Off	Aus
++mvfg_hudless	@	HUDless MVFG	HUD-freies MVFG
++mvfg_hudless	?	Reconstructs the HUD separately when a clean scene is available.	Rekonstruiert das HUD separat, wenn ein sauberes Bild vorliegt.
++mvfg_hudless	on	On	Ein
++mvfg_hudless	off	Off	Aus
+diff --git a/crates/larp-hle/src/settings/look.rs b/crates/larp-hle/src/settings/look.rs
+index f912741..045e749 100644
+--- a/crates/larp-hle/src/settings/look.rs
++++ b/crates/larp-hle/src/settings/look.rs
+@@ -116,14 +116,14 @@ const LAYOUT: &[(&str, &[(&str, &[&str])])] = &[
+     (
+         "look.tab.upscaling",
+         &[
+-            ("look.section.upscaler", &["upscaler", "scaling_mode", "upscaler_mode", "rr_mode", "rr_preset", "upscaler_sharpening"]),
+-            ("look.section.detail", &["taa", "texture_detail", "texture_bias", "+graphics_preset"]),
++            ("look.section.upscaler", &["upscaler", "scaling_mode", "upscaler_mode", "rr_mode", "rr_preset", "+rr_reflections", "+rr_responsivity", "+rr_phase", "+rr_rt_blend", "upscaler_sharpening"]),
++            ("look.section.detail", &["taa", "texture_detail", "texture_bias", "+rt_ultra", "+sun_alpha_shadows", "+graphics_preset"]),
+         ],
+     ),
+     (
+         "look.tab.frames",
+         &[
+-            ("look.section.generation", &["frame_generation", "frame_generator", "+fg_backend"]),
++            ("look.section.generation", &["frame_generation", "frame_generator", "+fg_backend", "+mvfg_sharp", "+mvfg_hudless"]),
+             ("look.section.compat", &["+mfg_unlocker"]),
+             ("look.section.latency", &["reflex"]),
+             ("look.section.blur", &["motion_blur", "motion_blur_limit", "motion_blur_scale", "+depth_of_field"]),
+@@ -223,7 +223,10 @@ fn tabs(s: &State) -> Vec<Tab> {
+                                 return Some(Item::KeyboardDriving);
+                             }
+                             if let Some(key) = k.strip_prefix('+') {
+-                                return super::extra::start(key).map(Item::Start);
++                                let i = super::extra::start(key)?;
++                                if super::extra::STARTS[i].store == super::extra::Store::Render &&
++                                    (!s.menu.graphics || super::multiplayer_session()) { return None; }
++                                return Some(Item::Start(i));
+                             }
+                             if k == "*console" {
+                                 return (!s.menu.graphics || !super::multiplayer_session()).then_some(Item::Console);
+@@ -304,7 +307,7 @@ fn pending_restarts(s: &State) -> usize {
+     );
+     let heap = usize::from(super::extra::asked().is_some_and(|a| Some(Some(a)) != super::extra::heap()));
+     let driving = usize::from(mouse::keyboard_driving_wanted() != crate::vehicle::keyboard_driving());
+-    opts + console + heap + driving
++    opts + console + heap + driving + super::render_options::changes(s)
+ }
+ 
+ fn rows(tab: &Tab) -> Vec<Item> {
+@@ -810,7 +813,7 @@ fn view(s: &State) -> View {
+                         control: if off_on { Control::Switch(matches!(o.values[at].0, "1" | "on")) } else { Control::Choice },
+                         values,
+                         dim: fixed,
+-                        pending: false,
++                        pending: super::render_options::pending(s, o),
+                     }
+                 }
+                 Item::See => Line::Row {
+@@ -986,7 +989,7 @@ fn view(s: &State) -> View {
+                     _ => t(&label_key),
+                 })
+                 .to_owned();
+-            let about = larp_core::i18n::lookup(&about_key)
++            let about = super::controls::label(o.key, "?").or_else(|| larp_core::i18n::lookup(&about_key))
+                 .unwrap_or_else(|| match o.key {
+                     "depth_of_field" => "Toggles depth of field blur passes live (LARP_DOF).",
+                     "mixed_input" => "Uses controller and keyboard/mouse together; off lets an active controller take over (LARP_MIXED_INPUT).",
+diff --git a/crates/larp-hle/src/settings/menu.rs b/crates/larp-hle/src/settings/menu.rs
+index b9695f7..8653bb5 100644
+--- a/crates/larp-hle/src/settings/menu.rs
++++ b/crates/larp-hle/src/settings/menu.rs
+@@ -951,6 +951,8 @@ pub(super) fn change(s: &mut State, o: usize, to: Pick) {
+                 stage_linked(s, i, Some(n));
+             }
+         }
++    } else if def.key == "rt_directional_shadows" && to.is_some_and(|j| def.choices[j].text=="medium") {
++        super::render_options::full_sun(s);
+     } else if matches!(def.key, "scaling_mode" | "upscaler_mode" | "rr_mode") {
+         if let Some(i) = s.opts.iter().position(|v| v.def.key == "internal_resolution" && v.wanted.is_some()) {
+             stage_linked(s, i, None);
+diff --git a/crates/larp-hle/src/settings/overlay.rs b/crates/larp-hle/src/settings/overlay.rs
+index bed5ac0..f2f1c83 100644
+--- a/crates/larp-hle/src/settings/overlay.rs
++++ b/crates/larp-hle/src/settings/overlay.rs
+@@ -52,7 +52,7 @@ fn link(id: SettingId) -> Link {
+             picks: &["off", "0.1", "0.2", "0.3", "0.4", "0.5", "0.6", "0.7", "0.8", "0.9", "1"],
+         },
+         SettingId::RtQuality => {
+-            Link::Kept { key: "rt_ultra", var: Some("LARP_RT_ULTRA"), values: &["", "crisp", "max", "auto"], takes: Takes::Start }
++            Link::Kept { key: "rt_ultra", var: Some("LARP_RT_ULTRA"), values: &["off", "crisp", "max", "raw"], takes: Takes::Start }
+         }
+         SettingId::Hdr => Link::Kept { key: "hdr", var: Some("LARP_HDR"), values: &["", "1"], takes: Takes::Start },
+         SettingId::Prompts => Link::Kept {
+diff --git a/crates/larp-hle/src/settings/profiles.rs b/crates/larp-hle/src/settings/profiles.rs
+index cfda4cf..cf42c55 100644
+--- a/crates/larp-hle/src/settings/profiles.rs
++++ b/crates/larp-hle/src/settings/profiles.rs
+@@ -87,6 +87,7 @@ fn stage(s: &mut State, id: usize) -> io::Result<Vec<(usize, Pick)>> {
+         next.set(def.key, pick.map_or("default", |j| def.choices[j].text), def.page);
+     }
+     next.set(KEY, NAMES[id], Page::Picture);
++    super::render_options::console_defaults(&mut next);
+     // A confirmed switch gets a recovery point for the full input file.
+     // Preserve the original across repeated model switches in this session.
+     if !s.menu.profile_changed && s.path.try_exists()? {
+@@ -187,7 +188,7 @@ pub(super) fn restart_env(cmd: &mut std::process::Command, s: &State, id: usize)
+             && (opt.def.target.in_block() || EXTRAS.iter().any(|&(k,_)| k == opt.def.key))
+         { cmd.env_remove(var); }
+     }
+-    for k in ["NATIVE_OUTPUT","NATIVE_SIZE","RR_FULL_RES","RR_RAW_REFLECTIONS","FG_BACKEND","FG_PACE_MADE","RT_OFF","RT_GI_ULTRA","RT_Q3_PROBES","SUN_ALPHA_SHADOWS","RR_RT_BLEND",
++    for k in ["NATIVE_OUTPUT","NATIVE_SIZE","RR_FULL_RES","RR_RAW_REFLECTIONS","RR_MIXED","RR_RESPONSIVITY","RR_PHASE","FG_BACKEND","FG_PACE_MADE","RT_OFF","RT_GI_ULTRA","RT_Q3_PROBES","SUN_ALPHA_SHADOWS","RR_RT_BLEND",
+               "FRAME_CAP","STREAM_BUDGET","TEXTURE_BIAS","DOF","HEAT_HAZE","VIGNETTE","HDR_VIGNETTE","DARK_EDGES"] {
+         cmd.env_remove(format!("LARP_{k}"));
+     }
+@@ -259,7 +260,11 @@ mod tests {
+             assert_eq!(initial(&saved),Some(id));
+             assert!(super::super::console_handoff_pending(&s.path));
+             let values: std::collections::BTreeMap<_,_>=saved.entries().map(|e|(e.key,e.value)).collect();
+-            assert_eq!(values.len(),109);
++            assert_eq!(values.len(),115);
++            for (key,expected) in [("rr_reflections","auto"), ("rr_phase","off"), ("rr_responsivity","off"),
++                                   ("rr_rt_blend","off"), ("rt_ultra","off"), ("sun_alpha_shadows","off")] {
++                assert_eq!(values[format!("u6_{key}").as_str()], expected);
++            }
+             assert_eq!(values["language"],"de");
+             assert_eq!(values["frame_generation"],"off");
+             assert_eq!(values["resolution"], if id==1 {"1920x1080"} else {"3840x2160"});
+diff --git a/crates/larp-ingame-ui/src/settings.rs b/crates/larp-ingame-ui/src/settings.rs
+index 31e5960..927a8e1 100644
+--- a/crates/larp-ingame-ui/src/settings.rs
++++ b/crates/larp-ingame-ui/src/settings.rs
+@@ -282,17 +282,17 @@ pub const CATALOG: [SettingSpec; SETTING_COUNT] = [
+     },
+     SettingSpec {
+         id: SettingId::RtQuality,
+-        label: "RT denoiser tuning",
++        label: "RT denoiser preset",
+         home: Tab::Display,
+         quick: false,
+         advanced: false,
+         when: When::Start,
+         control: Control::Choice,
+-        options: &["Default (stock)", "Crisp", "Max", "Auto"],
++        options: &["Off", "Crisp", "Max", "Raw"],
+         default: 0,
+         blurb: [
+             "Fine-tunes how ray-traced lighting is cleaned up each frame.",
+-            "Default keeps the stock look; Crisp and Max look sharper.",
++            "Off keeps the game filters. Raw skips denoising stages.",
+         ],
+     },
+     SettingSpec {

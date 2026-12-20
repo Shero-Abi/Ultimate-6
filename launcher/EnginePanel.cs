@@ -177,7 +177,7 @@ public partial class Shell
 
     void SetEngineHeading(){
         EngineTitle.Text=cfg.Runtime is {} chosen && engineCards.TryGetValue(chosen.Id,out var card) && !card.IsEnabled
-            ?"Engine · "+chosen.Name:"Engine";
+            ?Translate("Engine")+" · "+chosen.Name:Translate("Engine");
     }
 
     void ResizeEngineCards(object sender,SizeChangedEventArgs args)=>PositionEngineCards();

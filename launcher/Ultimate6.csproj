@@ -8,18 +8,23 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Ultimate6</AssemblyName>
     <Product>Ultimate 6</Product>
-    <Version>1.8.18</Version>
+    <Version>1.8.25-beta.1</Version>
+    <!-- A signed 1.8.25 stable release must still be offered to beta users. -->
+    <AssemblyVersion Condition="'$(Version)' == '1.8.25-beta.1'">1.8.24.1</AssemblyVersion>
+    <FileVersion Condition="'$(Version)' == '1.8.25-beta.1'">1.8.25.0</FileVersion>
     <Edition Condition="'$(Edition)'==''">Offline</Edition>
     <DefineConstants Condition="'$(Edition)'=='Offline'">$(DefineConstants);OFFLINE</DefineConstants>
-    <OfflineManifestSha256 Condition="'$(OfflineManifestSha256)'==''">2c3795e124c29087753998c76c308d96d8a2d56ded138ebca215a525f0a992c2</OfflineManifestSha256>
+    <OfflineManifestSha256 Condition="'$(OfflineManifestSha256)'==''">d60b030aea4c8d7b61901366e32288d3701bad913b7ef82a696f08c3a9fc3322</OfflineManifestSha256>
     <Deterministic>true</Deterministic>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <DirectoryOrigin Condition="'$(DirectoryOrigin)'==''">https://online.ultimate6.workers.dev</DirectoryOrigin>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <LauncherArt Condition="Exists('..\target\launcher-art\SettingsReference.png')">..\target\launcher-art</LauncherArt>
     <LauncherArt Condition="'$(LauncherArt)'==''">Art</LauncherArt>
     <ApplicationIcon Condition="Exists('$(LauncherArt)\U6.ico')">$(LauncherArt)\U6.ico</ApplicationIcon>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../engine/src/crates/larp-hle/src/settings/console_profiles.tsv" LogicalName="U6.ConsoleProfiles.tsv" />
+  </ItemGroup>
   <ItemGroup Condition="'$(Configuration)'=='Debug'">
     <Using Remove="System.Windows.Forms"/>
     <Using Remove="System.Drawing"/>
@@ -36,7 +41,8 @@
   <ItemGroup>
     <AssemblyMetadata Include="Edition" Value="$(Edition)"/>
     <EmbeddedResource Include="Gta5.ini" LogicalName="U6.Gta5.ini" />
-    <Resource Condition="Exists('$(LauncherArt)\SettingsReference.png')" Include="$(LauncherArt)\SettingsReference.png" Link="Art\SettingsReference.png"/>
+    <EmbeddedResource Include="Languages\Texts.tsv" LogicalName="U6.Texts.tsv" />
+    <EmbeddedResource Include="Languages\OnlineTexts.tsv" LogicalName="U6.OnlineTexts.tsv" Condition="'$(Edition)'=='Online'" />
     <Resource Include="$(LauncherArt)\Fonts\*.ttf" Link="Art\Fonts\%(Filename)%(Extension)"/>
     <Resource Include="Art\Fonts\*-OFL.txt"/>
   </ItemGroup>

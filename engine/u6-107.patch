@@ -1,0 +1,685 @@
+diff --git a/apps/larp/src/hooks.rs b/apps/larp/src/hooks.rs
+index f26d479..c8b1fed 100644
+--- a/apps/larp/src/hooks.rs
++++ b/apps/larp/src/hooks.rs
+@@ -313,9 +313,24 @@ fn ui_pool_load_stub(address: usize) -> Vec<u8> {
+     code
+ }
+ 
++/// Configure the same TAA2 ratio as native ultrawide. The game files on disk
++/// stay unchanged. A PC upscaler uses the render_size path instead.
++///
++/// # Safety
++/// The mapped image at base must match hash and no title thread may run yet.
++pub unsafe fn temporal_scale(hash: &str, base: usize, scale: f32) -> anyhow::Result<()> {
++    anyhow::ensure!(hash == RETAIL_BUILD, "unsupported build for internal resolution");
++    let stock = 2.0f32 / 3.0;
++    if scale != stock {
++        // SAFETY: verified retail image, and patch compares the existing bytes.
++        unsafe { larp_loader::patch(base + 0x028f_1e7e, &stock.to_le_bytes(), &scale.to_le_bytes())? };
++    }
++    Ok(())
++}
++
+ /// Native output profile (GPL-3.0-or-later). Verify the mode, scale
+ /// and pool together before changing the mapped image or starting title threads.
+-pub unsafe fn ultrawide_output(hash: &str, base: usize, series_s: bool, output: (u32, u32), legacy: (u32, u32)) -> anyhow::Result<()> {
++pub unsafe fn ultrawide_output(hash: &str, base: usize, series_s: bool, output: (u32, u32), legacy: (u32, u32), ratio: f32) -> anyhow::Result<()> {
+     anyhow::ensure!(hash == RETAIL_BUILD, "unsupported build for native ultrawide output");
+     let mode = base + 0x0615_c100;
+     let scale = base + 0x028f_1e7e;
+@@ -347,7 +362,7 @@ pub unsafe fn ultrawide_output(hash: &str, base: usize, series_s: bool, output:
+         larp_loader::patch(cave, &[0xcc; SETTINGS_CAVE_LEN][..code.len()], &code)?;
+         larp_loader::patch(copy, &stock_copy, &jump)?;
+         larp_loader::patch(mode, &stock_mode, &new_mode)?;
+-        larp_loader::patch(scale, &stock_scale, &1.0f32.to_le_bytes())?;
++        larp_loader::patch(scale, &stock_scale, &ratio.to_le_bytes())?;
+         if let Some(address) = crate::hud_virtual::pool_address() {
+             // A live resize may temporarily need the previous layout's pool.
+             // The title's assert assumes the pool is within 2 MiB of the
+diff --git a/apps/larp/src/run.rs b/apps/larp/src/run.rs
+index 57a8df1..b283147 100644
+--- a/apps/larp/src/run.rs
++++ b/apps/larp/src/run.rs
+@@ -275,7 +275,23 @@ pub fn run(
+     larp_hle::modules::placement::start();
+     // The settings file before the hooks that read it.
+     larp_hle::settings::load(larp_hle::runtime::title().settings_file());
+-    if let Some(res) = larp_hle::settings::requested_resolution() {
++    if std::env::var("LARP_RENDER_SIZE_DIAG").as_deref() == Ok("1") {
++        larp_gpu::dlss::enable_size_report();
++    }
++    let output = larp_hle::settings::requested_resolution();
++    let default_output = if matches!(console, Console::SeriesS) { (1920, 1080) } else { (3840, 2160) };
++    let fixed = larp_hle::settings::requested_internal_height().map(|height| {
++        let res = output.unwrap_or(default_output);
++        let scale = larp_gpu::dlss::internal_scale(res, height);
++        larp_gpu::dlss::pin_internal(scale);
++        println!("resolution     output {}x{}, internal target {}p, scale {:.8}", res.0, res.1, height, scale);
++        scale
++    });
++    if let Some(scale) = fixed.filter(|_| !output.is_some_and(is_native_ultrawide)) {
++        // SAFETY: the title image is mapped but has no running threads yet.
++        unsafe { crate::hooks::temporal_scale(&hash, image.base(), scale)? };
++    }
++    if let Some(res) = output {
+         let series_s = matches!(console, Console::SeriesS);
+         if is_native_ultrawide(res) {
+             let legacy = if larp_hle::modules::d3d12x::virtual_hud() {
+@@ -288,7 +304,7 @@ pub fn run(
+                 (3840, 2160)
+             };
+             // SAFETY: the mapped image is live and no title thread has started.
+-            unsafe { crate::hooks::ultrawide_output(&hash, image.base(), series_s, res, legacy)? };
++            unsafe { crate::hooks::ultrawide_output(&hash, image.base(), series_s, res, legacy, fixed.unwrap_or(1.0))? };
+             let _ = larp_core::NATIVE_OUTPUT.set(res);
+             println!("resolution     native SDR display mode {}x{}", res.0, res.1);
+         } else {
+diff --git a/apps/larp/u6.rc b/apps/larp/u6.rc
+index 661c85c..e859dde 100644
+--- a/apps/larp/u6.rc
++++ b/apps/larp/u6.rc
+@@ -1,8 +1,8 @@
+ 1 ICON "u6.ico"
+ 
+ 1 VERSIONINFO
+-FILEVERSION 1,0,6,0
+-PRODUCTVERSION 1,0,6,0
++FILEVERSION 1,0,7,0
++PRODUCTVERSION 1,0,7,0
+ FILEOS 0x40004L
+ FILETYPE 0x1L
+ BEGIN
+@@ -12,11 +12,11 @@ BEGIN
+     BEGIN
+       VALUE "CompanyName", "Ultimate 6\0"
+       VALUE "FileDescription", "Ultimate 6 Engine\0"
+-      VALUE "FileVersion", "1.0.6.0\0"
++      VALUE "FileVersion", "1.0.7.0\0"
+       VALUE "InternalName", "u6\0"
+       VALUE "OriginalFilename", "u6.exe\0"
+       VALUE "ProductName", "Ultimate 6\0"
+-      VALUE "ProductVersion", "1.0.6\0"
++      VALUE "ProductVersion", "1.0.7\0"
+     END
+   END
+   BLOCK "VarFileInfo"
+diff --git a/crates/larp-game/src/settings.rs b/crates/larp-game/src/settings.rs
+index f32c148..0448895 100644
+--- a/crates/larp-game/src/settings.rs
++++ b/crates/larp-game/src/settings.rs
+@@ -30,6 +30,8 @@ pub enum Target {
+     /// The render size while an upscaler of ours answers the title's, as
+     /// a part of the output size (`apps/larp` `fsr_render_size`).
+     UpscalerScale,
++    /// Absolute scene height chosen before render targets are created.
++    InternalResolution,
+     /// Independent render size when DLSS Ray Reconstruction is active (`larp_gpu::dlss::ask_rr_scale`).
+     RrScale,
+     /// DLSS Ray Reconstruction preset (`larp_gpu::dlss::ask_rr_preset`): auto/D/E/F.
+@@ -93,6 +95,7 @@ impl Target {
+         match self {
+             Target::Field { .. } | Target::OutputSize { .. } => None,
+             Target::Upscaler => Some("DLSS where the card has it, else FSR"),
++            Target::InternalResolution => Some("automatic"),
+             Target::UpscalerScale => Some("performance"),
+             Target::RrScale => Some("as Upscaler mode"),
+             Target::RrPreset => Some("F"),
+@@ -124,7 +127,8 @@ impl Target {
+     pub const fn in_block(self) -> bool {
+         match self {
+             Target::Field { .. } | Target::OutputSize { .. } => true,
+-            Target::UpscalerScale
++            Target::InternalResolution
++            | Target::UpscalerScale
+             | Target::RrScale
+             | Target::RrPreset
+             | Target::Reflex
+@@ -331,6 +335,25 @@ pub const SETTINGS: &[Setting] = &[
+         when: When::Start("the title makes its window and back buffers at this size once, at start"),
+         env: Some("LARP_RESOLUTION"),
+     },
++    Setting {
++        key: "internal_resolution",
++        page: Page::Picture,
++        label: "Internal resolution",
++        about: "Choose the scene height independently of the output. Automatic uses the active upscaler or game. Limited by output size, lighting and render alignment. Restart to apply.",
++        target: Target::InternalResolution,
++        choices: &[
++            c("240p", 240.0), c("312p", 312.0), c("360p", 360.0), c("418p", 418.0),
++            c("468p", 468.0), c("480p", 480.0), c("540p", 540.0), c("543p", 543.0),
++            c("554p", 554.0), c("624p", 624.0), c("626p", 626.0), c("720p", 720.0),
++            c("721p", 721.0), c("832p", 832.0), c("835p", 835.0), c("900p", 900.0),
++            c("935p", 935.0), c("936p", 936.0), c("960p", 960.0), c("1079p", 1079.0),
++            c("1080p", 1080.0), c("1109p", 1109.0), c("1152p", 1152.0), c("1248p", 1248.0),
++            c("1253p", 1253.0), c("1440p", 1440.0), c("1620p", 1620.0), c("1663p", 1663.0),
++            c("1728p", 1728.0), c("1800p", 1800.0), c("2160p", 2160.0),
++        ],
++        when: When::Start("scene buffers and the temporal scaler are configured at startup"),
++        env: None,
++    },
+     Setting {
+         key: "frame_rate",
+         page: Page::Picture,
+diff --git a/crates/larp-gpu/src/dlss.rs b/crates/larp-gpu/src/dlss.rs
+index 75ac4e4..8eb2427 100644
+--- a/crates/larp-gpu/src/dlss.rs
++++ b/crates/larp-gpu/src/dlss.rs
+@@ -186,7 +186,40 @@ pub fn effective_upscaler() -> u32 {
+     asked_upscaler()
+ }
+ 
++// Set only at startup. One scale feeds the render-size hook, the frame-reset
++// snapshot and sampler LOD bias (including a fallback from RR to SR/FSR).
++static INTERNAL_SCALE: std::sync::OnceLock<f32> = std::sync::OnceLock::new();
++
++/// Only for isolated render-size checks, never switches on the RR path.
++pub fn enable_size_report() {
++    crate::gbuffer::report_size();
++}
++
++pub fn internal_fixed() -> bool {
++    INTERNAL_SCALE.get().is_some()
++}
++
++pub fn internal_scale((width, height): (u32, u32), requested: u32) -> f32 {
++    lit_scale(width as i32, height as i32, f64::from(requested.min(height)) / f64::from(height.max(1))) as f32
++}
++
++pub fn pin_internal(scale: f32) {
++    assert!(scale > 0.0 && scale <= 1.0);
++    INTERNAL_SCALE.set(scale).expect("internal scale already initialized");
++    crate::sampler::render_scale_changed();
++}
++
++/// Preview with the same lighting ceiling and 16-pixel grid as render_size.
++pub fn preview_render_size(output: (u32, u32), scale: f32) -> (u32, u32) {
++    let (w, h) = (output.0 as i32, output.1 as i32);
++    let (a, b) = scaled_size(w, h, lit_scale(w, h, f64::from(scale)));
++    (a as u32, b as u32)
++}
++
+ fn asked_scale_bits(upscaler: u32) -> u32 {
++    if let Some(scale) = INTERNAL_SCALE.get() {
++        return scale.to_bits();
++    }
+     if upscaler == DLSS_RR {
+         let rr = ASKED_RR_SCALE.load(Relaxed);
+         if rr != 0 {
+diff --git a/crates/larp-gpu/src/draw.rs b/crates/larp-gpu/src/draw.rs
+index df2faee..a3071fa 100644
+--- a/crates/larp-gpu/src/draw.rs
++++ b/crates/larp-gpu/src/draw.rs
+@@ -5287,7 +5287,7 @@ impl State {
+         let mut rtv_keys = [v2_bind::OmTargetKey::default(); v2_bind::MAX_RTVS];
+         let mut cacheable = true;
+         let mut halves: [usize; 2] = [0, 0];
+-        let watch_gbuffer = crate::gbuffer::watching();
++        let watch_gbuffer = crate::gbuffer::observing();
+         let mut gbuffer = ([0u32; 9], [0usize; 8]);
+         for record in &self.target_views {
+             let Some((texture, bounds)) = crate::resource::host_resource_with_bounds(record.resource) else {
+diff --git a/crates/larp-gpu/src/gbuffer.rs b/crates/larp-gpu/src/gbuffer.rs
+index aba7bb2..30207ef 100644
+--- a/crates/larp-gpu/src/gbuffer.rs
++++ b/crates/larp-gpu/src/gbuffer.rs
+@@ -91,6 +91,18 @@ pub(crate) fn guides_cover(sizes: [Option<[u64; 2]>; 3], render: [u32; 2]) -> bo
+ 
+ /// Binds are watched (ray reconstruction was asked for and can run).
+ static WATCHING: AtomicBool = AtomicBool::new(false);
++// Optional proof of the bound scene texture. Independent of RR, so observing
++// a game-only run cannot enable RR guides or change reconstruction.
++static REPORT_SIZE: AtomicBool = AtomicBool::new(false);
++
++pub(crate) fn observing() -> bool {
++    watching() || REPORT_SIZE.load(Relaxed)
++}
++
++pub(crate) fn report_size() {
++    REPORT_SIZE.store(true, Relaxed);
++}
++
+ 
+ pub(crate) fn watch(on: bool) {
+     WATCHING.store(on, Relaxed);
+@@ -117,7 +129,7 @@ static SEEN: Mutex<Option<Seen>> = Mutex::new(None);
+ /// none), `depth` the title's depth texture (0: none). Kept if they are the
+ /// G-buffer.
+ pub(crate) fn targets_bound(formats: &[u32; 9], slots: &[usize; 8], depth: usize) {
+-    if !watching() || !is_gbuffer(formats) {
++    if !observing() || !is_gbuffer(formats) {
+         return;
+     }
+     let Some(first) = crate::resource::host_resource(slots[0] as This) else {
+@@ -125,6 +137,16 @@ pub(crate) fn targets_bound(formats: &[u32; 9], slots: &[usize; 8], depth: usize
+     };
+     // SAFETY: a live texture.
+     let desc = unsafe { first.GetDesc() };
++    if REPORT_SIZE.load(Relaxed) {
++        static LARGEST: AtomicU64 = AtomicU64::new(0);
++        let area = desc.Width * u64::from(desc.Height);
++        if area > LARGEST.fetch_max(area, Relaxed) {
++            println!("resolution     bound G-buffer {}x{} at frame {}", desc.Width, desc.Height, crate::frame::current());
++        }
++    }
++    if !watching() {
++        return;
++    }
+     let seen = Seen {
+         slots: GUIDE_SLOTS.map(|s| slots[s]),
+         albedo_srgb: formats[0] == RGBA8_UNORM_SRGB,
+diff --git a/crates/larp-hle/src/settings.rs b/crates/larp-hle/src/settings.rs
+index 54587e5..f23bbfd 100644
+--- a/crates/larp-hle/src/settings.rs
++++ b/crates/larp-hle/src/settings.rs
+@@ -77,6 +77,11 @@ impl Opt {
+     /// When a change takes effect in this run. One of the layer's own
+     /// options does not go through the title's settings manager.
+     fn when(&self, live: bool) -> When {
++        if matches!(self.def.key, "scaling_mode" | "upscaler_mode" | "rr_mode")
++            && larp_gpu::dlss::internal_fixed()
++        {
++            return When::Start("the internal resolution is pinned for the current run");
++        }
+         // The local light pool is sized for the boot tier. Treat both RT
+         // shadow paths as boot settings, including a console-profile change.
+         if matches!(self.def.key, "rt_local_shadows" | "rt_directional_shadows") {
+@@ -780,7 +785,7 @@ pub fn env_value(s: &Setting, text: &str) -> Option<f64> {
+                 .filter(|v| (50.0..=90.0).contains(v)),
+         },
+         // One of the option's own values, by its text.
+-        Target::HudPlacement | Target::HudScale | Target::Reflex => s.choices.iter().find(|c| c.text.eq_ignore_ascii_case(text.trim())).map(|c| c.value),
++        Target::InternalResolution | Target::HudPlacement | Target::HudScale | Target::Reflex => s.choices.iter().find(|c| c.text.eq_ignore_ascii_case(text.trim())).map(|c| c.value),
+         // The same, or the variable's numbers: 0 none, 1 or 2 one picture
+         // to each frame, 3 two, 4 three, 5 four, 6 five.
+         Target::FrameGeneration => match text.trim() {
+@@ -979,7 +984,7 @@ fn ours(target: Target, value: Option<f64>) {
+             };
+             larp_core::i18n::set_language(tag);
+         }
+-        Target::Field { .. } | Target::OutputSize { .. } => {}
++        Target::InternalResolution | Target::Field { .. } | Target::OutputSize { .. } => {}
+     }
+ }
+ 
+@@ -1034,7 +1039,7 @@ fn ours_status(target: Target) -> String {
+         Target::CrowdDensity => crate::population::crowd_status(),
+         Target::TrafficDensity => crate::population::traffic_status(),
+         Target::FirstPersonFov => String::new(),
+-        Target::RrScale | Target::RrPreset | Target::VramLimit | Target::TextureBias | Target::Language | Target::FirstPerson | Target::Field { .. } | Target::OutputSize { .. } => String::new(),
++        Target::InternalResolution | Target::RrScale | Target::RrPreset | Target::VramLimit | Target::TextureBias | Target::Language | Target::FirstPerson | Target::Field { .. } | Target::OutputSize { .. } => String::new(),
+     }
+ }
+ 
+@@ -1253,6 +1258,13 @@ pub fn requested_resolution() -> Option<(u32, u32)> {
+     None
+ }
+ 
++/// Only the running selection. Pending F2 edits must not resize live resources.
++pub fn requested_internal_height() -> Option<u32> {
++    state().as_ref()?.opts.iter().find(|o| o.def.target == Target::InternalResolution)?
++        .written().map(|value| value as u32)
++}
++
++
+ pub fn load(path: PathBuf) {
+     let text = match std::fs::read_to_string(&path) {
+         Ok(text) => text,
+@@ -1682,7 +1694,8 @@ unsafe fn get(block: *const u8, target: Target) -> Option<f64> {
+                 read(block, width_at, Kind::U32) as u32,
+                 read(block, height_at, Kind::U32) as u32,
+             )),
+-            Target::UpscalerScale
++            Target::InternalResolution
++            | Target::UpscalerScale
+             | Target::RrScale
+             | Target::RrPreset
+             | Target::Reflex
+@@ -1736,7 +1749,8 @@ unsafe fn put(block: *mut u8, target: Target, v: f64) {
+                     write(block, 0x640, Kind::U32, f64::from(legacy.1));
+                 }
+             }
+-            Target::UpscalerScale
++            Target::InternalResolution
++            | Target::UpscalerScale
+             | Target::RrScale
+             | Target::RrPreset
+             | Target::Reflex
+diff --git a/crates/larp-hle/src/settings/controls.rs b/crates/larp-hle/src/settings/controls.rs
+index cbbe3db..7245f1b 100644
+--- a/crates/larp-hle/src/settings/controls.rs
++++ b/crates/larp-hle/src/settings/controls.rs
+@@ -58,11 +58,25 @@ impl Opt {
+         }
+     }
+ 
++    // Only list common heights, plus the exact saved pre-grid anchor so
++    // arrows and the F2 picker both start from the displayed choice.
++    fn internal_choices(&self) -> impl Iterator<Item=usize> + '_ {
++        self.def.choices.iter().enumerate().filter_map(|(i,c)| {
++            (self.wanted == Some(i) || matches!(c.value as u32,
++                480 | 540 | 624 | 720 | 832 | 900 | 936 | 960 | 1080 | 1152 |
++                1248 | 1440 | 1620 | 1800 | 2160)).then_some(i)
++        })
++    }
++
+     pub(super) fn raw_choice(&self, index: usize) -> usize {
++        if self.def.key == "internal_resolution" {
++            return self.internal_choices().nth(index).expect("visible render height");
++        }
+         self.order().map_or(index, |order| order[index])
+     }
+ 
+     pub(super) fn visible_choices(&self) -> usize {
++        if self.def.key == "internal_resolution" { return self.internal_choices().count(); }
+         let cap = self.limit();
+         let n = self.order().map_or(self.def.choices.len(), <[usize]>::len);
+         if let Some(max) = cap {
+@@ -74,6 +88,9 @@ impl Opt {
+ 
+     pub(super) fn selection(&self) -> Pick {
+         let idx = self.wanted?;
++        if self.def.key == "internal_resolution" {
++            return self.internal_choices().position(|i| i == idx);
++        }
+         let i = match self.def.key {
+             "shadow_alpha_shadow_quality" if idx == 3 => 1,
+             "directional_screen_space_shadow_quality" | "world_height_shadow_quality" if idx == 2 || idx == 3 => 1,
+diff --git a/crates/larp-hle/src/settings/launcher.tsv b/crates/larp-hle/src/settings/launcher.tsv
+index ac70e6c..ee00e59 100644
+--- a/crates/larp-hle/src/settings/launcher.tsv
++++ b/crates/larp-hle/src/settings/launcher.tsv
+@@ -1,7 +1,7 @@
+ display_mode	@	Display mode	Anzeigemodus
+ display_mode	borderless	Borderless	Randlos
+ display_mode	windowed	Windowed	Fenster
+-resolution	@	Resolution	Auflösung
++resolution	@	Output resolution	Ausgabeauflösung
+ resolution	default	Console default	Konsolenvorgabe
+ resolution	1280x720	1280 × 720	1280 × 720
+ resolution	1664x936	1664 × 936	1664 × 936
+@@ -10,6 +10,39 @@ resolution	2560x1440	2560 × 1440	2560 × 1440
+ resolution	3440x1440	3440 × 1440	3440 × 1440
+ resolution	3840x2160	3840 × 2160	3840 × 2160
+ resolution	5120x1440	5120 × 1440	5120 × 1440
++internal_resolution	@	Internal resolution	Interne Auflösung
++internal_resolution	default	Automatic	Automatisch
++internal_resolution	240p	240p	240p
++internal_resolution	312p	312p	312p
++internal_resolution	360p	360p	360p
++internal_resolution	418p	418p	418p
++internal_resolution	468p	468p	468p
++internal_resolution	480p	480p	480p
++internal_resolution	540p	540p	540p
++internal_resolution	543p	543p	543p
++internal_resolution	554p	554p	554p
++internal_resolution	624p	624p	624p
++internal_resolution	626p	626p	626p
++internal_resolution	720p	720p	720p
++internal_resolution	721p	721p	721p
++internal_resolution	832p	832p	832p
++internal_resolution	835p	835p	835p
++internal_resolution	900p	900p	900p
++internal_resolution	935p	935p	935p
++internal_resolution	936p	936p	936p
++internal_resolution	960p	960p	960p
++internal_resolution	1079p	1079p	1079p
++internal_resolution	1080p	1080p	1080p
++internal_resolution	1109p	1109p	1109p
++internal_resolution	1152p	1152p	1152p
++internal_resolution	1248p	1248p	1248p
++internal_resolution	1253p	1253p	1253p
++internal_resolution	1440p	1440p	1440p
++internal_resolution	1620p	1620p	1620p
++internal_resolution	1663p	1663p	1663p
++internal_resolution	1728p	1728p	1728p
++internal_resolution	1800p	1800p	1800p
++internal_resolution	2160p	2160p	2160p
+ frame_rate	@	Frame rate	Bildrate
+ frame_rate	30	30 FPS	30 FPS
+ frame_rate	40	40 FPS	40 FPS
+diff --git a/crates/larp-hle/src/settings/look.rs b/crates/larp-hle/src/settings/look.rs
+index 6b19aa9..f912741 100644
+--- a/crates/larp-hle/src/settings/look.rs
++++ b/crates/larp-hle/src/settings/look.rs
+@@ -82,7 +82,7 @@ const LAYOUT: &[(&str, &[(&str, &[&str])])] = &[
+         "look.tab.display",
+         &[
+             ("look.section.menu", &["*overlay_style"]),
+-            ("look.section.output", &["*console", "+display_mode", "resolution", "frame_rate", "sync_interval"]),
++            ("look.section.output", &["*console", "+display_mode", "resolution", "internal_resolution", "frame_rate", "sync_interval"]),
+             ("look.section.image", &["gamma", "exposure"]),
+             ("look.section.language", &["language"]),
+             ("look.section.output", &["+stretch"]),
+@@ -879,7 +879,7 @@ fn view(s: &State) -> View {
+                             };
+                             let pending = opt.wanted != opt.running && matches!(opt.when(s.live), When::Start(_));
+                             pending_any |= pending;
+-                            let values: Vec<String> = values.into_iter().enumerate().map(|(j, v)| with_size(s, opt, j.checked_sub(1), v)).collect();
++                            let values: Vec<String> = values.into_iter().enumerate().map(|(j, v)| with_size(s, opt, j.checked_sub(1).map(|i| opt.raw_choice(i)), v)).collect();
+                             let selection = opt.selection().map(|j| opt.raw_choice(j));
+                             let value = with_size(s, opt, selection, if selection.is_none() { profiles::default_text(s,opt) } else { opt.display_text(selection) });
+                             Line::Row { label, value, values, control, dim: unused(s, opt), pending }
+@@ -1174,6 +1174,44 @@ fn rr_selected(s: &State) -> bool {
+         o.def.choices.iter().any(|c| c.text == "dlss-rr" && c.value == v)))
+ }
+ 
++// Keep the pre-grid height. 1440p Balanced is 835.2 nominal, then
++// 1488 x 832 on the render grid. Pinning 832 directly would lose a column.
++fn automatic_scale(s: &State) -> f64 {
++    if !upscaler_on(s) {
++        return match output_size(s) {
++            (3440, 1440) | (5120, 1440) | (5120, 2160) => 1.0,
++            _ => 2.0 / 3.0,
++        };
++    }
++    let read = |key| opt_of(s, key).and_then(value_of);
++    if rr_selected(s) && let Some(scale) = read("rr_mode") { return scale; }
++    read("upscaler_mode").unwrap_or(0.5)
++}
++
++pub(super) fn previous_height(s: &State) -> u32 {
++    let (w,h) = output_size(s);
++    let scale = automatic_scale(s);
++    let scale = if upscaler_on(s) { scale.min(4096.0 / w as f64) } else { scale };
++    // A native 936p or 1080p output ends halfway through the last
++    // 16-pixel row. Native cannot round up past the output. Preserve this
++    // lower row even after the output cap goes away, without losing width.
++    if upscaler_on(s) && scale == 1.0 && h % 16 == 8 {
++        return h - 1;
++    }
++    (h as f64 * scale).round() as u32
++}
++
++fn scene_size(s: &State, target: Option<f64>) -> (u32, u32) {
++    let output @ (w,h) = output_size(s);
++    let scale = target.map_or_else(|| automatic_scale(s) as f32,
++        |v| larp_gpu::dlss::internal_scale(output, v as u32));
++    if upscaler_on(s) {
++        larp_gpu::dlss::preview_render_size(output, scale)
++    } else {
++        ((w as f32 * scale).round() as u32, (h as f32 * scale).round() as u32)
++    }
++}
++
+ /// Whether the option does nothing as the others stand.
+ fn unused(s: &State, opt: &super::Opt) -> bool {
+     match opt.def.key {
+@@ -1188,18 +1226,22 @@ fn unused(s: &State, opt: &super::Opt) -> bool {
+ /// after its name: "2/3 · 1280 × 720".
+ fn with_size(s: &State, opt: &super::Opt, pick: Option<usize>, text: String) -> String {
+     let (w, h) = output_size(s);
++    let fixed = opt_of(s, "internal_resolution").and_then(value_of);
++    if opt.def.key == "internal_resolution" {
++        let target = pick.map(|i| opt.def.choices[i].value);
++        let (a,b) = scene_size(s, target);
++        return if target.is_none() || target.is_some_and(|x| x > f64::from(b) + 8.0) {
++            format!("{text} · {a} × {b}")
++        } else {
++            format!("{a} × {b}")
++        };
++    }
++    if fixed.is_some() && matches!(opt.def.key, "scaling_mode" | "upscaler_mode" | "rr_mode") {
++        return text;
++    }
+     let size = match opt.def.key {
+-        "scaling_mode" => {
+-            let i = match pick {
+-                Some(i) => Some(i),
+-                None => opt.title.map(|v| v as usize),
+-            };
+-            i.and_then(|i| opt.def.choices.get(i)).and_then(|c| {
+-                let (a, b) = c.text.split_once('/')?;
+-                let (a, b): (f64, f64) = (a.parse().ok()?, b.parse().ok()?);
+-                Some(((w as f64 * a / b).round() as u32, (h as f64 * a / b).round() as u32))
+-            })
+-        }
++        "scaling_mode" if !upscaler_on(s) && pick.is_none_or(|i| opt.def.choices[i].text == "1/1") =>
++            Some(scene_size(s, None)),
+         "upscaler_mode" | "rr_mode" => {
+             let fallback = if opt.def.key == "rr_mode" {
+                 opt_of(s, "upscaler_mode").and_then(value_of).unwrap_or(0.5)
+@@ -1208,8 +1250,7 @@ fn with_size(s: &State, opt: &super::Opt, pick: Option<usize>, text: String) ->
+                 Some((_, v)) => *v,
+                 None => pick.map_or(fallback, |i| opt.def.choices[i].value),
+             };
+-            let side = |x: u32| (((x as f64 * r) / 16.0).round() as u32 * 16).max(16);
+-            Some((side(w), side(h)))
++            Some(larp_gpu::dlss::preview_render_size((w,h), r as f32))
+         }
+         _ => None,
+     };
+@@ -2407,6 +2448,62 @@ mod tests {
+         assert_eq!(untested_tab("lighting_quality"), 0);
+     }
+ 
++    #[test]
++    fn f2_pins_scene_until_preset_or_relative_mode_changes() {
++        let mut s = super::super::MenuProbe::new().0;
++        let dir = std::env::temp_dir().join(format!("u6-scene-{}",std::process::id()));
++        std::fs::create_dir_all(&dir).unwrap();
++        s.path = dir.join("settings.ini");
++        let set = |s: &mut State, key: &str, value: &str| {
++            let i = s.opts.iter().position(|o| o.def.key == key).unwrap();
++            let pick = super::super::parse(s.opts[i].def, value).unwrap();
++            super::super::menu::change(s, i, pick);
++        };
++        let target = |s: &State| opt_of(s, "internal_resolution").and_then(value_of);
++        for id in [0,1,2] {
++            for (key,value) in [("resolution", if id==1 { "1920x1080" } else { "3840x2160" }),
++                                ("upscaler","off"), ("internal_resolution","default")] {
++                let opt=s.opts.iter_mut().find(|o|o.def.key==key).unwrap();
++                opt.wanted=super::super::parse(opt.def,value).unwrap();
++                opt.running=opt.wanted;
++            }
++            let expected = if id==1 { (1280,720) } else { (2560,1440) };
++            assert_eq!(scene_size(&s, None), expected);
++            set(&mut s,"resolution","2560x1440");
++            assert_eq!(target(&s), Some(f64::from(expected.1)));
++            assert_eq!(scene_size(&s, target(&s)), expected);
++            let text = std::fs::read_to_string(&s.path).unwrap();
++            assert!(text.contains(&format!("internal_resolution = {}p",expected.1)));
++            assert!(text.contains("resolution = 2560x1440"));
++            assert!(opt_of(&s, "internal_resolution").unwrap().running.is_none());
++            set(&mut s, "resolution", "1280x720");
++            assert_eq!(scene_size(&s, target(&s)), (1280,720));
++            set(&mut s, "resolution", "3840x2160");
++            assert_eq!(scene_size(&s, target(&s)), expected);
++        }
++        let opt = s.opts.iter_mut().find(|o|o.def.key=="upscaler").unwrap();
++        opt.wanted = super::super::parse(opt.def,"dlss-rr").unwrap();
++        set(&mut s,"resolution","2560x1440");
++        set(&mut s,"rr_mode","balanced");
++        assert!(target(&s).is_none());
++        assert_eq!(scene_size(&s,None),(1488,832));
++        set(&mut s,"resolution","3840x2160");
++        assert_eq!(scene_size(&s,target(&s)),(1488,832));
++        assert_eq!(larp_gpu::dlss::preview_render_size((5120,1440),1.0),(4096,1152));
++        set(&mut s,"rr_mode","native");
++        for (res,expected) in [("1664x936",(1664,928)),("1920x1080",(1920,1072))] {
++            set(&mut s,"resolution",res);
++            set(&mut s,"internal_resolution","default");
++            assert_eq!(scene_size(&s,None),expected);
++            set(&mut s,"resolution","3840x2160");
++            assert_eq!(scene_size(&s,target(&s)),expected);
++            let held = opt_of(&s, "internal_resolution").unwrap();
++            assert_eq!(held.wanted,held.selection().map(|i|held.raw_choice(i)));
++        }
++        std::fs::remove_file(&s.path).unwrap();
++        std::fs::remove_dir(dir).unwrap();
++    }
++
+     #[test]
+     fn f10_selects_ultrawide_output_size_for_next_start() {
+         let mut state = super::super::MenuProbe::new().0;
+diff --git a/crates/larp-hle/src/settings/menu.rs b/crates/larp-hle/src/settings/menu.rs
+index 81eb3ef..b9695f7 100644
+--- a/crates/larp-hle/src/settings/menu.rs
++++ b/crates/larp-hle/src/settings/menu.rs
+@@ -942,6 +942,23 @@ pub(super) fn change(s: &mut State, o: usize, to: Pick) {
+         return;
+     }
+     let (was, def) = (opt.text(opt.wanted), opt.def);
++    // Stage both edits in the same file write. Profile staging calls
++    // apply_pick directly and deliberately starts again in Automatic.
++    if def.key == "resolution" {
++        if let Some(i) = s.opts.iter().position(|v| v.def.key == "internal_resolution" && v.wanted.is_none() && v.env.is_none()) {
++            let height = super::look::previous_height(s);
++            if let Some(n) = s.opts[i].def.choices.iter().position(|c| c.value == f64::from(height)) {
++                stage_linked(s, i, Some(n));
++            }
++        }
++    } else if matches!(def.key, "scaling_mode" | "upscaler_mode" | "rr_mode") {
++        if let Some(i) = s.opts.iter().position(|v| v.def.key == "internal_resolution" && v.wanted.is_some()) {
++            stage_linked(s, i, None);
++        }
++    } else if def.key == "internal_resolution" && to.is_some()
++        && let Some(i) = s.opts.iter().position(|v| v.def.key == "scaling_mode" && v.wanted.is_some_and(|n| n != 0)) {
++        stage_linked(s, i, Some(0));
++    }
+     let when = apply_pick(s, o, to);
+     super::profiles::refresh(s);
+     let saved = match persist_pick(s, o) {
+@@ -963,6 +980,12 @@ pub(super) fn change(s: &mut State, o: usize, to: Pick) {
+     );
+ }
+ 
++fn stage_linked(s: &mut State, index: usize, pick: Pick) {
++    let def = s.opts[index].def;
++    apply_pick(s, index, pick);
++    s.file.set(def.key, pick.map_or("default", |i| def.choices[i].text), def.page);
++}
++
+ pub(super) fn apply_pick(s: &mut State, o: usize, to: Pick) -> When {
+     let opt = &mut s.opts[o];
+     let def = opt.def;
+diff --git a/crates/larp-hle/src/settings/profiles.rs b/crates/larp-hle/src/settings/profiles.rs
+index 947b4b5..cfda4cf 100644
+--- a/crates/larp-hle/src/settings/profiles.rs
++++ b/crates/larp-hle/src/settings/profiles.rs
+@@ -13,7 +13,7 @@ const EXTRAS: &[(&str, &str)] = &[
+     ("rr_preset","default"), ("upscaler_sharpening","off"), ("texture_bias","auto"),
+     ("texture_detail","full"), ("exposure","default"), ("frame_generation","off"),
+     ("frame_generator","default"), ("crowd_density","default"), ("traffic_density","default"),
+-    ("vram_limit","off"),
++    ("vram_limit","off"), ("internal_resolution","default"),
+ ];
+ 
+ pub(super) fn index(name: &str) -> Option<usize> {
+@@ -252,13 +252,14 @@ mod tests {
+         assert!(!s.menu.profile_changed);
+         for id in [0,1,2,1,0,2,0] {
+             let picks=stage(&mut s,id).unwrap();
+-            assert_eq!(picks.len(),106);
++            assert_eq!(picks.len(),107);
++            assert!(picks.iter().any(|&(i,p)| s.opts[i].def.key == "internal_resolution" && p.is_none()));
+             let text=std::fs::read_to_string(&s.path).unwrap();
+             let saved=file::File::parse(&text);
+             assert_eq!(initial(&saved),Some(id));
+             assert!(super::super::console_handoff_pending(&s.path));
+             let values: std::collections::BTreeMap<_,_>=saved.entries().map(|e|(e.key,e.value)).collect();
+-            assert_eq!(values.len(),108);
++            assert_eq!(values.len(),109);
+             assert_eq!(values["language"],"de");
+             assert_eq!(values["frame_generation"],"off");
+             assert_eq!(values["resolution"], if id==1 {"1920x1080"} else {"3840x2160"});
