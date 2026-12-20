@@ -199,7 +199,7 @@
               </DockPanel>
               <WrapPanel><Button x:Name="ServerFirst" Click="PageClick" Visibility="Collapsed" Style="{StaticResource Action}" Margin="0,6,8,6" Height="36" Padding="12,0"/><Button x:Name="ServerNext" Click="PageClick" Visibility="Collapsed" Style="{StaticResource Action}" Margin="0,6,8,6" Height="36" Padding="12,0"/></WrapPanel>
               <Grid x:Name="StartPanel" ClipToBounds="True">
-                <Grid.Background><ImageBrush ImageSource="Art/Boulevard.png" Stretch="UniformToFill"/></Grid.Background>
+                <Grid.Background><ImageBrush ImageSource="{x:Static ui:Cover.BackgroundImage}" Stretch="UniformToFill"/></Grid.Background>
                 <Border Background="{DynamicResource WelcomeShade}">
                   <StackPanel Margin="22,20" VerticalAlignment="Center" HorizontalAlignment="Left" MaxWidth="365">
                     <TextBlock x:Name="StartEyebrow" Foreground="{DynamicResource Pink}" FontSize="16" TextWrapping="Wrap"/>
@@ -409,7 +409,7 @@
               </StackPanel>
             </Border>
           </UniformGrid>
-          <Image x:Name="InfoArt" Source="Art/Boulevard.png" Height="235" Margin="0,20,0,0" Stretch="UniformToFill"/>
+          <Image x:Name="InfoArt" Source="{x:Static ui:Cover.BackgroundImage}" Height="235" Margin="0,20,0,0" Stretch="UniformToFill"/>
         </StackPanel>
       </ScrollViewer>
       <Grid Grid.Row="1" x:Name="Services">
@@ -494,7 +494,7 @@
                      VerticalScrollBarVisibility="Auto" MaxLength="200" TabIndex="14"/>
             <DockPanel>
               <StackPanel DockPanel.Dock="Right" Width="100" Margin="18,0,0,0">
-                <Label Target="{Binding ElementName=SixPort}" Content="UDP Port"/>
+                <Label x:Name="PortCaption" Target="{Binding ElementName=SixPort}" Content="UDP Port"/>
                 <TextBox x:Name="SixPort" MaxLength="5" Text="30120" TabIndex="16" HorizontalContentAlignment="Center" AutomationProperties.Name="UDP Port"/>
               </StackPanel>
               <StackPanel>

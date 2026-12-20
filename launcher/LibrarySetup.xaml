@@ -16,7 +16,13 @@
     <Rectangle Fill="{StaticResource WelcomeShade}"/>
     <Border BorderBrush="{StaticResource RailEdge}" BorderThickness="1" Padding="32,30,32,28">
       <StackPanel>
-        <ui:Wordmark Width="182" Height="36" HorizontalAlignment="Left"/>
+        <Grid>
+          <ui:Wordmark Width="182" Height="36" HorizontalAlignment="Left"/>
+          <ComboBox x:Name="LanguageChoice" Width="150" Height="36" HorizontalAlignment="Right"
+                    WindowChrome.IsHitTestVisibleInChrome="True"
+                    VerticalContentAlignment="Center" Padding="10,4" Foreground="#19162C"
+                    FontSize="16" SelectionChanged="ChooseLanguage" />
+        </Grid>
         <TextBlock x:Name="Heading" Style="{StaticResource Heading}" FontSize="39" TextWrapping="Wrap" Margin="0,32,0,6"/>
         <TextBlock x:Name="Summary" TextWrapping="Wrap" LineHeight="24" Foreground="{StaticResource Muted}" MaxWidth="470" HorizontalAlignment="Left"/>
         <Border Background="#C4151325" Padding="16,12" Margin="0,20,0,0" BorderThickness="2,0,0,0" BorderBrush="{StaticResource Pink}">

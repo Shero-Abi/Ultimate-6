@@ -31,19 +31,10 @@ internal partial class OnlineWindow : UserControl
     Task operation=Task.CompletedTask;
     bool closing,finished,retry,filling;
 
-    internal OnlineWindow(string data,Configuration? config=null,Action? checkGame=null)
-    {
-        folder=data;
-        InitializeComponent();
-        var ink=Logo.Lettering.Bounds;
-        SixLogo.Width=SixLogo.Height*ink.Width/ink.Height;
-        SetupDirectory();
-        SetupFields();
-        ConfigureSix(config,checkGame);
-        SetupNetwork();
+    void LobbyTexts() {
         FavLabel.Content=T("Saved servers","Gespeicherte Server");
         AddressLabel.Content=T("IP address or host","IP-Adresse oder Host");
-        PortLabel.Content=HostPortLabel.Content="Port";
+        PortLabel.Content=HostPortLabel.Content=Translate("Port");
         NicknameLabel.Content=T("RP name","RP-Name");
         InvitationLabel.Content=T("Invitation code","Einladungscode");
         HostNameLabel.Content=T("Server name","Servername");
@@ -57,6 +48,21 @@ internal partial class OnlineWindow : UserControl
         Send.Content=T("Send","Senden");
         Hosting.Header=T("Host on this PC · loopback only","Auf diesem PC hosten · nur lokal");
         AutomationProperties.SetName(Logs,T("Server log","Serverprotokoll"));
+        AutomationProperties.SetName(Message,Translate("Chat"));
+        AutomationProperties.SetName(History,Translate("Chat"));
+    }
+
+    internal OnlineWindow(string data,Configuration? config=null,Action? checkGame=null)
+    {
+        folder=data;
+        InitializeComponent();
+        var ink=Logo.Lettering.Bounds;
+        SixLogo.Width=SixLogo.Height*ink.Width/ink.Height;
+        SetupDirectory();
+        SetupFields();
+        ConfigureSix(config,checkGame);
+        SetupNetwork();
+        LobbyTexts();
         Status.Text=PackageState();
         Address.TextChanged+=(_,_)=>EndpointChanged();
         Port.TextChanged+=(_,_)=>EndpointChanged();
@@ -76,6 +82,30 @@ internal partial class OnlineWindow : UserControl
             BackupFavorites.Visibility=FavoriteError.Visibility=Visibility.Visible;
         }
         Loaded+=(_,_)=>{if(!browsing)ServerTitle.Focus();else if(selected!=null)PlayFeatured.Focus();else StartAction.Focus();};
+        Refresh();
+    }
+
+    // A live session survives switching back to the launcher. Refresh only
+    // captions and hints, never reconnect, reload credentials or attach handlers.
+    internal void ApplyTexts() {
+        Language=System.Windows.Markup.XmlLanguage.GetLanguage(LocaleTag);
+        DirectoryTexts();
+        ProfileTexts();
+        HostingTexts();
+        ApplyHostProfileTexts();
+        FieldTexts();
+        SixTexts();
+        NetworkTexts();
+        RunnerTexts();
+        LobbyTexts();
+        FriendCode.Tag=new FieldState(T("Friend ID","Freundes-ID"),FriendCode.Text.Length==0,"","");
+        if(favoritesBroken){
+            BackupFavorites.Content=T("Back up and reset","Sichern und zurücksetzen");
+            FavoriteError.Text=T("Chat favorites could not be read. The original file is protected.",
+                "Chat-Favoriten sind nicht lesbar. Die Originaldatei bleibt geschützt.");
+        }
+        DrawContacts();
+        ShowRunner();
         Refresh();
     }
 
@@ -274,7 +304,7 @@ internal partial class OnlineWindow : UserControl
         retry=true;
         History.Clear();Message.Clear();
         roster.Clear();roster.Add(session.Self.Id,session.Self);
-        Status.Text=$"Lobby  ·  {session.Welcome.Name}  ·  #{session.Self.Id}";
+        Status.Text=Translate("Lobby")+$"  ·  {session.Welcome.Name}  ·  #{session.Self.Id}";
         ShowRoster();
         _=Listen(session);
     });
@@ -340,16 +370,16 @@ internal partial class OnlineWindow : UserControl
     void HostClick(object s,RoutedEventArgs e)=>operation=Run(async ct=>{
         if(host!=null){
             await StopHost();
-            Status.Text=client==null?T("Server stopped","Server gestoppt"):$"Lobby · {client.Welcome.Name}";
+            Status.Text=client==null?T("Server stopped","Server gestoppt"):Translate("Lobby")+$" · {client.Welcome.Name}";
             return;
         }
         if(!int.TryParse(HostPort.Text,out int port) || port is <1 or >65535 || !int.TryParse(Limit.Text,out int max))
             throw new Rejected("config");
         var options=new HostOptions(HostName.Text.Trim(),port,max,Path.Combine(folder,"u6-rp"),Secret.Password);
         host=await Task.Run(()=>new RpHost(options,line=>Dispatcher.InvokeAsync(()=>{
-            if(German)line=line switch {
-                _ when line.StartsWith("joined ")=>"Beitritt "+line[7..],
-                _ when line.StartsWith("left ")=>"Verlassen "+line[5..],
+            line=line switch {
+                _ when line.StartsWith("joined ")=>T("joined ","Beitritt ")+line[7..],
+                _ when line.StartsWith("left ")=>T("left ","Verlassen ")+line[5..],
                 _=>line
             };
             Append(Logs,line);Refresh();

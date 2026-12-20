@@ -8,13 +8,17 @@ namespace Coast;
 
 internal partial class OnlineWindow
 {
+    void HostingTexts() {
+        ListingTitle.Text=T("Public online lobby","Öffentliche Online-Lobby");
+        AutomationProperties.SetName(Capacity,T("Max players","Maximale Spielerzahl"));
+    }
+
     void SetupHosting()
     {
-        ListingTitle.Text=T("Public online lobby","Öffentliche Online-Lobby");
+        HostingTexts();
         PackageDetails.FontSize=15;
         PackageDetails.Click+=(_,_)=>Refresh();
         SetupHostProfiles();
-        AutomationProperties.SetName(Capacity,T("Max players","Maximale Spielerzahl"));
         Capacity.Value=12;
         Capacity.ValueChanged+=(_,_)=>{
             if(!int.TryParse(SixLimit.Text,out var n) || n!=(int)Capacity.Value)

@@ -1,12 +1,49 @@
 #if DEBUG
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Interop;
 using System.Windows.Media.Imaging;
 
 namespace Coast;
 
 public partial class Shell
 {
+    [DllImport("user32.dll",EntryPoint="SendMessageW")]
+    static extern nint SetupHitMessage(nint hwnd,uint msg,nint wParam,nint lParam);
+
+    // A ComboBox in the caption can look correct and still drag the window.
+    // Ask only this test window for its non-client hit tests, without moving the mouse.
+    static void CheckSetupHitArea(LibrarySetup setup,Action<bool,string> require) {
+        const uint WM_NCHITTEST=0x84;
+        const int HTCLIENT=1,HTCAPTION=2;
+        setup.WindowStartupLocation=WindowStartupLocation.Manual;
+        setup.Left=SystemParameters.VirtualScreenLeft-setup.Width-100;
+        setup.Top=0;
+        setup.ShowActivated=false;
+        setup.ShowInTaskbar=false;
+        setup.Opacity=0;
+        setup.Show();
+        setup.UpdateLayout();
+        var hwnd=new WindowInteropHelper(setup).Handle;
+        int Hit(FrameworkElement element,double x,double y) {
+            var p=element.PointToScreen(new Point(x,y));
+            int position=(int)Math.Round(p.Y)<<16 | ((int)Math.Round(p.X)&0xffff);
+            return (int)SetupHitMessage(hwnd,WM_NCHITTEST,0,position);
+        }
+        var box=setup.LanguageChoice;
+        require(hwnd!=0 && box.IsVisible && box.IsEnabled && box.ActualWidth>40 && box.ActualHeight>12,
+            "Setup language selector has no usable layout");
+        require(Hit(box,-12,5)==HTCAPTION,"Setup title must remain draggable");
+        var arrow=new Point(box.ActualWidth-12,5);
+        require(box.InputHitTest(arrow) is {} target &&
+            ReferenceEquals(target,setup.InputHitTest(box.TranslatePoint(arrow,setup))),
+            "Setup language arrow covered by another control");
+        foreach(double x in new[]{box.ActualWidth/2,box.ActualWidth-12})
+            foreach(double y in new[]{5,box.ActualHeight/2,box.ActualHeight-5})
+                require(Hit(box,x,y)==HTCLIENT,$"Setup language selector is a caption at {x},{y}");
+    }
+
 #if OFFLINE
     sealed class OfflineProbes:System.Net.Http.HttpMessageHandler
     {
@@ -81,6 +118,26 @@ public partial class Shell
         image.Render(view.Layout);
         png.Frames.Add(BitmapFrame.Create(image));
         using(var file=File.Create(Path.Combine(scratch,"launcher.png")))png.Save(file);
+        foreach(var (code,title) in new[]{("es","Inicio rápido"),("fr","Démarrage rapide"),("en","Quick start")}){
+            c["launcher_language"]=code;
+            view.Refresh();
+            view.Layout.UpdateLayout();
+            var label=view.UpdateTitle;
+            var width=new System.Windows.Media.FormattedText(label.Text,label.Language.GetEquivalentCulture(),
+                label.FlowDirection,new System.Windows.Media.Typeface(label.FontFamily,label.FontStyle,label.FontWeight,
+                label.FontStretch),label.FontSize,label.Foreground,1).Width;
+            Require(width<=label.ActualWidth+1,$"Clipped update title in {code}: {width} / {label.ActualWidth}");
+#if OFFLINE
+            string edition=code switch {"es"=>"Sin conexión","fr"=>"Hors ligne",_=>"Offline"};
+#else
+            string edition=code switch {"es"=>"Lanzador","fr"=>"Lanceur",_=>"Launcher"};
+#endif
+            Require(view.UpdateTitle.Text.StartsWith(edition+" ",StringComparison.Ordinal) &&
+                view.Title.StartsWith(code switch {"es"=>"Lanzador","fr"=>"Lanceur",_=>"Ultimate 6 Launcher"},StringComparison.Ordinal),
+                "Localized edition and window title: "+code);
+            Require((string)view.Simple.Content==title && c["language"]=="en" && c.CopyPreset()==preset,
+                "Language, preset and game settings must be independent: "+code);
+        }
 #if OFFLINE
         Require(!Directory.Exists(c.OnlineRoot) && !Directory.Exists(c.ModRoot) && !Directory.Exists(c.At("cache","Catalog")),"Imported online data");
         Require(typeof(Configuration).GetMethod("Plan")==null,"Multiplayer launch path");
@@ -108,6 +165,10 @@ public partial class Shell
         if(File.Exists(Path.Combine(Configuration.LmbRoots(package).Single(),"engine.json")))
             Require(EngineUpdate.Read(File.ReadAllBytes(marker)).Version=="1.0.4","Missing engine signature");
 #endif
+        var setup=new LibrarySetup(package,null);
+        setup.LanguageChoice.Visibility=Visibility.Visible;
+        try{CheckSetupHitArea(setup,Require);}
+        finally{setup.Close();}
         return 0;
     }
 }

@@ -20,14 +20,11 @@ internal partial class OnlineWindow
     string? lastFailure;
     (string Address,string Pin)? approvedTarget;
 
-    void ConfigureSix(Configuration? config,Action? checkGame)
-    {
-        configuration=config;
-        checkRunning=checkGame;
-        SixTab.Content="Host";
+    void SixTexts() {
+        SixTab.Content=T("Host","Hosten");
         JoinTab.ToolTip=T("Direct connect","Direkt verbinden");
         System.Windows.Automation.AutomationProperties.SetName(JoinTab,(string)JoinTab.ToolTip);
-        LobbyTab.Content="Chat";
+        LobbyTab.Content=Translate("Chat");
         ServerLabel.Content=T("Server name","Servername");
         SixLimitLabel.Content=T("Max players  ·  2–32","Maximale Spielerzahl  ·  2–32");
         SixNameLabel.Content=T("Player name","Spielername");
@@ -36,8 +33,22 @@ internal partial class OnlineWindow
         CopyJoin.Content=T("Copy invitation","Einladung kopieren");
         RemoteLabel.Content=T("U6 invitation or SixM join command","U6-Einladung oder SixM-Join-Befehl");
         PublicJoin.Content=T("Allow a public server address","Öffentliche Serveradresse zulassen");
-        PublicJoin.Click+=(_,_)=>ChangedTarget();
         TrustLabel.Text=T("I trust this host and its scripts.","Ich vertraue diesem Host und seinen Skripten.");
+        StopGame.Content=T("Disconnect & quit U6","Trennen und U6 beenden");
+        StopGame.ToolTip=T("To stay in the game, use F9 → disconnect.","Im Spiel bleiben mit F9 → disconnect.");
+        SixBy.Text=T("by","von");
+        InfoTab.Content=Translate("Info");
+        PortCaption.Content=T("UDP Port","UDP-Port");
+        System.Windows.Automation.AutomationProperties.SetName(SixPort,(string)PortCaption.Content);
+        System.Windows.Automation.AutomationProperties.SetName(SixTitle,"SixM "+SixBy.Text+" Ultimate 6 (Beta)");
+    }
+
+    void ConfigureSix(Configuration? config,Action? checkGame)
+    {
+        configuration=config;
+        checkRunning=checkGame;
+        SixTexts();
+        PublicJoin.Click+=(_,_)=>ChangedTarget();
         RemoteCommand.TextChanged+=(_,_)=>{joiningId=null;PublicJoin.IsChecked=false;ChangedTarget();};
         Trust.Checked+=(_,_)=>{
             if(Trust.IsEnabled)approvedTarget=SixRuntime.Invitation(RemoteCommand.Text,PublicJoin.IsChecked==true);
@@ -57,8 +68,6 @@ internal partial class OnlineWindow
             }
             catch(Exception ex){e.CancelCommand();Error(ex);}
         });
-        StopGame.Content=T("Disconnect & quit U6","Trennen und U6 beenden");
-        StopGame.ToolTip=T("To stay in the game, use F9 → disconnect.","Im Spiel bleiben mit F9 → disconnect.");
     }
 
     void ChangedTarget()
@@ -191,7 +200,7 @@ internal partial class OnlineWindow
             T("Local sixm_host.dll, sixm.dll and sixm-server.exe","Lokale sixm_host.dll, sixm.dll und sixm-server.exe");
         string edition=connectPackage?"SixM by Ultimate 6 · Connect ("+SixRuntime.Release+")":"SixM by Ultimate 6 ("+SixRuntime.Release+")";
         PackageLabel.Text=verified?edition+T(" · SHA-256 verified"," · SHA-256 geprüft"):
-            T("SixM by Ultimate 6 ("+SixRuntime.Release+") required","SixM by Ultimate 6 ("+SixRuntime.Release+") erforderlich");
+            F("SixM by Ultimate 6 ({0}) required","SixM by Ultimate 6 ({0}) erforderlich",SixRuntime.Release);
         Package.Visibility=verified?Visibility.Visible:Visibility.Collapsed;
         SixInfo.Text=verified?"":imported?T("Open the saved import to check its files before starting.",
             "Öffne den vorhandenen Import, um die Dateien vor dem Start zu prüfen."):

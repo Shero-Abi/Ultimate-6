@@ -54,21 +54,87 @@ static class CheckRendering
         var env=combined.Environment;
         Check(combined.ArgumentList.Contains("-SeriesS") && combined.ArgumentList.Contains("-DataRoot") &&
             !combined.ArgumentList.Contains("-ToolEnv") && env["LARP_CACHE_DIR"]==Path.Combine(c.LmbRoot,"cache-v06") &&
-            env["U6_PLAN_LARP_PANEL_SMALL_DETAIL"]=="0" && env["U6_PLAN_LARP_U6_OVERLAY"]=="1" && env["U6_PLAN_LARP_U6_LMB_HUD"]=="off" &&
+            env["U6_PLAN_LARP_PANEL_SMALL_DETAIL"]=="0" && env["U6_PLAN_LARP_U6_OVERLAY"]=="detailed" && env["U6_PLAN_LARP_U6_LMB_HUD"]=="off" &&
             env["U6_PLAN_LARP_PERF_OVERLAY"]=="0" && env["U6_PLAN_LARP_PANEL_CORNER"]=="top-left" &&
             c.PanelCorner=="top-left" && !c.Supported(Catalog.Keys["lmb_hud"]) &&
             env["U6_PLAN_"+workers]=="6" && env["U6_PLAN_"+lpt]=="dynamic" &&
             !env.Keys.Any(k=>k.StartsWith("LARP_BENCH_") || k=="LARP_INPUT_SCRIPT"),
             "U6 overlay top-left, old LMB HUD forced off, clean Play environment and U6 scheduler");
-        Check(env["U6_PLAN_LARP_U6_FG_FALLBACK"]=="1" && !env.ContainsKey("U6_PLAN_LARP_RT_OFF"),"Fallback and RT defaults");
+        Check(env["U6_PLAN_LARP_U6_FG_FALLBACK"]=="0" && !env.ContainsKey("U6_PLAN_LARP_RT_OFF"),"No fallback while FG is off, RT defaults");
         Check(c["panel_color"]=="ultimate" && env["U6_PLAN_LARP_PANEL_COLOR"]=="midnight",
               "The Ultimate 6 panel colour falls back to midnight on an engine without the U6 overlays");
-        File.AppendAllText(c.Engine," look.u6.graphics");
+        Check(!c.Supported(Catalog.Keys["rr_phase"]) && !c.Supported(Catalog.Keys["rr_responsivity"]),
+            "Hide extended RR controls for an earlier binary");
+        File.AppendAllText(c.Engine," look.u6.graphics DLSSD.ResponsivityMask");
+        Check(c.Supported(Catalog.Keys["rr_phase"]) && c.Supported(Catalog.Keys["rr_responsivity"]),
+            "Enable extended RR controls for the selected binary");
         Check(c.PlayPlan().Environment["U6_PLAN_LARP_PANEL_COLOR"]=="ultimate","The Ultimate 6 panel colour on the overlay engine");
         c["panel_color"]="plum";
         Check(c.PlayPlan().Environment["U6_PLAN_LARP_PANEL_COLOR"]=="plum","Other panel colours pass unchanged");
         c["panel_color"]="ultimate";
         Check(env["U6_PLAN_LARP_U6_AUTO_FSR"]=="0","No implicit FSR");
+        const string gi="global_illumination_quality", permitGi="U6_PLAN_LARP_RT_GI_ULTRA";
+        string previousGi=c[gi], previousWater=c["water_quality"];
+        c["water_quality"]="ultra";
+        foreach(string value in new[]{"default","low","medium","high"}) {
+            c[gi]=value;
+            Check(!c.PlayPlan().Environment.ContainsKey(permitGi),"Water must respect GI "+value);
+        }
+        var high=c.WarmupPlan(c.At("check-warmup.ps1"));
+        c[gi]="ultra";
+        c.Save();
+        c.Load();
+        var ultra=c.WarmupPlan(c.At("check-warmup.ps1"));
+        Check(c[gi]=="ultra" && c.PlayPlan().Environment[permitGi]=="1" && ultra.Plan.Environment[permitGi]=="1",
+            "Saved Ultra GI reaches Play and warm-up");
+        Check(ultra.Settings==high.Settings,"Changing only GI can reuse the pipeline cache");
+        Check(!c.Plan(six:true).Environment.ContainsKey("LARP_RT_GI_ULTRA"),"No single-player GI override in SixM");
+        const string raw="U6_PLAN_LARP_RR_RAW_REFLECTIONS";
+        const string grid="U6_PLAN_LARP_RR_FULL_RES";
+        Check(high.Plan.Environment[raw]=="1" && ultra.Plan.Environment[raw]=="1" &&
+              high.Plan.Environment[grid]=="1" && ultra.Plan.Environment[grid]=="1",
+            "Auto requests a full internal RR grid independently of the GI tier");
+        const string mixed="U6_PLAN_LARP_RR_MIXED", phase="U6_PLAN_LARP_RR_PHASE", mask="U6_PLAN_LARP_RR_RESPONSIVITY";
+        foreach(string value in new[]{"default","low","medium","high","ultra"}) {
+            c[gi]=value;
+            var auto=c.PlayPlan().Environment;
+            Check(auto[grid]=="1" && auto[mixed]=="0" && auto[mask]=="0" && auto[phase]=="0" &&
+                c[gi]==value,"Auto enables the scene trace without raising GI "+value);
+        }
+        c[gi]="high";c["rr_reflections"]="full";
+        var full=c.WarmupPlan(c.At("check-warmup.ps1"));
+        Check(full.Plan.Environment[grid]=="1" && full.Plan.Environment[mixed]=="1" && full.Settings==high.Settings,"RR opt-in does not invalidate warm-up");
+        c["rr_reflections"]="game";
+        Check(c.PlayPlan().Environment[raw]=="0" && c.PlayPlan().Environment[grid]=="0","Game filters disable both RR overrides");
+        c["rr_responsivity"]="on"; c["rr_phase"]="on";
+        var half=c.PlayPlan().Environment;
+        Check(half[phase]=="1" && half[mask]=="1" && half[mixed]=="0","Guide controls on original grids");
+        c["rr_reflections"]="auto";c[gi]="ultra";
+        Check(c.PlayPlan().Environment[phase]=="0","Phase is only available for half-resolution inputs");
+        c["rr_responsivity"]="off"; c["rr_phase"]="off";
+        string previousUpscaler=c["upscaler"];
+        c["upscaler"]="dlss-rr";
+        var rr=c.PlayPlan();
+        Check(rr.Environment[raw]=="1" && rr.Environment[grid]=="1" && rr.Environment[permitGi]=="1" && c["upscaler"]=="dlss-rr",
+            "Full-resolution reconstruction retains the explicit Ultra GI choice");
+        var multiplayer=c.Plan(six:true);
+        Check(!multiplayer.Environment.ContainsKey(raw) && multiplayer.Environment["LARP_RR_RAW_REFLECTIONS"]=="0" &&
+              multiplayer.Environment["LARP_RR_FULL_RES"]=="0" && multiplayer.Environment["LARP_U6_SESSION"]=="multiplayer" &&
+              new[]{"FIDELITY","MIXED","PHASE","RESPONSIVITY"}.All(k=>multiplayer.Environment["LARP_RR_"+k]=="0"),
+            "No single-player RR override in SixM");
+        foreach(var key in new[]{"reflection_quality","subsurface_scatter_quality","decal_quality","alpha_transmission",
+                "shadow_grass_shadows","water_lighting_quality","lighting_quality","fur_display_quality"}) {
+            var setting=Catalog.Keys[key];
+            Check(c.Choices(setting).Select(setting.Label).Distinct().Count()==3 && c.Choices(setting).Length==3,
+                "Distinct low/full levels and default for "+key);
+        }
+        Check(c.Choices(Catalog.Keys["directional_shadow_quality"]).SequenceEqual(["default","medium","low","high","ultra"]),
+              "Sun texel sizes are ordered by resolution");
+        c["upscaler"]=previousUpscaler;
+        c[gi]=previousGi;
+        c["water_quality"]=previousWater;
+        c.Save();
+        Check(!c.PlayPlan().Environment.ContainsKey(permitGi),"Leaving GI Ultra drops the override");
         c["frame_generation"]="2x";
         c["frame_generator"]="skodar";
         Check(c.CompatibleGenerator=="mvfg" && c.PlayPlan().Environment["U6_PLAN_LARP_U6_FG_FALLBACK"]=="1",
@@ -81,6 +147,9 @@ static class CheckRendering
         c["ray_tracing"]="off";
         try { c.PlayPlan();throw new Exception("Stale LMB accepted RT off"); } catch(InvalidOperationException) {}
         File.AppendAllText(c.Engine," LARP_RT_OFF");
+        c[gi]="ultra";
+        Check(!c.PlayPlan().Environment.ContainsKey(permitGi),"Ray tracing off takes priority over Ultra GI");
+        c[gi]=previousGi;
         c["fg_fallback"]="0";
         var off=c.PlayPlan();
         Check(off.Environment["U6_PLAN_LARP_RT_OFF"]=="1" && off.Environment["U6_PLAN_LARP_U6_FG_FALLBACK"]=="0","LMB opt outs");
@@ -91,7 +160,7 @@ static class CheckRendering
                 "Other engine binaries retain their own shader defaults");
         Check(six.FileName==c.Engine && six.FileName.EndsWith(Path.Combine("bin","u6.exe")) &&
             !six.Environment.ContainsKey("U6_PLAN_LARP_U6_FG_FALLBACK") &&
-            six.Environment["LARP_U6_OVERLAY"]=="1" && six.Environment["LARP_U6_LMB_HUD"]=="off" &&
+            six.Environment["LARP_U6_OVERLAY"]=="detailed" && six.Environment["LARP_U6_LMB_HUD"]=="off" &&
             six.Environment["LARP_PERF_OVERLAY"]=="0" && six.Environment["LARP_PANEL_CORNER"]=="top-left" &&
             six.Environment["LARP_PANEL_COLOR"]=="ultimate" && six.Environment["LARP_PANEL_SCALE"]=="100" &&
             six.Environment["LARP_PANEL_OPACITY"]=="100" && six.Environment["LARP_PANEL_SMALL_DETAIL"]=="0" &&
@@ -134,8 +203,11 @@ static class CheckRendering
         Check(!c.PlayPlan().Environment.ContainsKey("U6_PLAN_LARP_FRAME_CAP") &&
               !c.PlayPlan().Environment.ContainsKey("U6_PLAN_LARP_U6_SHADER_DIR"),"Preserve explicit rate and shader opt-out");
         c["frame_rate"]="unlimited";c["frame_generation"]="off";
-        Check(!c.PlayPlan().Environment.ContainsKey("U6_PLAN_LARP_FRAME_CAP") &&
-              !c.PlayPlan().Environment.ContainsKey("U6_PLAN_LARP_FG_BACKEND"),"No forced FG");
+        var disabled=c.PlayPlan().Environment;
+        Check(!disabled.ContainsKey("U6_PLAN_LARP_FRAME_CAP") && !disabled.ContainsKey("U6_PLAN_LARP_FG_PACE_MADE") &&
+              disabled["U6_PLAN_LARP_FG_BACKEND"]=="native" && disabled["U6_PLAN_LARP_FRAME_GENERATION"]=="off" &&
+              disabled["U6_PLAN_LARP_U6_FG_FALLBACK"]=="0" && disabled["U6_PLAN_LARP_U6_AUTO_FSR"]=="0" &&
+              c.Plan(true).Environment["LARP_FRAME_GENERATION"]=="off","No forced FG or fallback");
         // The native 0.6.3 slot: same combined flow, no shader overrides, and the
         // three D3D12 safety defaults of 0.6.3 forced into the plan. With the
         // variables unset the engine keeps them off as well, so both paths agree.
@@ -147,6 +219,7 @@ static class CheckRendering
         Check(c.Problem()==null,"Combined 0.6.3 slot recognized");
         Check(!c.Supported(Catalog.Keys["u6_shaders"]),"Only native shaders");
         c["fg_fallback"]="1";
+        c["frame_generation"]="2x";
         var native=c.PlayPlan().Environment;
         var gpuPlan=c.AnalysisPlan(c.At("logs","gpu-test")).Environment;
         Check(gpuPlan["U6_PLAN_LARP_CARD_TIMES"]=="1" && gpuPlan["U6_PLAN_LARP_U6_DEV_DIR"]==c.At("logs","gpu-test") &&
@@ -167,7 +240,7 @@ static class CheckRendering
         c["lmb_hud"]="off";
         Check(c.PlayPlan().Environment["U6_PLAN_LARP_PERF_OVERLAY"]=="0" &&
               c.PlayPlan().Environment["U6_PLAN_LARP_U6_LMB_HUD"]=="off" &&
-              c.PlayPlan().Environment["U6_PLAN_LARP_U6_OVERLAY"]=="1","Old LMB HUD always off");
+              c.PlayPlan().Environment["U6_PLAN_LARP_U6_OVERLAY"]=="detailed","Old LMB HUD always off");
         c["perf_overlay"]="0";c["lmb_hud"]="expanded";
         Check(c.PlayPlan().Environment["U6_PLAN_LARP_U6_OVERLAY"]=="0" &&
               c.PlayPlan().Environment["U6_PLAN_LARP_U6_LMB_HUD"]=="off" &&
@@ -203,8 +276,99 @@ static class CheckRendering
             six104["LARP_SUN_ALPHA_SHADOWS"]=="4ray" && !six104.ContainsKey("LARP_U6_MVFG_SHARP"),
             "1.0.4 sun-alpha=4ray and mvfg_sharp=on forward cleanly");
         c["sun_alpha_shadows"]="off";
+        c["ds_lightbar"]="blue";c["ds_haptics"]="0";c["ds_trigger_strength"]="medium";c["ds_triggers"]="1";
+        var pad=c.PlayPlan().Environment;
+        Check(pad["U6_PLAN_LARP_DS_TRIGGER_STRENGTH"]=="medium" && pad["U6_PLAN_LARP_DS_HAPTICS"]=="0" &&
+              pad["U6_PLAN_LARP_DS_LIGHTBAR"]=="0000FF","Controller settings reach U6");
+        c["ds_trigger_strength"]="strong";c["ds_lightbar"]="dynamic";c["ds_haptics"]="auto";c["ds_triggers"]="auto";
+        Check(c["mvfg_hudless"]=="on" && c["sdr_dither"]=="on" && c["hdr_tonemap"]=="renodx" && c["hdr_dither"]=="1" &&
+            c["rt_ultra"]=="off" && c["rr_rt_blend"]=="auto" && c["dark_edges"]=="on" && c["heat_haze"]=="on" && c["frame_pacing"]=="default" &&
+            native["U6_PLAN_LARP_RT_ULTRA"]=="off" &&
+            !native.ContainsKey("U6_PLAN_LARP_U6_MVFG_HUDLESS") && !native.ContainsKey("U6_PLAN_LARP_U6_SDR_DITHER") &&
+            !native.ContainsKey("U6_PLAN_LARP_HDR_TONEMAP") &&
+            !native.ContainsKey("U6_PLAN_LARP_RR_RT_BLEND") && !native.ContainsKey("U6_PLAN_LARP_DARK_EDGES") &&
+            !native.ContainsKey("U6_PLAN_LARP_HEAT_HAZE") && !native.ContainsKey("U6_PLAN_LARP_FRAME_PACING"),
+            "1.8.24 defaults preserve original RT filters and emit no spurious overrides in SDR");
+        c["hdr"]="1"; c["hdr_tonemap"]="psychov"; c["hdr_dither"]="0"; c["sdr_dither"]="off";
+        c["mvfg_hudless"]="off"; c["rt_ultra"]="off"; c["rr_rt_blend"]="0.75";
+        c["dark_edges"]="off"; c["heat_haze"]="off"; c["frame_pacing"]="smooth";
+        var opt105=c.PlayPlan().Environment;
+        var six105=c.Plan(six:true).Environment;
+        Check(opt105["U6_PLAN_LARP_HDR_TONEMAP"]=="psychov" && opt105["U6_PLAN_LARP_HDR_DITHER"]=="0" &&
+            opt105["U6_PLAN_LARP_U6_SDR_DITHER"]=="0" && opt105["U6_PLAN_LARP_U6_MVFG_HUDLESS"]=="0" &&
+            opt105["U6_PLAN_LARP_RT_ULTRA"]=="off" && opt105["U6_PLAN_LARP_RR_RT_BLEND"]=="0.75" &&
+            opt105["U6_PLAN_LARP_DARK_EDGES"]=="0" && opt105["U6_PLAN_LARP_HEAT_HAZE"]=="0" &&
+            opt105["U6_PLAN_LARP_FRAME_PACING"]=="smooth" &&
+            six105["LARP_HDR_TONEMAP"]=="psychov" && six105["LARP_HDR_DITHER"]=="0" &&
+            six105["LARP_U6_SDR_DITHER"]=="0" && six105["LARP_U6_MVFG_HUDLESS"]=="0" &&
+            six105["LARP_RT_ULTRA"]=="off" && six105["LARP_RR_RT_BLEND"]=="0.75" &&
+            six105["LARP_DARK_EDGES"]=="0" && six105["LARP_HEAT_HAZE"]=="0" &&
+            six105["LARP_FRAME_PACING"]=="smooth",
+            "1.8.16 quality, HDR, MVFG HUDless, RT Ultra opt-out, PostFX and pacing forward to both Play and SixM");
+        c["ray_tracing"]="off"; c["rt_ultra"]="crisp";
+        Check(!c.PlayPlan().Environment.ContainsKey("U6_PLAN_LARP_RT_ULTRA") &&
+            !c.Plan(six:true).Environment.ContainsKey("LARP_RT_ULTRA"),
+            "RT Ultra suppressed when ray tracing is off");
+        c["ray_tracing"]="on"; c["hdr"]="0"; c["sdr_dither"]="on"; c["mvfg_hudless"]="on";
+        c["rt_ultra"]="crisp"; c["rr_rt_blend"]="auto"; c["dark_edges"]="on"; c["heat_haze"]="on"; c["frame_pacing"]="default";
+        c["ambient_lighting_quality"]="ultra"; c["particle_lighting_quality"]="high";
+        c["volumetrics_raymarch_quality"]="ultra"; c["lens_flares_screen_res_div_exponent"]="0";
+        c["tex_lod_scale_mat_high"]="1"; c["tex_lod_scale_orphan_hd"]="2";
+        c.Save();
+        string extraIni=File.ReadAllText(c.At("data","7952987A","settings.ini"));
+        Check(extraIni.Contains("ambient_lighting_quality = ultra") &&
+            extraIni.Contains("particle_lighting_quality = high") &&
+            extraIni.Contains("volumetrics_raymarch_quality = ultra") &&
+            extraIni.Contains("lens_flares_screen_res_div_exponent = 0") &&
+            extraIni.Contains("tex_lod_scale_mat_high = 1") &&
+            extraIni.Contains("tex_lod_scale_orphan_hd = 2"),
+            "1.8.16 R13 title settings persist under [untested] in settings.ini");
+        c["dlss_preset"]="auto";
+        Check(c.PlayPlan().Environment["U6_PLAN_LARP_DLSS_PRESET"]=="0" &&
+            c.Plan(six:true).Environment["LARP_DLSS_PRESET"]=="0","Auto overrides a bundled DLSS model");
+        VerifyPictureChoices(output);
         CheckGpu.Run(output);
         return 0;
+    }
+
+    static void VerifyPictureChoices(string output) {
+        var cfg=new Configuration(Path.Combine(output,"picture-options"));
+        Directory.CreateDirectory(cfg.At("data","7952987A"));
+        var path=cfg.At("data","7952987A","settings.ini");
+        File.WriteAllText(path,"[picture]\nhdr_tonemap = game\nhdr_dither = 0.00\n[untested]\nrt_local_shadows = ultra\nalpha_transmission = ultra\n");
+        cfg.Load();
+        Check(cfg["rt_local_shadows"]=="medium" && cfg["alpha_transmission"]=="high" &&
+            cfg["hdr_tonemap"]=="game" && cfg["hdr_dither"]=="0","Read actual limits and saved HDR overrides");
+        cfg["hdr_tonemap"]="renodx";cfg["hdr_dither"]="1";cfg.Save();cfg.Load();
+        var ini=new Ini(path);ini.Read();
+        Check(ini.Get("rt_local_shadows")=="medium" && ini.Get("alpha_transmission")=="high" &&
+            ini.Get("hdr_tonemap")=="renodx" && ini.Get("hdr_dither")=="1.00","Correct stale overrides only when saving");
+        var rows=Catalog.All.Where(s=>cfg.Supported(s) && s.File is Source.Picture or Source.Extra)
+            .Select(s=>(Setting:s,Key:Configuration.CanonicalPictureKey(s.Key),Choices:s.Key=="internal_resolution"?s.Values:cfg.Choices(s))).ToArray();
+        // Rotate each setting from its current value through its complete domain.
+        // Check the real INI as well as a fresh launcher reload on every pass.
+        var routes=new List<string>();
+        // Relative scale and an absolute pin deliberately supersede one
+        // another. Rotate the absolute row independently, through all saved
+        // heights including the pre-grid anchors hidden from the chooser.
+        foreach(var batch in rows.GroupBy(r=>r.Key=="internal_resolution"))
+        for(int pass=0;pass<batch.Max(r=>r.Choices.Length);pass++) {
+            var round=new Dictionary<string,string>();
+            foreach(var r in batch.Where(r=>pass<r.Choices.Length)) {
+                string key=r.Setting.Key;
+                int index=(Array.IndexOf(r.Choices,cfg[key])+1)%r.Choices.Length;
+                cfg[key]=round[key]=r.Choices[index];
+            }
+            cfg.Save();ini=new Ini(path);ini.Read();cfg.Load();
+            foreach(var (key,value) in round) {
+                string name=Configuration.CanonicalPictureKey(key);
+                var raw=ini.Get(name);
+                Check(raw==value && cfg[key]==value,$"{key} expected {value}, INI {raw}, reloaded {cfg[key]}");
+                routes.Add(name+"\t"+value+"\t"+Catalog.Keys[key].Label(value));
+            }
+        }
+        Check(routes.Distinct().Count()==rows.Sum(r=>r.Choices.Length),"Distinct picture choices");
+        File.WriteAllLines(Path.Combine(output,"picture-choices.tsv"),routes);
     }
 
     static void CheckCommit(string path) {

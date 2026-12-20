@@ -34,7 +34,7 @@ internal sealed class GpuSession(string root)
         if(!File.Exists(path))return null;
         try {
             using var stream=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete);
-            if(stream.Length>8*1024*1024)throw new InvalidDataException("GPU report > 8 MiB");
+            if(stream.Length>8*1024*1024)throw new InvalidDataException(Loc.Translate("GPU report > 8 MiB"));
             return JsonSerializer.Deserialize<JsonElement>(stream);
         } catch(IOException){return null;}
         catch(JsonException){return null;}
@@ -46,7 +46,7 @@ internal sealed class GpuSession(string root)
     static IEnumerable<JsonElement> Items(JsonElement obj,string key)=>obj.TryGetProperty(key,out var a) && a.ValueKind==JsonValueKind.Array?a.EnumerateArray():[];
     static bool Schema(JsonElement obj)=>Str(obj,"schema")=="u6-dev/1";
     internal static GpuSample Decode(JsonElement raw) {
-        if(!Schema(raw))throw new InvalidDataException("Unknown GPU report version");
+        if(!Schema(raw))throw new InvalidDataException(Loc.Translate("Unknown GPU report version"));
         double? Queue(string name) {
             foreach(var q in Items(raw,"queues"))
                 if(Str(q,"queue")==name && Yes(q,"available"))return Num(q,"ms_per_frame");
@@ -78,12 +78,12 @@ internal sealed class GpuSession(string root)
         Message=T("Waiting for engine confirmation…","Warte auf Bestätigung der Engine…");
     }
     internal void Export(string hash) {
-        if(!ValidHash(hash))throw new ArgumentException("Expected 16 hex digits");
+        if(!ValidHash(hash))throw new ArgumentException(Loc.Translate("Expected 16 hex digits"));
         Send("target "+hash);
         available=false;
     }
     internal void Import(string hash,string file) {
-        if(!Exported(hash))throw new InvalidOperationException("Export original first");
+        if(!Exported(hash))throw new InvalidOperationException(Loc.Translate("Export original first"));
         using var source=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.Read);
         Span<byte> magic=stackalloc byte[4];
         if(source.Length is <32 or >8388608 || source.Read(magic)!=4 || !magic.SequenceEqual("DXBC"u8))
@@ -95,7 +95,7 @@ internal sealed class GpuSession(string root)
         Send("load "+relative);
     }
     internal void Apply(string hash) {
-        if(!HasVariant(hash))throw new InvalidOperationException("No compatible variant");
+        if(!HasVariant(hash))throw new InvalidOperationException(Loc.Translate("No compatible variant"));
         Send("alt");
     }
     internal void Restore()=>Send("orig");

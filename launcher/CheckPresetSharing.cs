@@ -22,9 +22,15 @@ public partial class Shell
         a["ray_tracing"]="high";
         a["depth_of_field"]="off";
         a["vignette"]="off";
+        a["rt_ultra"]="max";
+        a["mvfg_hudless"]="off";
+        a["sun_alpha_shadows"]="4ray";
+        a["volumetrics_raymarch_quality"]="high";
+        a["tex_lod_scale_mat_high"]="0.5";
         a["aniso_16"]="on";
         a["rr_mode"]="balanced";
         a["rr_preset"]="f";
+        a["rr_reflections"]="game"; a["rr_responsivity"]="on"; a["rr_phase"]="on";
         a["texture_bias"]="0.25";
         a["manual_mip_bias"]="0";
         a["object_detail_distance"]="2";
@@ -39,6 +45,12 @@ public partial class Shell
         a["timecycle_quality"]="ultra";
         Warmup.SaveTier(a.LmbRoot,"essential");
         var code=a.CopyPreset();
+        var shared=Configuration.ReadPreset(code);
+        Check(shared.Values["rr_reflections"]=="game" && shared.Values["rr_responsivity"]=="on" &&
+              shared.Values["rr_phase"]=="on","RR guide preferences survive a share code");
+        Check(shared.Values["rt_ultra"]=="max" && shared.Values["mvfg_hudless"]=="off" &&
+              shared.Values["sun_alpha_shadows"]=="4ray" && shared.Values["tex_lod_scale_mat_high"]=="0.5" &&
+              shared.Values["volumetrics_raymarch_quality"]=="high","1.0.5 advanced choices included in P1");
         foreach(var bad in new[]{code[..^5],"Other-"+code,code[..20]+(code[20]=='A'?"B":"A")+code[21..],new string('x',25000)}) {
             try { Configuration.ReadPreset(bad); throw new Exception("Invalid preset accepted"); }
             catch(InvalidDataException) { }

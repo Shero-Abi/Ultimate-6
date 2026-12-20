@@ -1,4 +1,4 @@
-"""Package Ultimate 6 1.0.4: verify all 1.0.4 markers, strip 8 legacy LMB GUI scripts, and write verified 280-entry U6.sha256."""
+"""Package Ultimate 6 1.0.8: verify all 1.0.8 markers, strip 8 legacy LMB GUI scripts, and write verified 309-entry U6.sha256."""
 from pathlib import Path
 import hashlib
 import subprocess
@@ -37,6 +37,20 @@ REQUIRED_MARKERS = (
     b"LARP_GFX_ULDC_PS_S2_CAP",
     b"LARP_W4_CLIFF_ARCH",
     b"shader_replace_space2",
+    b"LARP_RT_GI_ULTRA",
+    b"LARP_RT_ULTRA",
+    b"LARP_U6_SDR_DITHER",
+    b"full-resolution reflection targets are allocated at startup",
+    b"available levels",
+    b"LARP_RR_FULL_RES",
+    b"u6_console_profile",
+    b"internal_resolution",
+    b"LARP_RENDER_SIZE_DIAG",
+    b"LARP_RR_FIDELITY",
+    b"LARP_RR_MIXED",
+    b"DLSSD.ResponsivityMask",
+    b"DLSSD.ScreenSpaceSubsurfaceScatteringGuide",
+    b"ray-traced shadows allocate their pools at startup",
 )
 
 FORBIDDEN_MARKERS = (
@@ -83,11 +97,31 @@ def package(official: Path, binary: Path, replacements: Path, target: Path) -> N
     image = binary.read_bytes()
     missing = [m.decode("ascii") for m in REQUIRED_MARKERS if m not in image]
     if missing:
-        raise ValueError(f"Binary is missing Ultimate 6 1.0.4 markers: {missing}")
+        raise ValueError(f"Binary is missing Ultimate 6 1.0.8 markers: {missing}")
     present = [m.decode("ascii") for m in FORBIDDEN_MARKERS if m in image]
     if present:
         raise ValueError(f"Binary still contains removed dead-code markers: {present}")
 
+    expected = {stem + ".compute.aligned.dxil" for stem in
+                ("2dc364df5d3278b8", "940c2635dc1312f4", "f0c91b4d2578f5bf")}
+    for folder in (replacements, replacements / "heap-2097152"):
+        if {p.name for p in folder.glob("*.aligned.dxil")} != expected:
+            raise ValueError(f"Incomplete 1.0.8 aligned shader set in {folder}")
+    local = ("002e93a6cc2aa355", "0e64f14fae060d04", "96ccb14ef981fd85",
+             "07c93bfb77fecebb", "dbdbf36298727135")
+    for stem in (*local, "4e816e1ef600ddcf", "b1eb5db361c10621", "c07823591d4c66c0"):
+        key = stem + ".compute."
+        for folder in (replacements, replacements / "heap-2097152"):
+            if not (folder / (key + "dxil")).is_file():
+                raise ValueError(f"Missing local shadow program {stem} in {folder}")
+        if stem in local or stem == "4e816e1ef600ddcf":
+            views = (replacements / (key + "views")).read_text("utf8").splitlines()
+            if "0 1 24" not in views:
+                raise ValueError(f"Incomplete local shadow views for {stem}")
+            if stem in local and ("heap" not in views or not (replacements / (key + "interface")).is_file()):
+                raise ValueError(f"Incomplete local shadow interface for {stem}")
+    # Standalone launch.ps1 still consumes the original PS5 Pro.ini.
+    # Both U6 desktop editions and in-game F2 use console_profiles.tsv.
     parent = Path(__file__).with_name("stage.py")
     subprocess.run([sys.executable, "-I", str(parent), str(official), str(binary), str(replacements), str(target)], check=True)
 
@@ -101,19 +135,32 @@ def package(official: Path, binary: Path, replacements: Path, target: Path) -> N
     if removed != len(LEGACY_GUI_SCRIPTS):
         raise ValueError(f"Expected to strip {len(LEGACY_GUI_SCRIPTS)} legacy GUI scripts, stripped {removed}")
 
-    # Rewrite U6.sha256 cleanly covering the exact 280 staged files.
+    # Change only the staged templates. Existing users retain their overrides.
+    presets = target / "bin/presets/launcher"
+    for profile in ("Default", "PS5 Pro", "High End PC"):
+        path = presets / (profile + ".ini")
+        raw = path.read_bytes()
+        model = b"k" if profile != "High End PC" else b"m"
+        if raw.count(b"launcher.dlss_preset = " + model) != 1 or raw.count(b"launcher.rt_ultra = off") != 1:
+            raise ValueError(f"Unexpected preset baseline for {profile}")
+        nl = b"\r\n" if b"\r\n" in raw else b"\n"
+        sun = b"4ray" if profile == "High End PC" else b"off"
+        raw = raw.replace(b"launcher.dlss_preset = " + model, b"launcher.dlss_preset = m")
+        path.write_bytes(raw.replace(b"launcher.rt_ultra = off",
+                         b"launcher.rt_ultra = off" + nl + b"launcher.sun_alpha_shadows = " + sun))
+    # Rewrite U6.sha256 cleanly covering the exact 309 staged files.
     with (target / "U6.sha256").open("w", encoding="ascii", newline="\n") as out:
         for path in sorted(target.rglob("*")):
             if path.is_file() and path.name != "U6.sha256":
                 out.write(f"{digest(path)}  {path.relative_to(target).as_posix()}\n")
 
     staged = verify_manifest(target)
-    if len(staged) != 280 or "bin/u6.exe" not in staged or "bin/larp.exe" in staged:
-        raise ValueError(f"Unexpected Ultimate 6 1.0.4 payload layout ({len(staged)} entries)")
+    if len(staged) != 309 or "bin/u6.exe" not in staged or "bin/larp.exe" in staged:
+        raise ValueError(f"Unexpected Ultimate 6 1.0.8 payload layout ({len(staged)} entries)")
     for rel in LEGACY_GUI_SCRIPTS:
         if rel in staged:
             raise ValueError(f"Legacy GUI script still present in manifest: {rel}")
-    print(f"Verified Ultimate 6 1.0.4 package ({len(staged)}/280 entries), bin/u6.exe={staged['bin/u6.exe']}")
+    print(f"Verified Ultimate 6 1.0.8 package ({len(staged)}/309 entries), bin/u6.exe={staged['bin/u6.exe']}")
 
 
 if __name__ == "__main__":

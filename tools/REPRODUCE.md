@@ -2,7 +2,13 @@
 
 The two Windows x64 setup packages share one source tree. Offline is the default in [Ultimate6.csproj](../launcher/Ultimate6.csproj). Online is built explicitly with `-p:Edition=Online`. The two editions use independent intermediate directories. No publisher key or service account is needed.
 
-## Reproduce the distribution
+## Build the development version
+
+The current source builds launcher 1.8.25-beta.1 and prepares engine 1.0.8. Follow the [engine instructions](../README.md#build-the-engine), then use the `--engine-dir` command below with the freshly packaged engine. Both editions use the same local engine input. Optional [DLSS 5 Beta](DLSS5-Beta.md) modules are separate.
+
+## Reproduce the 1.8.18 distribution
+
+Use the [1.8.18 source on GitHub](https://github.com/Shero-Abi/Ultimate-6/tree/0dabe92f12ab28d0b7db6c6804f6457006216304) or [the matching GTAHub source](https://git.gtahub.st/SheroAbi/Ultimate-6/src/commit/57770ddf9aff22338cfb9d7a88a3bbf16d7873d5) for the following release hashes and archive commands.
 
 Use a fresh source checkout or unpack the source ZIP. Run the commands from its root in PowerShell. Use .NET SDK **10.0.203** with its Windows x64 desktop and apphost packs and CPython **3.14.2** for Windows x64 (zlib **1.3.1.zlib-ng**). ZIP compression can differ with other zlib builds. For runtime checks install the .NET 10 Desktop Runtime.
 
@@ -59,7 +65,7 @@ Those archives are labelled `-Local` and omit the publisher's engine update mark
 
 ## Windows regression tests
 
-The default source tree matches the distribution build. Its original tests have ten known failures on the 32 GB Windows test PC. To repeat the GPU and pipeline checks in a separate directory, use the test fixtures in [windows-tests.patch](../engine/windows-tests.patch). The patch changes four test modules and no runtime code. Both source variants have pinned file hashes.
+The 1.0.4 distribution's original tests had ten known failures on the 32 GB Windows test PC. To repeat the GPU and pipeline checks in a separate directory, use the test fixtures in [windows-tests.patch](../engine/windows-tests.patch). The patch changes four test modules and no runtime code. Both source variants have pinned file hashes.
 
 ```powershell
 python -I engine/prepare.py source063.zip build/checks --windows-tests

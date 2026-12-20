@@ -43,13 +43,16 @@ internal static class Program
                 config.Load();
                 return config.LaunchHere();
             }
-            if(args is ["--check-lmb"]){
+            if(args is ["--check-lmb"] or ["--check-dlss-beta"]){
                 var config=GameLibrary.Current(AppContext.BaseDirectory);
+                config.CoreCheck=args[0]=="--check-lmb";
                 config.Load();
+                if(!config.CoreCheck && config.RequireBeta()==null)return 2;
                 return config.CheckLmb();
             }
             if(args is ["--check"]){
                 var config=GameLibrary.Current(AppContext.BaseDirectory);
+                config.CoreCheck=true;
                 var shell=new Shell(config);
                 if(!shell.ReadyForLaunch())return 2;
                 config.PlayPlan();
@@ -73,6 +76,8 @@ internal static class Program
             if(args is ["--verify-library",var libraryEngine,var libraryOutput])return Shell.VerifyLibrary(Path.GetFullPath(libraryEngine),Path.GetFullPath(libraryOutput));
             if(args is ["--verify-lmb-quick",var runtime,var quickRoot])return Shell.VerifyLmbQuick(Path.GetFullPath(runtime),Path.GetFullPath(quickRoot));
             if(args is ["--verify",var folder])return Shell.Verify(Path.GetFullPath(folder));
+            if(args is ["--verify-dlss-beta",var engineFolder,var packages,var betaTests])
+                return Shell.VerifyDlss(Path.GetFullPath(engineFolder),Path.GetFullPath(packages),Path.GetFullPath(betaTests));
             if(args is ["--verify-catalog-live",var catalogOutput])return Shell.VerifyCatalogsLive(Path.GetFullPath(catalogOutput));
             if(args is ["--verify-warmup-live",var warmRoot,var warmOutput])return Shell.VerifyWarmupLive(Path.GetFullPath(warmRoot),Path.GetFullPath(warmOutput));
             if(args is ["--verify-warmup-stop",var stopRoot,var stopOutput])return Shell.VerifyWarmupStop(Path.GetFullPath(stopRoot),Path.GetFullPath(stopOutput));
@@ -135,7 +140,7 @@ internal static class Program
             }
             finally { listener.Unregister(null); }
         } catch(Exception ex) {
-            if(args is ["--check"] or ["--check-lmb"])return 1;
+            if(args is ["--check"] or ["--check-lmb"] or ["--check-dlss-beta"])return 1;
 #if DEBUG
             if(args.Length>0){File.WriteAllText("verification-error.txt",ex.ToString()); return 1;}
 #endif
@@ -154,7 +159,14 @@ public partial class Shell
     void ResetPage(object s,RoutedEventArgs e) {
         if(matches.Length==0)return;
         if(NativeQuick && matches.Any(s=>s.Key=="upscaler"))cfg.Reset([Catalog.Keys["scaling_mode"]]);
-        cfg.Reset(matches);
+        cfg.Reset(matches.Where(setting=>setting.Page!=DlssBeta.Page || setting.Key!="frame_generation"));
+        // A deliberate page reset also clears its hidden method. Simply switching FG off
+        // keeps the preference for next time. The beta tab shares only the multiplier.
+        if(!Finding && matches.FirstOrDefault(s=>s.Key is "frame_generation" or "@ini.frame_generation" or "@graphics.frame_generation") is {} motion){
+            string key=motion.Page==DlssBeta.Page?"dlss5_fg":motion.Key.Replace("frame_generation","frame_generator");
+            if((advanced || U6Lmb || motion.Key.StartsWith('@')) && !matches.Any(s=>s.Key==key))
+                cfg.Reset(cfg.VisibleSettings.Where(s=>s.Key==key));
+        }
         if(!advanced && !cfg.External)cfg.Reset([Catalog.Keys["upscaler_mode"]]);
         RedrawHere();
         Tell(T("Defaults selected. Save with “Apply” or discard with the arrow.","Vorgaben ausgewählt. Mit „Übernehmen“ speichern oder mit dem Pfeil verwerfen."));
@@ -163,7 +175,7 @@ public partial class Shell
         Notice.Visibility=Visibility.Collapsed;SyncHint();
     }
     void Tell(string text,bool reload=false) {
-        Notice.Visibility=Visibility.Visible;Hint.Visibility=Visibility.Hidden;Message.Text=text;
+        Notice.Visibility=Visibility.Visible;SyncHint();Message.Text=text;
         ReloadButton.Visibility=reload?Visibility.Visible:Visibility.Collapsed;
     }
     void Error(Exception ex)=>Tell(ex.Message,true);
@@ -210,6 +222,7 @@ public partial class Shell
 #endif
     void ClosingApp(object? s,CancelEventArgs e) {
         if(ModsBusy()){e.Cancel=true;return;}
+        if(preparingBeta){e.Cancel=true;closeAfterBeta=true;return;}
         if(running){e.Cancel=true;WindowState=WindowState.Minimized;return;}
         if(activeDownload!=null){
             // Finish cleaning up our temporary files before shutting down the dispatcher.
@@ -252,7 +265,9 @@ public partial class Shell
                 using(p) {
                     try {
                         if(p.HasExited || warmup?.Owns(p)==true)continue;
-                        if(Configuration.LmbBinDirs(cfg.Root).Append(cfg.At("bin")).Contains(Path.GetDirectoryName(p.MainModule?.FileName),StringComparer.OrdinalIgnoreCase))
+                        if(Configuration.LmbBinDirs(cfg.Root).Append(cfg.At("bin"))
+                            .Append(Path.Combine(DlssSession.PathFor(cfg.BetaFolder),"bin"))
+                            .Contains(Path.GetDirectoryName(p.MainModule?.FileName),StringComparer.OrdinalIgnoreCase))
                             throw new IOException(T("Ultimate 6 is already running. Please quit the game first.","Ultimate 6 läuft bereits. Bitte zuerst das Spiel beenden."));
                     } catch(Exception e) when(e is Win32Exception or InvalidOperationException) { }
                 }
@@ -286,11 +301,18 @@ public partial class Shell
         } catch(Exception ex) { Refresh();Error(ex); }
     }
 
-    bool closingApp;
+    bool closingApp,preparingBeta,closeAfterBeta;
+    void SetBetaBusy(bool busy){
+        if(busy==preparingBeta)return;
+        preparingBeta=busy;
+        MainPanel.IsEnabled=Modes.IsEnabled=Tools.IsEnabled=!busy;
+        UndoButton.IsEnabled=!busy && cfg.Count>0;
+        if(busy)Picker.IsOpen=Flyout.IsOpen=false;
+    }
     void PlayNow(object s,RoutedEventArgs e)=>StartGame(null);
     async void StartGame(string? session)=>await StartGameAsync(session);
     internal async Task StartGameAsync(string? session){
-        if(!loaded || running || prelaunchWarmup || !Play.IsEnabled || ModsBusy())return;
+        if(!loaded || running || prelaunchWarmup || checkingPackages || !Play.IsEnabled || ModsBusy())return;
         WarmupMenu.IsOpen=false;
 #if !OFFLINE
         if(NeedsInstall){ await InstallEngine(cfg.Runtime!); return; }
@@ -301,6 +323,7 @@ public partial class Shell
             bool prebuild=cfg.IsLmb && !cfg.External && session==null;
             if(prebuild){
                 if(cfg.Problem() is string issue)throw new IOException(issue);
+                cfg.RequireBeta();
                 CheckGame();
                 cfg.Save(true);
                 RedrawHere();
@@ -335,7 +358,14 @@ public partial class Shell
                 await StopWarmupAsync();
                 CheckGame();
             }
+            if(cfg.CurrentBeta is {Staged:true}){
+                SetBetaBusy(true);
+                prelaunchWarmup=true;
+                Refresh();
+                PlayText.Text=T("Checking beta files …","Prüfe Beta-Dateien …");
+            }
             Action onStarted=()=>{
+                SetBetaBusy(false);
                 prelaunchWarmup=false;
                 started=true;
                 GameActivity(true);
@@ -345,16 +375,18 @@ public partial class Shell
 #if DEBUG && !OFFLINE
                 LaunchTestRun!=null?await LaunchTestRun(onStarted,session):
 #endif
-                await cfg.Launch(onStarted,session);
+                await cfg.Launch(onStarted,session,()=>closeAfterBeta || closingApp || Dispatcher.HasShutdownStarted);
             GameActivity(false);
             if(exit!=0)Tell(T("Game ended · code ","Spiel beendet · Code ")+$"0x{exit:X8}. "+T("Logs under System.","Protokolle unter System."));
         }catch(Exception ex){Error(ex);}
         finally{
             bool wasPrelaunch=prelaunchWarmup;
+            SetBetaBusy(false);
             prelaunchWarmup=false;
             if(started && running)GameActivity(false);
             else if(wasPrelaunch && loaded){ Refresh(); UpdateLabels(); }
             if(started && WindowState==WindowState.Minimized)WindowState=restoreState;
+            if(closeAfterBeta){closeAfterBeta=false;Close();}
         }
     }
     void HideOnline() {
@@ -452,6 +484,7 @@ public partial class Shell
     }
 #endif
     void KeyPress(object s,KeyEventArgs e) {
+        if(preparingBeta)return;
 #if !OFFLINE
         // The bug report card keeps its keys: Escape closes it, everything else goes to its fields.
         if(ReportLayer.Visibility==Visibility.Visible){
@@ -505,6 +538,8 @@ public partial class Shell
         else if(ctrl && e.Key==Key.Tab) {
             CyclePage(1);
         }
+        else if(ctrl && InfoPanel.IsVisible && e.Key==Key.PageUp)InfoScroll.PageUp();
+        else if(ctrl && InfoPanel.IsVisible && e.Key==Key.PageDown)InfoScroll.PageDown();
         else if(e.Key==Key.PageUp)MoveRow(-Math.Max(1,(int)(Scroller.Height/rowHeight)));
         else if(e.Key==Key.PageDown)MoveRow(Math.Max(1,(int)(Scroller.Height/rowHeight)));
         else if(Search.IsKeyboardFocused && e.Key is Key.Down or Key.Enter && rows.Count>0)FocusRow(0);
@@ -516,8 +551,12 @@ public partial class Shell
             FocusCurrentEngine();
         else if(e.Key==Key.Down && EngineStrip.IsKeyboardFocusWithin && rows.Count>0)FocusRow(selected);
 #endif
-        else if(e.Key is Key.Up or Key.Down)MoveRow(e.Key==Key.Up?-1:1);
+        else if(e.Key is Key.Up or Key.Down){
+            int direction=e.Key==Key.Up?-1:1;
+            if(!MoveBetaAction(direction))MoveRow(direction);
+        }
         else if(e.Key is Key.Left or Key.Right) {
+            if(page==DlssBeta.Page && Rows.Children.OfType<Button>().Any(b=>b.IsKeyboardFocused))return;
             int dir=e.Key==Key.Left?-1:1;
 #if !OFFLINE
             if(EngineStrip.IsKeyboardFocusWithin)FocusNextEngine(dir);

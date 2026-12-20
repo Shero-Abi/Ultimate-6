@@ -16,6 +16,18 @@ internal partial class OnlineWindow
     string ProfileFile=>Path.Combine(folder,"launcher-profile.json");
     bool profileUnreadable;
 
+    void ProfileTexts() {
+        FriendsTitle.Text=T("Friends","Freunde");
+        PeopleTitle.Text=T("My friends","Meine Freunde");
+        PlayerCaption.Text=T("Default player name","Standard-Spielername");
+        SavePlayer.Content=T("Save profile","Profil speichern");
+        AutomationProperties.SetName(PlayerName,PlayerCaption.Text);
+        AutomationProperties.SetName(ContactQuery,T("Find a friend","Freund suchen"));
+        TipsTitle.Text=T("In game","Im Spiel");
+        TipsText.Text=T("F3  ·  Players and ping on U6 hosts\nF9  ·  Session controls",
+            "F3  ·  Spieler und Ping auf U6-Hosts\nF9  ·  Sitzung verwalten");
+    }
+
     void SetupProfile()
     {
         try {
@@ -31,17 +43,9 @@ internal partial class OnlineWindow
             PlayerStatus.Text=ContactStatus.Text=T("Unable to read the profile. File preserved.","Profil nicht lesbar. Datei bleibt erhalten.");
         }
         PlayerName.Text=SixName.Text=profile.Name;
-        FriendsTitle.Text=T("Friends","Freunde");
-        PeopleTitle.Text=T("My friends","Meine Freunde");
-        PlayerCaption.Text=T("Default player name","Standard-Spielername");
-        SavePlayer.Content=T("Save profile","Profil speichern");
-        AutomationProperties.SetName(PlayerName,PlayerCaption.Text);
-        AutomationProperties.SetName(ContactQuery,T("Find a friend","Freund suchen"));
+        ProfileTexts();
         ContactQuery.TextChanged+=(_,_)=>DrawContacts();
         PlayerName.TextChanged+=(_,_)=>{if(!profileUnreadable)PlayerStatus.Text="";};
-        TipsTitle.Text=T("In game","Im Spiel");
-        TipsText.Text=T("F3  ·  Players and ping on U6 hosts\nF9  ·  Session controls",
-            "F3  ·  Spieler und Ping auf U6-Hosts\nF9  ·  Sitzung verwalten");
         DrawContacts();
     }
 

@@ -29,14 +29,19 @@ PATCHES = (
     "u6-104-draw.patch",
     "u6-104-host.patch",
     "u6-104-shader.patch",
+    "u6-105.patch",
+    "q3-stock.patch",
+    "u6-106.patch",
+    "u6-107.patch",
+    "u6-108.patch",
 )
 
 
 WINDOWS_TEST_HASHES = {
-    "crates/larp-gpu/src/pipeline.rs": "8f6677b639f2a0c04b0d4027a08fd1b5001e4067503a1a788a404718ce3a80f4",
+    "crates/larp-gpu/src/pipeline.rs": "7c458fc14e7b8a6b31e74dd9b0f6e5611f71171b224056e614e1f2c85591d08e",
     "crates/larp-gpu/src/pipeline/make.rs": "3886ecdfceb47b5bac06bdc9f6781fc984ad4bfc0057028a62991a9af2d2d269",
-    "crates/larp-gpu/src/texture.rs": "ad30e25d428616a3a22149fae10a1bfaf1e759f44a7920d78226eaf87710941a",
-    "crates/larp-pipeline/src/packfile.rs": "e5495e873e088cf90bb6075a758acb57560319d58d5eb05b42352af35e053df5",
+    "crates/larp-gpu/src/texture.rs": "11ed34361ccd38037c44f03a310212414924588f990c2bf39a5618c015f01a20",
+    "crates/larp-pipeline/src/packfile.rs": "868e3a9893140f9771f122e9a53054f083385c06022757e09620a05331fafbbb",
 }
 
 

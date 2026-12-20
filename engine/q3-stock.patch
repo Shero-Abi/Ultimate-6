@@ -1,0 +1,345 @@
+diff --git a/crates/larp-hle/src/rtultra.rs b/crates/larp-hle/src/rtultra.rs
+index ee245c7..341aa61 100644
+--- a/crates/larp-hle/src/rtultra.rs
++++ b/crates/larp-hle/src/rtultra.rs
+@@ -13,6 +13,8 @@
+ //!   guarded Q3 row, independently of experimental Q2+.
+ //! - **Live denoiser preset (`LARP_RT_ULTRA=auto|crisp|max|raw|rr|off`):** off when unset (always-on
+ //!   Q3/SR_DESTROY crash guards remain active); `auto`/`crisp`/`max`/`raw`/`rr` opt into tuning.
++//!   With the preset off, a prepared Q3 row keeps the verified retail values (probes 8/1/4.0,
++//!   reflection passes 16/16/16, probe clamp 32) unless `LARP_RT_Q3_PROBES` names the probes.
+ 
+ use std::sync::OnceLock;
+ use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicUsize, Ordering, Ordering::Relaxed};
+@@ -165,17 +167,77 @@ fn mode() -> u32 {
+     *MODE.get_or_init(|| parse_mode(std::env::var("LARP_RT_ULTRA").ok().as_deref()))
+ }
+ 
+-fn q3_probes() -> (i32, i32, f32) {
+-    static P: OnceLock<(i32, i32, f32)> = OnceLock::new();
+-    *P.get_or_init(|| match std::env::var("LARP_RT_Q3_PROBES").as_deref().map(str::trim) {
+-        Ok("16") => (16, 2, 2.0),
+-        Ok("8") => (8, 1, 4.0),
+-        Ok("" | "32") | Err(_) => (32, 4, 2.0),
+-        Ok(other) => {
+-            tracing::warn!("LARP_RT_Q3_PROBES={other}: expected 32, 16, or 8; defaulting to 32");
+-            (32, 4, 2.0)
++/// One Ultra (Q3) reflection row: screen probe spacing, multiplier and scale, the three
++/// reflection pass limits, and the shared probe spacing clamp.
++#[derive(Clone, Copy, Debug, PartialEq)]
++struct Q3Row {
++    spacing: i32,
++    mult: i32,
++    scale: f32,
++    caps: [i32; 3],
++    clamp: i32,
++}
++
++/// The verified retail Ultra row, exactly the values `q3_mismatches` accepts.
++const Q3_STOCK: Q3Row = Q3Row { spacing: 8, mult: 1, scale: 4.0, caps: [16; 3], clamp: 32 };
++/// Probe default of the live presets when `LARP_RT_Q3_PROBES` is unset.
++const PRESET_PROBES: (i32, i32, f32) = (32, 4, 2.0);
++
++/// Parses `LARP_RT_Q3_PROBES`: `Some` only for an explicit `32`, `16`, or `8`.
++fn parse_q3_probes(value: Option<&str>) -> Option<(i32, i32, f32)> {
++    match value.map(str::trim) {
++        Some("32") => Some((32, 4, 2.0)),
++        Some("16") => Some((16, 2, 2.0)),
++        Some("8") => Some((8, 1, 4.0)),
++        None | Some("") => None,
++        Some(other) => {
++            tracing::warn!(
++                "LARP_RT_Q3_PROBES={other}: expected 32, 16, or 8; ignoring (retail row with \
++                 LARP_RT_ULTRA off, 32 probes with a preset)"
++            );
++            None
+         }
+-    })
++    }
++}
++
++fn q3_probes() -> Option<(i32, i32, f32)> {
++    static P: OnceLock<Option<(i32, i32, f32)>> = OnceLock::new();
++    *P.get_or_init(|| parse_q3_probes(std::env::var("LARP_RT_Q3_PROBES").ok().as_deref()))
++}
++
++/// Q3 row for the live preset `mode` and an explicit probe choice.
++///
++/// Off (`0`) keeps the verified retail row and never lowers the probe clamp below retail;
++/// only explicit probes replace the probe triplet. Presets keep their tuned row: 32 probes
++/// unless set, pass limits from the denoiser, clamp following the probe spacing.
++fn q3_row_for(mode: u32, probes: Option<(i32, i32, f32)>) -> Q3Row {
++    if mode == 0 {
++        return match probes {
++            None => Q3_STOCK,
++            Some((spacing, mult, scale)) => Q3Row {
++                spacing,
++                mult,
++                scale,
++                clamp: Q3_STOCK.clamp.max(spacing),
++                ..Q3_STOCK
++            },
++        };
++    }
++    let (spacing, mult, scale) = probes.unwrap_or(PRESET_PROBES);
++    let caps = if tune_for_mode(mode).1.denoise { [2, 2, 2] } else { [1, 1, 0] };
++    Q3Row { spacing, mult, scale, caps, clamp: spacing.max(8) }
++}
++
++fn q3_row() -> Q3Row {
++    q3_row_for(mode(), q3_probes())
++}
++
++fn q3_source(mode: u32, probes: Option<(i32, i32, f32)>) -> &'static str {
++    match (mode, probes) {
++        (_, Some(_)) => "LARP_RT_Q3_PROBES",
++        (0, None) => "retail Ultra row (LARP_RT_ULTRA off)",
++        _ => "live preset",
++    }
+ }
+ 
+ /// Resolves `LARP_RT_EXPERIMENTAL` (`off` | `default` | `on`; strictly opt-in).
+@@ -230,6 +292,7 @@ static TUNING: AtomicBool = AtomicBool::new(false);
+ static WROTE: AtomicU32 = AtomicU32::new(0);
+ static LIVE_FIXES: AtomicU32 = AtomicU32::new(0);
+ static DOUBLE_FREES: AtomicU32 = AtomicU32::new(0);
++static RESET_LOGS: AtomicU32 = AtomicU32::new(0);
+ 
+ /// Expected `SR_UPSCALE` value for active GI tier: `0` (direct full-res) only
+ /// on GI Ultra (`tier == 3`), `1` (2x upscaler) on all lower tiers (PS5-Pro/High).
+@@ -292,19 +355,32 @@ unsafe fn stock_mismatches(base: usize) -> Vec<&'static str> {
+     bad
+ }
+ 
++/// # Safety
++/// As [`read`], for the Q3 row and the probe clamp.
++unsafe fn read_q3_row(base: usize) -> Q3Row {
++    let i = |rva| unsafe { read::<i32>(base, rva) };
++    Q3Row {
++        spacing: i(Q3_PROBE_SPACING),
++        mult: i(Q3_PROBE_MULT),
++        scale: unsafe { read::<f32>(base, Q3_PROBE_SCALE) },
++        caps: Q3_CAPS.map(i),
++        clamp: i(PROBE_CLAMP),
++    }
++}
++
+ unsafe fn q3_mismatches(base: usize) -> Vec<&'static str> {
+     let mut bad = Vec::new();
+-    let i = |rva| unsafe { read::<i32>(base, rva) };
+-    if i(Q3_PROBE_SPACING) != 8
+-        || i(Q3_PROBE_MULT) != 1
+-        || (unsafe { read::<f32>(base, Q3_PROBE_SCALE) } - 4.0).abs() > 1e-4
++    let row = unsafe { read_q3_row(base) };
++    if row.spacing != Q3_STOCK.spacing
++        || row.mult != Q3_STOCK.mult
++        || (row.scale - Q3_STOCK.scale).abs() > 1e-4
+     {
+         bad.push("Q3 screen probes");
+     }
+-    if Q3_CAPS.iter().any(|&c| i(c) != 16) {
++    if row.caps != Q3_STOCK.caps {
+         bad.push("Q3 reflection passes");
+     }
+-    if i(PROBE_CLAMP) != 32 {
++    if row.clamp != Q3_STOCK.clamp {
+         bad.push("probe spacing clamp");
+     }
+     bad
+@@ -354,22 +430,25 @@ unsafe fn sync_upscale(base: usize) {
+     }
+ }
+ 
+-unsafe fn write_q3_row(base: usize, reset_clamp: bool) {
+-    let (spacing, mult, scale) = q3_probes();
+-    let (cap, passes) = if tune_now().1.denoise { (2, 2) } else { (1, 0) };
++/// Writes only the fields of `row` that differ (the retail row on retail memory writes nothing).
++unsafe fn write_q3_row_values(base: usize, row: Q3Row, reset_clamp: bool) {
+     unsafe {
+-        write(base, Q3_PROBE_SPACING, spacing);
+-        write(base, Q3_PROBE_MULT, mult);
+-        write(base, Q3_PROBE_SCALE, scale);
+-        write(base, Q3_CAPS[0], cap);
+-        write(base, Q3_CAPS[1], cap);
+-        write(base, Q3_CAPS[2], passes);
++        write(base, Q3_PROBE_SPACING, row.spacing);
++        write(base, Q3_PROBE_MULT, row.mult);
++        write(base, Q3_PROBE_SCALE, row.scale);
++        for (&rva, cap) in Q3_CAPS.iter().zip(row.caps) {
++            write(base, rva, cap);
++        }
+         if reset_clamp {
+-            write(base, PROBE_CLAMP, spacing.max(8));
++            write(base, PROBE_CLAMP, row.clamp);
+         }
+     }
+ }
+ 
++unsafe fn write_q3_row(base: usize, reset_clamp: bool) {
++    unsafe { write_q3_row_values(base, q3_row(), reset_clamp) }
++}
++
+ extern "system" fn on_sr_reset_detour(a: usize, b: usize, c: usize, d: usize) -> u64 {
+     let base = BASE.load(Ordering::Acquire);
+     if base != 0 {
+@@ -392,6 +471,21 @@ extern "system" fn on_sr_reset_detour(a: usize, b: usize, c: usize, d: usize) ->
+         unsafe {
+             guard_q3(base);
+             sync_upscale(base);
++            if Q3_READY.load(Relaxed) && RESET_LOGS.fetch_add(1, Relaxed) < 4 {
++                let row = read_q3_row(base);
++                let gi_tier = read::<i32>(base, GI_TIER);
++                let as_prepared = row == q3_row();
++                tracing::info!(
++                    gi_tier,
++                    probe_spacing = row.spacing,
++                    probe_mult = row.mult,
++                    probe_scale = row.scale,
++                    reflection_passes = ?row.caps,
++                    probe_clamp = row.clamp,
++                    as_prepared,
++                    "RT Ultra: effective Q3 row after GI reset"
++                );
++            }
+         }
+     }
+     result
+@@ -507,11 +601,17 @@ pub fn install(base: usize) {
+             unsafe { write_q3_row(base, true) };
+             Q3_READY.store(true, Relaxed);
+         }
++        let row = q3_row();
+         tracing::info!(
+             guarded,
+             requested = full,
+             full_res_q3 = q3_ready(),
+-            q3_probes = q3_probes().0,
++            source = q3_source(m, q3_probes()),
++            probe_spacing = row.spacing,
++            probe_mult = row.mult,
++            probe_scale = row.scale,
++            reflection_passes = ?row.caps,
++            probe_clamp = row.clamp,
+             "RT Ultra: full-resolution reflection setup for the next GI reset"
+         );
+     }
+@@ -651,10 +751,9 @@ mod tests {
+         assert!(experimental_for(Some(" ON "), Some((NVIDIA_VENDOR_ID, 16 * gb))));
+     }
+ 
+-    #[test]
+-    fn verified_ultra_row_sets_the_probe_limits_and_reflection_passes_together() {
+-        // Exercise the real validation and reset on a private, aligned table.
+-        // Include High so a write to its SSR or probe fields would be visible.
++    /// A private, aligned copy of the retail table from High (Q2) through the probe clamp,
++    /// holding the verified Ultra row. High stays zero so any write to it is visible.
++    fn retail_table() -> Vec<u32> {
+         let mut table = vec![0u32; (PROBE_CLAMP - Q2) / 4 + 1];
+         let word = |offset: usize| (offset - Q2) / 4;
+         table[word(Q3_PROBE_SPACING)] = 8;
+@@ -664,21 +763,95 @@ mod tests {
+         for cap in Q3_CAPS {
+             table[word(cap)] = 16;
+         }
+-        let base = (table.as_mut_ptr() as usize).checked_sub(Q2).unwrap();
++        table
++    }
++
++    fn table_base(table: &mut [u32]) -> usize {
++        (table.as_mut_ptr() as usize).checked_sub(Q2).unwrap()
++    }
++
++    #[test]
++    fn the_retail_row_constant_matches_the_validated_layout() {
++        let mut table = retail_table();
++        let base = table_base(&mut table);
+         // SAFETY: all touched addresses are aligned, inside the table from
+         // Q2 through PROBE_CLAMP, with exclusive access on this thread.
+         unsafe {
+             assert!(q3_mismatches(base).is_empty());
+-            write_q3_row(base, true);
++            assert_eq!(read_q3_row(base), Q3_STOCK);
++        }
++        assert_eq!(Q3_STOCK, Q3Row { spacing: 8, mult: 1, scale: 4.0, caps: [16; 3], clamp: 32 });
++    }
++
++    #[test]
++    fn probe_override_is_explicit_only() {
++        for unset in [None, Some(""), Some("  "), Some("typo"), Some("64")] {
++            assert_eq!(parse_q3_probes(unset), None, "{unset:?}");
++        }
++        assert_eq!(parse_q3_probes(Some("32")), Some((32, 4, 2.0)));
++        assert_eq!(parse_q3_probes(Some(" 16 ")), Some((16, 2, 2.0)));
++        assert_eq!(parse_q3_probes(Some("8")), Some((8, 1, 4.0)));
++    }
++
++    #[test]
++    fn preset_off_keeps_the_retail_ultra_row_unless_probes_are_explicit() {
++        assert_eq!(q3_row_for(0, None), Q3_STOCK);
++        assert_eq!(q3_source(0, None), "retail Ultra row (LARP_RT_ULTRA off)");
++        // Explicit probes replace only the probe triplet; passes and clamp stay retail.
++        for probes in [(32, 4, 2.0), (16, 2, 2.0), (8, 1, 4.0)] {
++            let row = q3_row_for(0, Some(probes));
++            assert_eq!((row.spacing, row.mult, row.scale), probes);
++            assert_eq!(row.caps, [16; 3]);
++            assert_eq!(row.clamp, 32, "no clamp below retail with the preset off");
++            assert_eq!(q3_source(0, Some(probes)), "LARP_RT_Q3_PROBES");
++        }
++        assert_eq!(q3_row_for(0, Some((8, 1, 4.0))), Q3_STOCK);
++    }
++
++    #[test]
++    fn presets_keep_their_previous_rows() {
++        for m in [1, 2, 4] {
++            let row = q3_row_for(m, None);
++            assert_eq!(row, Q3Row { spacing: 32, mult: 4, scale: 2.0, caps: [2; 3], clamp: 32 });
++            assert_eq!(q3_source(m, None), "live preset");
++        }
++        assert_eq!(q3_row_for(3, None).caps, [1, 1, 0]);
++        let crisp8 = q3_row_for(1, Some((8, 1, 4.0)));
++        assert_eq!(crisp8, Q3Row { spacing: 8, mult: 1, scale: 4.0, caps: [2; 3], clamp: 8 });
++        assert_eq!(q3_row_for(3, Some((16, 2, 2.0))).clamp, 16);
++    }
++
++    #[test]
++    fn preset_off_reset_writes_nothing_on_the_retail_row() {
++        let mut table = retail_table();
++        let before = table.clone();
++        let base = table_base(&mut table);
++        // SAFETY: as in `the_retail_row_constant_matches_the_validated_layout`.
++        unsafe { write_q3_row_values(base, q3_row_for(0, None), true) };
++        assert_eq!(table, before);
++    }
++
++    #[test]
++    fn preset_rows_write_the_probe_limits_and_reflection_passes_together() {
++        for (m, probes) in [(1, None), (3, None), (0, Some((16, 2, 2.0))), (2, Some((8, 1, 4.0)))] {
++            let want = q3_row_for(m, probes);
++            let mut table = retail_table();
++            let base = table_base(&mut table);
++            // SAFETY: as in `the_retail_row_constant_matches_the_validated_layout`.
++            unsafe {
++                write_q3_row_values(base, want, true);
++                assert_eq!(read_q3_row(base), want);
++            }
++            assert!(table[..(Q3 - Q2) / 4].iter().all(|&v| v == 0), "High row untouched");
++        }
++        // Without a clamp reset the retail clamp stays.
++        let mut table = retail_table();
++        let base = table_base(&mut table);
++        // SAFETY: as above.
++        unsafe {
++            write_q3_row_values(base, q3_row_for(1, Some((8, 1, 4.0))), false);
++            assert_eq!(read_q3_row(base).clamp, 32);
+         }
+-        let (spacing, mult, scale) = q3_probes();
+-        assert_eq!(table[word(Q3_PROBE_SPACING)], spacing as u32);
+-        assert_eq!(table[word(Q3_PROBE_MULT)], mult as u32);
+-        assert_eq!(table[word(Q3_PROBE_SCALE)], scale.to_bits());
+-        assert_eq!(table[word(PROBE_CLAMP)], spacing.max(8) as u32);
+-        let expected = if tune_now().1.denoise { [2, 2, 2] } else { [1, 1, 0] };
+-        assert_eq!(Q3_CAPS.map(|cap| table[word(cap)]), expected);
+-        assert!(table[..word(Q3)].iter().all(|&v| v == 0));
+     }
+ 
+     #[test]

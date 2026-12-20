@@ -69,7 +69,7 @@ internal sealed partial class LauncherInstall
         if(!hash.Success || !hash.Value.Equals(LauncherRelease.Hash(exe),StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException();
         var updated=original.Remove(hash.Index,hash.Length).Insert(hash.Index,release.Sha256.ToLowerInvariant());
-        updated=Regex.Replace(updated,@"\A([^\r\n]*\bLauncher[ \t]+)\d+\.\d+\.\d+\b",
+        updated=Regex.Replace(updated,@"\A([^\r\n]*\bLauncher[ \t]+)\d+\.\d+\.\d+(?:-beta\.\d+)?\b",
             "${1}"+release.Version);
         File.WriteAllText(nextBuild,updated,new UTF8Encoding(true));
         release.Validate(feed.Pending);

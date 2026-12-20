@@ -65,16 +65,27 @@ def inputs(args):
             raise ValueError(f"Invalid manifest path {name}")
         names.add(name.lower())
         checked(files[name], checksum, name)
-    if len(files) != 280 or len(names) != len(files) or not SCRIPTS.issubset(files) or "bin/u6.exe" not in files:
-        raise ValueError("Expected the clean 280-file engine from engine/package.py")
+    # Published 1.0.4 inputs stay pinned above. A local 1.0.5 build also has
+    # three aligned compute shaders in each of the two heap layouts.
+    current = not marker and digest(manifest) == "d60b030aea4c8d7b61901366e32288d3701bad913b7ef82a696f08c3a9fc3322"
+    expected = 280 if marker else 309 if current else 286
+    if len(files) != expected or len(names) != len(files) or not SCRIPTS.issubset(files) or "bin/u6.exe" not in files:
+        raise ValueError(f"Expected the clean {expected}-file engine from engine/package.py")
+    if not marker:
+        aligned = {f"bin/shader-replace/{folder}{stem}.compute.aligned.dxil"
+                   for folder in ("", "heap-2097152/")
+                   for stem in ("2dc364df5d3278b8", "940c2635dc1312f4", "f0c91b4d2578f5bf")}
+        if {name for name in files if name.endswith(".aligned.dxil")} != aligned:
+            raise ValueError("Missing or unexpected local 1.0.5 aligned shaders")
     return files, manifest, marker
 
 
 def offline(files):
     # Only keep the PowerShell entry point and the three scripts it sources.
     result = {k: v for k, v in files.items() if not k.lower().endswith(".ps1") or k in SCRIPTS}
-    script = checked(result["bin/launch.ps1"],
-                     "642d1669aecebccbec2ef7aaa3a66170fc91e44af18e98dc71fe964131c2747b", "launch.ps1")
+    expected_script = ("9372da973bbd649557624fe130f297d83bcaf575e26cd97eb1829d26ac09d2e0" if len(files) == 309
+                       else "642d1669aecebccbec2ef7aaa3a66170fc91e44af18e98dc71fe964131c2747b")
+    script = checked(result["bin/launch.ps1"], expected_script, "launch.ps1")
     local = b"""# Offline edition. Only use Intel libraries already available locally.
 $xess = $false
 if ($opt['xess_fg'] -ne 'off') {
@@ -175,7 +186,8 @@ def main():
         if edition == "Offline" and marker:
             archive(work / edition / f"Ultimate6-Engine-Offline-{ENGINE}.zip", {**files, "U6.sha256": manifest})
         label = "Release" if marker else "Local"
-        info = (f"Ultimate 6 | {ENGINE} (Launcher {VERSION})\r\nLauncher    Ultimate6.exe\r\n"
+        version = ENGINE if marker else "1.0.8" if len(files) == 309 else "1.0.5"
+        info = (f"Ultimate 6 | {version} (Launcher {VERSION})\r\nLauncher    Ultimate6.exe\r\n"
                 f"SHA-256     {digest(exe)}\r\nEdition     {edition} · {label}\r\n")
         payload = {"Ultimate6-Setup.exe": exe, "BUILD.txt": info.encode("utf-8-sig")}
         prefix = "engines/Ultimate 6/"

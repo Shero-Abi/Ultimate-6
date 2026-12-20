@@ -39,6 +39,9 @@ internal partial class PresetWindow : Window
         readClipboard=clipboard;
         apply=inject;
         InitializeComponent();
+        PresetHeading.Text=Translate("Presets");
+        Title="Ultimate 6 · "+PresetHeading.Text;
+        Language=System.Windows.Markup.XmlLanguage.GetLanguage(LocaleTag);
         System.Windows.Automation.AutomationProperties.SetName(CloseButton,T("Close","Schließen"));
         CodeLabel.Text=T("Preset code","Preset-Code");
         PasteText.Text=T("Paste","Einfügen");

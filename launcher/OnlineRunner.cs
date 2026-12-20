@@ -52,8 +52,7 @@ internal partial class OnlineWindow
     internal Func<bool,PinnedFile,MessageBoxResult>? confirmRunner;
 #endif
 
-    void SetupRunner()
-    {
+    void RunnerTexts() {
         RunnerHeading.Text=T("SixM game files","SixM-Spieldateien");
         RunnerNote.Text=T("Online sessions can use your own compatible U6 runner and a separate game_scarlett_master.exe. "+
             "Single player always keeps the installed U6 engine, its settings and saves. SixM by Ultimate 6 keeps its own data. "+
@@ -67,6 +66,11 @@ internal partial class OnlineWindow
         PickRunner.ToolTip=T("A compatible x64 U6 runner (.exe) on a local drive","Kompatibler x64-U6-Runner (.exe) auf einem lokalen Laufwerk");
         PickGame.ToolTip=T("A separate game_scarlett_master.exe on a local drive","Separate game_scarlett_master.exe auf einem lokalen Laufwerk");
         ResetRunner.ToolTip=T("Installed U6 engine and game folder from game-dir.txt","Installierte U6-Engine und Spielordner aus game-dir.txt");
+    }
+
+    void SetupRunner()
+    {
+        RunnerTexts();
         AutomationProperties.SetLiveSetting(RunnerState,AutomationLiveSetting.Polite);
         if(!runnerLoaded){runnerLoaded=true;LoadRunner();}
         ShowRunner();
@@ -97,7 +101,7 @@ internal partial class OnlineWindow
             label+"  ·  "+(pin==null?fallback:Path.GetFileName(pin.Path)+"  ·  SHA-256 "+pin.Sha[..12]+"…  ·  "+
                 (saved?T("Saved on this PC","Auf diesem PC gespeichert"):T("This session only","Nur diese Sitzung")));
         var lines=new List<string>{
-            Line("Runner",runnerPin,keepRunner,T("installed U6 engine","installierte U6-Engine")),
+            Line(T("U6 runner","U6-Runner"),runnerPin,keepRunner,T("installed U6 engine","installierte U6-Engine")),
             Line(T("Game","Spiel"),gamePin,keepGame,T("game folder from game-dir.txt","Spielordner aus game-dir.txt"))
         };
         if(runnerBlock is string block)lines.Add(RunnerMessage(block)??RunnerMessage("runner-changed")!);

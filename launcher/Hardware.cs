@@ -106,9 +106,9 @@ internal static class Hardware
             try {
                 using var key=Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0");
                 if(key?.GetValue("ProcessorNameString") is string name && name.Trim().Length>0)
-                    return System.Text.RegularExpressions.Regex.Replace(name.Trim(),@"\s{2,}"," ")+$" · {Environment.ProcessorCount} Threads";
+                    return System.Text.RegularExpressions.Regex.Replace(name.Trim(),@"\s{2,}"," ")+$" · {Environment.ProcessorCount} "+Loc.Translate("Threads");
             } catch(Exception e) when(e is System.Security.SecurityException or UnauthorizedAccessException or System.IO.IOException) { }
-            return $"{Environment.ProcessorCount} Threads";
+            return Environment.ProcessorCount+" "+Loc.Translate("Threads");
         }
     }
 

@@ -9,7 +9,7 @@ namespace Coast;
 sealed class RenderCapabilities
 {
     (string path,long size,DateTime modified)? image;
-    bool workers,lpt;
+    bool workers,lpt,rrGuides;
 
     public bool Supports(string engine,string key) {
         try {
@@ -18,12 +18,13 @@ sealed class RenderCapabilities
             var stamp=(engine,file.Length,file.LastWriteTimeUtc);
             if(image!=stamp) {
                 using var stream=file.OpenRead();
-                (workers,lpt,_)=Scan(stream);
+                (workers,lpt,_,rrGuides)=Scan(stream);
                 image=stamp;
             }
             return key switch {
                 "subrender_workers"=>workers,
                 "subrender_lpt"=>lpt,
+                "rr_responsivity" or "rr_phase"=>rrGuides,
                 _=>false
             };
         } catch(Exception ex) when(ex is IOException or UnauthorizedAccessException) {
@@ -61,14 +62,15 @@ sealed class RenderCapabilities
         }
     }
 
-    static (bool workers,bool lpt,bool rtOff) Scan(Stream stream,bool findRt=false) {
+    static (bool workers,bool lpt,bool rtOff,bool rrGuides) Scan(Stream stream,bool findRt=false) {
         ReadOnlySpan<byte> workerKey="LARP_SUBRENDER_WORKERS"u8, lptKey="LARP_SUBRENDER_LPT"u8;
         var buffer=new byte[64*1024];
         int kept=0;
         ReadOnlySpan<byte> rtKey="LARP_RT_OFF"u8;
-        int overlap=(findRt?rtKey.Length:Math.Max(workerKey.Length,lptKey.Length))-1;
-        bool workers=false,lpt=false,rtOff=false;
-        while(findRt ? !rtOff : (!workers || !lpt)) {
+        ReadOnlySpan<byte> rrKey="DLSSD.ResponsivityMask"u8;
+        int overlap=(findRt?rtKey.Length:Math.Max(rrKey.Length,Math.Max(workerKey.Length,lptKey.Length)))-1;
+        bool workers=false,lpt=false,rtOff=false,rr=false;
+        while(findRt ? !rtOff : (!workers || !lpt || !rr)) {
             int read=stream.Read(buffer.AsSpan(kept));
             if(read==0)break;
             var chunk=buffer.AsSpan(0,kept+read);
@@ -76,11 +78,12 @@ sealed class RenderCapabilities
             else {
                 workers=workers || chunk.IndexOf(workerKey)>=0;
                 lpt=lpt || chunk.IndexOf(lptKey)>=0;
+                rr=rr || chunk.IndexOf(rrKey)>=0;
             }
             kept=Math.Min(chunk.Length,overlap);
             chunk[^kept..].CopyTo(buffer);
         }
-        return (workers,lpt,rtOff);
+        return (workers,lpt,rtOff,rr);
     }
 }
 
@@ -105,7 +108,7 @@ static class CacheSpace
         const ulong gib=1UL<<30;
         if(bytes is null or >=20*gib)return null;
         var free=bytes.Value/gib;
-        return T($"Shader cache drive: {free} GiB free. Keep 20 GiB available.",
-                 $"Shader-Cache: {free} GiB frei. Empfohlen sind 20 GiB.");
+        return F("Shader cache drive: {0} GiB free. Keep 20 GiB available.",
+                 "Shader-Cache: {0} GiB frei. Empfohlen sind 20 GiB.",free);
     }
 }

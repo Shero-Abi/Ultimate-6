@@ -225,7 +225,7 @@ internal partial class ModsWindow : UserControl
         get {
             string query=Search.Text.Trim();
             return catalog.Where(m=>query.Length==0 ||
-                $"{m.Title} {m.Repo} {m.Category} {Info(m)?.Description} {Info(m)?.Creator}".Contains(query,StringComparison.CurrentCultureIgnoreCase)).ToArray();
+                $"{m.Title} {m.Repo} {m.Category} {Translate(m.Category??"")} {Info(m)?.Description} {Info(m)?.Creator}".Contains(query,StringComparison.CurrentCultureIgnoreCase)).ToArray();
         }
     }
 
@@ -321,7 +321,7 @@ internal partial class ModsWindow : UserControl
         var text=new StackPanel{VerticalAlignment=VerticalAlignment.Center};
         text.Children.Add(new TextBlock{Text=mod.Title,Style=(Style)FindResource("Heading"),FontSize=27,TextTrimming=TextTrimming.CharacterEllipsis});
         var meta=new TextBlock{FontSize=14,Margin=new Thickness(0,0,0,5),TextTrimming=TextTrimming.CharacterEllipsis,
-            Text=string.Join("   ·   ",new[]{mod.Category,T("by ","von ")+(info?.Creator??mod.Owner),info?.Tag,info is {Stars:>0}?"\u2605 "+info.Stars:null}
+            Text=string.Join("   ·   ",new[]{Translate(mod.Category??""),T("by ","von ")+(info?.Creator??mod.Owner),info?.Tag,info is {Stars:>0}?"\u2605 "+info.Stars:null}
                 .Where(s=>!string.IsNullOrWhiteSpace(s)))};
         meta.SetResourceReference(TextBlock.ForegroundProperty,"Pink");
         text.Children.Add(meta);
@@ -379,7 +379,7 @@ internal partial class ModsWindow : UserControl
         detail=mod;
         var info=Info(mod);
         var state=State(mod);
-        HeroEyebrow.Text=mod.Category??"";
+        HeroEyebrow.Text=Translate(mod.Category??"");
         HeroTitle.Text=mod.Title;
         HeroByline.Text=string.Join("   ·   ",new[]{T("by ","von ")+(info?.Creator??mod.Owner),info is {Stars:>0}?"\u2605 "+info.Stars:null}
             .Where(s=>!string.IsNullOrWhiteSpace(s)));

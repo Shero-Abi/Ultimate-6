@@ -56,7 +56,7 @@ public partial class Shell
         SixRuntime.PrepareClient(plan,package,work,match!.Value.Address,pin,"Sim User");
         string data=Path.Combine(package,"larp","mods-data","sixm");
         Check(plan.FileName==config.Engine && plan.FileName.EndsWith(Path.Combine("bin","u6.exe")) &&
-            plan.Environment["LARP_U6_OVERLAY"]==config["perf_overlay"] &&
+            plan.Environment["LARP_U6_OVERLAY"]==config.OverlaySize &&
             plan.Environment["LARP_U6_LMB_HUD"]=="off" && plan.Environment["LARP_PERF_OVERLAY"]=="0" &&
             plan.Environment["LARP_PANEL_CORNER"]=="top-left" &&
             plan.Environment["LOCALAPPDATA"]==package && File.Exists(Path.Combine(data,"no-update.txt")) &&

@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Windows x64 &nbsp;·&nbsp; Engine 1.0.4 &nbsp;·&nbsp; Launcher 1.8.18 &nbsp;·&nbsp; Multiplayer Beta</strong>
+  <strong>Windows x64 &nbsp;·&nbsp; Published packages &nbsp;·&nbsp; Engine 1.0.4 &nbsp;·&nbsp; Launcher 1.8.18 &nbsp;·&nbsp; Multiplayer Beta</strong>
 </p>
 
 <p align="center">
@@ -21,6 +21,10 @@
 </p>
 
 # Ultimate 6
+
+**Development source** includes engine 1.0.8 and launcher 1.8.25-beta.1. The downloads below still refer to the published packages. See [building from source](tools/REPRODUCE.md) for the development build.
+
+The optional [DLSS 5 Beta](tools/DLSS5-Beta.md) experiment is off by default. Severe pixelation and poor performance have been reported on an RTX 2080 Ti. Leave it off for regular play.
 
 **Offline is the default build.** You can manually update the U6 launcher and engine. **Installing or updating other builds through the launcher requires Online.**
 

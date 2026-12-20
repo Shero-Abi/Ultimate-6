@@ -41,7 +41,7 @@ internal sealed class DirectoryClient : IDisposable
     sealed record Destination(string Title,string Target);
     sealed record Address(string Ip);
     sealed record Payload(string Sealed);
-    internal sealed class Failure(int code,bool nameUnavailable=false):Exception("Directory operation failed"){
+    internal sealed class Failure(int code,bool nameUnavailable=false):Exception(Loc.Translate("Directory operation failed")){
         internal int Code=>code;
         internal bool NameUnavailable=>nameUnavailable;
     }

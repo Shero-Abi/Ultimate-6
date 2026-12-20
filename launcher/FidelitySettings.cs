@@ -82,7 +82,13 @@ sealed partial class NativeSettings
         env["LARP_TRAINER"]=this["@launch.trainer"]=="on"?"1":"0";
         if(game!.Get("frame_rate") is null or "default" or "" && this["@ini.frame_rate"] is "30" or "40" or "60")
             env["LARP_FRAME_RATE"]=this["@ini.frame_rate"];
-        if(this["@ini.frame_generator"]=="skodar" || this["@menu.fg_backend"]=="streamline"){
+        if(this["@ini.frame_generation"]=="off"){
+            env["LARP_FRAME_GENERATION"]="off";
+            env["LARP_FRAME_GENERATOR"]="mvfg";
+            env["LARP_FG_BACKEND"]="ngx";
+            env["LARP_MFG_UNLOCKER"]="0";
+            env["LARP_XESS_FG"]="off";
+        }else if(this["@ini.frame_generator"]=="skodar" || this["@menu.fg_backend"]=="streamline"){
             string path=Path.Combine(bin,"streamline");
             foreach(string name in new[]{"sl.interposer.dll","sl.common.dll","sl.dlss_g.dll","sl.pcl.dll","sl.reflex.dll","nvngx_dlssg.dll"})
                 if(!File.Exists(Path.Combine(path,name)))
